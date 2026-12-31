@@ -20,13 +20,14 @@ const M = (L, Mm, H, B) => ({ L, M: Mm, H, B });
 const TMULT = { bullet: M(1, 0.8, 0.2, 0.03), shell: M(1, 1, 0.6, 0.15), heavy: M(1, 1, 0.85, 0.25), arc: M(1, 1, 0.5, 0.15), 'arc-zap': M(1, 1, 0.4, 0) };
 const RK_MULT = M(1, 1, 0.85, 0.2);
 const MINE_MULT = M(1, 1, 0.7, 0.1), AT_MULT = M(1, 1, 1.25, 0.5);     // (0.23: anti-tank mines are made for heavies)
+const FLAME_MULT = M(1, 0.9, 0.35, 0.1), LASER_MULT = M(1, 1, 0.8, 0.2);     // (0.65)
 const MECH_GAT = M(1, 0.7, 0.25, 0.05);
 const MECH_RKT = M(1, 1, 0.7, 0.2);
 const DOG_MULT = M(1, 0.7, 0.2, 0.02);
 const FRV_MULT = M(1, 1, 0.95, 0.1);   // the manned gun is heavy-penetration
 // Which sound each stratagem weapon makes (see audio.js).
 const SND = { mg_sentry: 'mg', gat_sentry: 'gat', ac_sentry: 'ac', rk_sentry: 'rocket', mortar: 'mortar', tesla: 'zap',
-  recoilless: 'rocket', autocannon: 'ac', flamethrower: 'flame', railgun: 'rail', mg43: 'mg', spear: 'missile', eat: 'rocket' };
+  recoilless: 'rocket', autocannon: 'ac', flamethrower: 'flame', railgun: 'rail', flame_sentry: 'flame', laser_sentry: 'beamy', ems_mortar: 'mortar', gas_mortar: 'mortar', hmg_nest: 'frvgun', at_nest: 'rocket', gren_nest: 'ac', mg43: 'mg', spear: 'missile', eat: 'rocket' };
 const FOCUS_R = 30;
 const mul = () => C.strat.dmgMul;
 
@@ -235,7 +236,7 @@ function choose(m, g, ctx) {
       // Running for it: whatever can be dropped between him and what is chasing him, dropped now.
       const need = ctx.panic ? 2 : d.threat || 5;
       if (ctx.hunt < need && !(d.heavy && ctx.heavies.length)) return null;
-      const ahead = ctx.panic ? 10 : d.k === 'mines' ? 28 : d.t && d.t.style === 'arc' ? -6 : 16;
+      const ahead = ctx.panic ? 10 : d.k === 'mines' ? 28 : d.t && (d.t.style === 'arc' || d.t.style === 'pot') ? -6 : d.t && d.t.crew ? 9 : 16;
       return placeSpot(m, ctx, ahead);
     }
     case 'fight': {
@@ -449,6 +450,12 @@ export function destroyAsset(m, s, why) {
   m.emit('asset_down', { kind: s.kind, sid: s.sid, x: s.x, y: s.y, why });
   const name = s.name || 'Asset';
   if (why === 'killed') { m.radio(COMMS.assetDown(name), 'adown', 2); m.emit('boom', { x: s.x, y: s.y, r: s.kind === 'vehicle' ? 8 : 4, dmg: 0, by: 'enemy' }); }
+  if (why === 'killed' && s.p && s.p.tank) {     // (0.65) a flame sentry's tank goes up with it
+    const T = s.p.tank;
+    damageArea(m, s.x, s.y, T.r, T.dmg * mul(), FLAME_MULT, 'strat', false);
+    m.zones.push({ kind: 'fire', x: s.x, y: s.y, r: T.fire.r, until: m.t + T.fire.sec, dps: T.fire.dps, tick: 0, born: m.t, by: 'strat' });
+    m.emit('boom', { x: s.x, y: s.y, r: T.r, dmg: T.dmg, by: 'strat' }); m.emit('zone', { kind: 'fire', x: s.x, y: s.y, r: T.fire.r });
+  }
   else if (why === 'spent' && s.kind !== 'vehicle' && s.kind !== 'mines') m.radio(COMMS.assetSpent(name), 'aspent', 2);
   const g = m.strat && m.strat.groups[s.sid];
   if (g) g.assets = g.assets.filter((a) => a !== s);
@@ -494,7 +501,9 @@ export function turretStep(m, s, dt) {
   if (s.tgt && s.tgt.dead) s.tgt = null;
   if (s.tgt) s.face = Math.atan2(s.tgt.y - s.y, s.tgt.x - s.x);
   else if (s.focus) s.face = Math.atan2(s.focus.y - s.y, s.focus.x - s.x);
-  if (!s.tgt || s.cool > 0) return;
+  if (p.crew && s.scan === 0.2) { s.manned = !!m.aGrid.nearest(s.x, s.y, p.crew); s.rate = s.manned ? 1 : 0.3; }     // (0.65) an emplacement needs somebody on it
+  if (p.heat && !(s.tgt && !s.hot)) { s.heat = Math.max(0, (s.heat || 0) - dt / p.heat.cool); if (s.heat <= 0) s.hot = false; }
+  if (!s.tgt || s.hot || s.cool > 0) return;
   const e = s.tgt, k = s.kind === 'post' ? 1 : mul();
   s.cool = p.every / (s.rate || 1);
   if (p.style === 'arc-zap') {
@@ -509,6 +518,22 @@ export function turretStep(m, s, dt) {
       hurtEnemy(m, o, p.dmg * k, 'strat', s.x, s.y, undefined, false, TMULT['arc-zap'][o.kind]);
       n++;
     }
+  } else if (p.style === 'flame') {     // (0.65) everything in the cone, through each other
+    const c = Math.cos(s.face), n = Math.sin(s.face), cc = Math.cos(p.cone), hit = [];
+    m.eGrid.near(s.x, s.y, p.range, (o) => { const dx = o.x - s.x, dy = o.y - s.y; if (o.vis > 0 && dx * c + dy * n >= Math.hypot(dx, dy) * cc) hit.push(o); });
+    for (const o of hit) { alertGroup(m, o.g); hurtEnemy(m, o, p.dmg * k, 'strat', s.x, s.y, undefined, false, FLAME_MULT[o.kind]); }
+    if ((s.puff = (s.puff || 0) + 1) % 2) m.emit('burn', { x: s.x, y: s.y, tx: s.x + c * p.range * 0.9, ty: s.y + n * p.range * 0.9 });
+  } else if (p.style === 'laser') {     // (0.65) hotter on the same enemy the longer it holds; then the gun itself is too hot
+    if (s.lit !== e) { s.lit = e; s.litT = 0; }
+    s.litT += p.every; s.heat = (s.heat || 0) + p.every / p.heat.sec; if (s.heat >= 1) s.hot = true;
+    alertGroup(m, e.g);
+    hurtEnemy(m, e, p.dmg * k * (1 + (p.ramp.to - 1) * Math.min(1, s.litT / p.ramp.sec)), 'strat', s.x, s.y, undefined, false, LASER_MULT[e.kind]);
+    m.emit('tracer', { x: s.x, y: s.y, tx: e.x, ty: e.y, s: 't', hit: true, big: false, laser: true, snd: s.snd });
+  } else if (p.style === 'pot') {     // (0.65) a pot of gas or a stun charge, lobbed at the thick of them
+    let b = e, bn = -1; m.eGrid.near(e.x, e.y, 14, (o) => { let q = 0; m.eGrid.near(o.x, o.y, p.zone.r, () => { q++; }); if (q > bn) { bn = q; b = o; } });
+    const q = ahead(b.x, b.y, b.vx, b.vy, p.flight);
+    m.emit('tracer', { x: s.x, y: s.y, tx: q.x, ty: q.y, s: 't', hit: true, big: true, fl: p.flight, snd: s.snd });
+    m.queue.push({ at: m.t + p.flight, type: 'zone', kind: p.zone.kind, x: q.x, y: q.y, r: p.zone.r, sec: p.zone.sec, dps: p.zone.dps || 0, by: 'strat' });
   } else {
     const mult = p.prefer === 'H' ? RK_MULT : TMULT[p.style];
     fireShot(m, s, e, { dmg: p.dmg * k, acc: p.acc, splash: p.splash, mult, flight: p.flight || 0 }, 'strat', 't', s.snd);
@@ -532,6 +557,7 @@ function minesStep(m, s, dt) {
     damageArea(m, mine.x, mine.y, d.splash, d.dmg * (mine1 ? 1 : mul()), d.heavyOnly ? AT_MULT : MINE_MULT, mine1 ? 'player' : 'strat', mine1);
     m.emit('boom', { x: mine.x, y: mine.y, r: d.splash, dmg: d.dmg, by: mine1 ? 'player' : 'strat', sid: s.sid, mine: true });
     if (d.fire) { m.zones.push({ kind: 'fire', x: mine.x, y: mine.y, r: d.fire.r, until: m.t + d.fire.sec, dps: d.fire.dps * (mine1 ? 1 : mul()), tick: 0, born: m.t, by: mine1 ? 'player' : 'strat' }); m.emit('zone', { kind: 'fire', x: mine.x, y: mine.y, r: d.fire.r }); }
+    if (d.gas) { m.zones.push({ kind: 'gas', x: mine.x, y: mine.y, r: d.gas.r, until: m.t + d.gas.sec, dps: d.gas.dps, tick: 0, born: m.t, by: mine1 ? 'player' : 'strat' }); m.emit('zone', { kind: 'gas', x: mine.x, y: mine.y, r: d.gas.r }); }     // (0.65)
   }
   if (s.left <= 0 || t >= s.until) destroyAsset(m, s, 'spent');
 }
@@ -709,7 +735,7 @@ function updateZones(m, dt) {
     z.tick += 0.25;
     if (z.kind === 'fire' || z.kind === 'gas') {
       const dm = z.by === 'player' ? 1 : k;   // the player's zones already carry the player's upgrades
-      m.eGrid.near(z.x, z.y, z.r, (e) => { alertGroup(m, e.g); hurtEnemy(m, e, z.dps * 0.25 * dm, z.by || 'strat', null, null, ''); });
+      m.eGrid.near(z.x, z.y, z.r, (e) => { alertGroup(m, e.g); if (z.kind === 'gas') e.gasUntil = t + 0.6; hurtEnemy(m, e, z.dps * 0.25 * dm, z.by || 'strat', null, null, ''); });
     } else if (z.kind === 'ems') {
       m.eGrid.near(z.x, z.y, z.r, (e) => { e.stunUntil = t + 0.6; });
     }

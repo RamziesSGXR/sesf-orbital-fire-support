@@ -26,6 +26,7 @@ import { buildStats, uavStats, seafStats, buildLevel } from '../data/kit.js';
 import { todAt, skyTint } from './sky.js';
 import { Lighting, ambient, washKey, bakeWash } from './light.js';
 import { propCols } from './terrain.js';
+const fx_laser = (fx, ev, now) => { fx.push({ k: 'line', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, life: 0.16, col: '#ff5a4a' }); };
 import { drawSpikes } from './roster.js';
 
 const SIZE = C.world.size;
@@ -308,6 +309,7 @@ export class Renderer {
       col = ev.s === 't' ? '#a8f0ff' : '#cfe9ff';
       w = ev.big ? 2.6 : ev.s === 't' ? 1.5 : 1.1; len = ev.big ? 11 : 7;
       flight = cl(d / 170, 0.05, 0.35);
+      if (ev.laser) { fx_laser(this.fx, ev, now); return; }     // (0.65)
       if (ev.zap) { kind = 'zap'; flight = 0.001; w = 1.6; col = '#d6ecff'; }
       else if (ev.fl > 0) { kind = 'shell'; flight = ev.fl; }
     }

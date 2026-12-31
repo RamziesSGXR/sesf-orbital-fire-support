@@ -25,6 +25,15 @@ It runs in your browser on a computer, phone or tablet. There is nothing to inst
 
 Recent changes, by version. The guide sections after this cover everything in full.
 
+**The rest of the sentries, emplacements and mines (0.65).** Your Helldivers can now draw ten more Helldivers 2 stratagems:
+- **Flame Sentry:** burns everything in front of it. Shot down, its tank goes up.
+- **Laser Sentry:** bites harder the longer it stays on one enemy, until it overheats and has to cool.
+- **EMS Mortar** and **Gas Mortar:** one holds a pack still, the other burns it and halves its aim. Neither kills much alone, so follow up with a strike.
+- **HMG Emplacement, Anti-Tank Emplacement** and **Grenadier Battlement:** big guns behind a shield. They hardly fire unless a Helldiver or a trooper is within 16 m.
+- **Incendiary, Anti-Tank** and **Gas Mines** for the squad, and a **Gas Minefield** for you in the armory. A mine's colour on the map says which kind it is.
+
+Gas from any source now halves the aim of whatever stands in it. (Test: `test/r65.mjs`.)
+
 **Eleven enemies a side (0.64).** Bugs, bots and squids now field the same number of each size: three lights, five mediums, two heavies and a super heavy. That is five new enemies for each, and every one wants a different answer from you:
 - **Bugs:** the **Shrieker** dives on the squad from the air, the **Stalker** is invisible until it is close, the **Brood Commander** calls up young and runs on headless when it is shot, the **Bile Spewer** bursts on friend and foe alike, and the **Impaler** sends its tentacles up under the squad from 70 m away.
 - **Bots:** the **Cyborg Hound** runs round to bite from behind, the **Jet Trooper** leaps into the middle of the squad, the **Berserker** gets faster as it gets hurt, the **Gunship** circles with rockets, and the **Hulk** walks in with a flamethrower.

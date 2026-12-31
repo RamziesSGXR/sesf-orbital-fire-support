@@ -90,6 +90,31 @@ export const STRATS = {
                    t: { hp: 450, ammo: 70, range: 24, every: 1, dmg: 60, acc: 1, splash: 0, style: 'arc-zap', chain: 4 } },
   minefield:     { cat: 'DEFENSE', g: 'MIN', cd: 85, k: 'mines', use: 'defense', threat: 5,
                    n: 14, r: 15, trig: 2.8, dmg: 170, splash: 4.5, life: 160 },
+  // (0.65) the rest of the sentries, the emplacements and the squad's other mines
+  // flame: burns everything in front of it at once; shot down, its tank goes up and leaves the ground burning
+  flame_sentry:  { cat: 'DEFENSE', g: 'FLS', cd: 90, k: 'turret', use: 'defense', threat: 6,
+                   t: { hp: 340, ammo: 260, range: 20, every: 0.15, dmg: 9, acc: 1, splash: 0, style: 'flame', cone: 0.45, tank: { r: 8, dmg: 220, fire: { r: 8, sec: 8, dps: 40 } } } },
+  // laser: a beam that bites harder the longer it stays on one enemy, until it overheats and has to cool
+  laser_sentry:  { cat: 'DEFENSE', g: 'LSS', cd: 105, k: 'turret', use: 'defense', threat: 4, heavy: true,
+                   t: { hp: 280, ammo: 420, range: 58, every: 0.12, dmg: 7, acc: 1, splash: 0, style: 'laser', prefer: 'HM', ramp: { sec: 3, to: 4 }, heat: { sec: 7, cool: 5 } } },
+  // the EMS mortar holds a pack still, the gas mortar poisons and blinds it: neither kills much alone, both make everything else land
+  ems_mortar:    { cat: 'DEFENSE', g: 'EMM', cd: 100, k: 'turret', use: 'defense', threat: 6,
+                   t: { hp: 240, ammo: 12, range: 110, minRange: 18, every: 5, dmg: 0, acc: 1, splash: 0, style: 'pot', flight: 1.6, zone: { kind: 'ems', r: 9, sec: 3.2 } } },
+  gas_mortar:    { cat: 'DEFENSE', g: 'GSM', cd: 100, k: 'turret', use: 'defense', threat: 6,
+                   t: { hp: 240, ammo: 12, range: 110, minRange: 22, every: 5.5, dmg: 0, acc: 1, splash: 0, style: 'pot', flight: 1.8, zone: { kind: 'gas', r: 9, sec: 7, dps: 40 } } },
+  // emplacements: a gun that needs a man on it. With a friendly within `crew` metres it fires at full rate; alone it barely does
+  hmg_nest:      { cat: 'DEFENSE', g: 'HMN', cd: 110, k: 'turret', use: 'defense', threat: 5,
+                   t: { hp: 700, ammo: 260, range: 60, every: 0.16, dmg: 24, acc: 0.82, splash: 0, style: 'heavy', prefer: 'M', crew: 16 } },
+  at_nest:       { cat: 'DEFENSE', g: 'ATN', cd: 130, k: 'turret', use: 'defense', threat: 4, heavy: true, anti: true,
+                   t: { hp: 700, ammo: 14, range: 95, every: 2.6, dmg: 560, acc: 0.95, splash: 3.2, style: 'shell', prefer: 'H', flight: 0.25, crew: 16 } },
+  gren_nest:     { cat: 'DEFENSE', g: 'GRN', cd: 110, k: 'turret', use: 'defense', threat: 6,
+                   t: { hp: 800, ammo: 44, range: 52, every: 0.8, dmg: 110, acc: 0.9, splash: 6, style: 'shell', prefer: 'M', flight: 0.7, crew: 16 } },
+  field_inc:     { cat: 'DEFENSE', g: 'MFI', cd: 95, k: 'mines', use: 'defense', threat: 6,
+                   n: 10, r: 15, trig: 3, dmg: 80, splash: 5, life: 160, fire: { r: 7, sec: 6, dps: 60 } },
+  field_at:      { cat: 'DEFENSE', g: 'MFT', cd: 110, k: 'mines', use: 'defense', threat: 4, heavy: true, anti: true,
+                   n: 6, r: 13, trig: 3.6, dmg: 1100, splash: 6.5, life: 190, heavyOnly: true },
+  field_gas:     { cat: 'DEFENSE', g: 'MFG', cd: 95, k: 'mines', use: 'defense', threat: 6,
+                   n: 9, r: 15, trig: 3, dmg: 20, splash: 5, life: 160, gas: { r: 8, sec: 8, dps: 45 } },
   shield_relay:  { cat: 'DEFENSE', g: 'SHD', cd: 110, k: 'shield', use: 'fight', threat: 6,
                    shield: 700, r: 22, life: 80 },
 
@@ -120,6 +145,7 @@ export const STRATS = {
   mine_ap:       { cat: 'DEFENSE', g: 'APM', cd: 70, k: 'mines', player: true, delay: 3, n: 16, r: 16, trig: 2.8, dmg: 150, splash: 4.5, life: 180 },
   mine_inc:      { cat: 'DEFENSE', g: 'INC', cd: 80, k: 'mines', player: true, delay: 3, n: 10, r: 14, trig: 3, dmg: 80, splash: 5, life: 180, fire: { r: 7, sec: 6, dps: 60 } },
   mine_at:       { cat: 'DEFENSE', g: 'ATM', cd: 95, k: 'mines', player: true, delay: 3, n: 7, r: 12, trig: 3.6, dmg: 1100, splash: 6.5, life: 220, heavyOnly: true },
+  mine_gas:      { cat: 'DEFENSE', g: 'GSM', cd: 80, k: 'mines', player: true, delay: 3, n: 9, r: 14, trig: 3, dmg: 30, splash: 5, life: 180, gas: { r: 8, sec: 9, dps: 45 } },     // (0.65)
 };
 
 // Names, blurbs and the short names of orbitals come from the language tables: strat.<id>, strat.<id>.b, strat.<id>.s.
