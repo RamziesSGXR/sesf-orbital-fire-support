@@ -1,7 +1,7 @@
 // 0.64 in the browser: the soundtrack (js/music.js). Every track is there and credited; the website downloads none before the first
 // click and one at a time after it; the menu's track plays and goes round; a mission starts quiet, a fight brings in the enemy's own
 // track and its end the quiet one; a boss, a win and a loss have theirs; Ambient stays quiet; Off and mute stop it; the pause
-// lowers it; and the one-file game plays it too.
+// lowers it; it is levelled against the effects; and the one-file game plays it too.
 // Run: node test/music.mjs desktop|phone   (needs: npm run bundle)
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -71,6 +71,26 @@ const cueIs = (page, cue) => page.waitForFunction((c) => { const m = window.__ga
   await set('pause', 0, 'gun'); await go(2); { const p = await info(page); check('the pause lowers it', p.cue === 'gun' && Math.abs(p.out - 0.6) < 0.01, p.out); }
   await set('end', 0, 'gun', 'win'); check('a win', await cueIs(page, 'win'));
   await set('end', 0, 'gun', 'lose'); check('a loss', await cueIs(page, 'lose'));
+  // Levelling: a steady noise stands in for the effects, so there is a known level to go by.
+  await set('play', 1, 'squids'); await go(3); await cueIs(page, 'squids');
+  await page.evaluate(() => {
+    const a = window.__game.audio, c = a.ctx, src = c.createBufferSource(), g = c.createGain(); a.humStop();
+    src.buffer = a.noiseBuf; src.loop = true; g.gain.value = 0.06; src.connect(g); g.connect(a.sfxBus); src.start(); window.__noise = g;
+    const ear = c.createAnalyser(); ear.fftSize = 2048; a.musLev.connect(ear); const f = new Float32Array(2048);
+    const read = (e) => { e.getFloatTimeDomainData(f); let s = 0; for (const v of f) s += v * v; return s / 2048; };
+    window.__hear = (sec) => new Promise((ok) => { let m = 0, x = 0, n = 0; const t = setInterval(() => { m += read(ear); x += read(a.sfxEar); if (++n >= sec * 20) { clearInterval(t); ok({ music: 10 * Math.log10(m / n + 1e-10), fx: 10 * Math.log10(x / n + 1e-10), mul: 20 * Math.log10(a.lev.mul) }); } }, 50); });
+  });
+  await page.waitForTimeout(6000);
+  const say = (o) => Object.entries(o).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ');
+  const l1 = await page.evaluate(() => window.__hear(4)); check('the music settles a little under the effects', l1.fx - l1.music > 2 && l1.fx - l1.music < 9, say(l1));
+  await page.evaluate(() => { window.__noise.gain.value = 0.6; }); await page.waitForTimeout(350);
+  const l2 = await page.evaluate(() => window.__hear(0.3)); check('a blast makes it dip', l1.mul - l2.mul > 4, say(l2));
+  check('and the blast itself is held back (20 dB louder in, less out)', l2.fx - l1.fx > 5 && l2.fx - l1.fx < 14, (l2.fx - l1.fx).toFixed(1));
+  await page.evaluate(() => { window.__noise.gain.value = 0.06; }); await page.waitForTimeout(7000);
+  const l3 = await page.evaluate(() => window.__hear(2)); check('then it comes back', Math.abs(l3.mul - l1.mul) < 5 && l3.mul > l2.mul + 2, say(l3));
+  await page.evaluate(() => { const a = window.__game.audio; a.set(0.6, false, 0.25, 1); }); await page.waitForTimeout(3000);
+  const l4 = await page.evaluate(() => window.__hear(4)); check('the music slider still counts: half is quieter', l1.music - l4.music > 3, say(l4));
+  await page.evaluate(() => { window.__noise.disconnect(); window.__game.audio.set(0.6, false, 0.5, 1); });
   await page.evaluate(() => { window.__run = {}; window.__game.music.setStyle('ambient'); });
   await set('play', 1, 'bugs'); await cueIs(page, 'calm'); await go(6); check('Ambient stays quiet in a fight', (await info(page)).cue === 'calm');
   await page.evaluate(() => window.__game.music.setStyle('off')); await go(2); check('Off stops it', !(await info(page)).playing);

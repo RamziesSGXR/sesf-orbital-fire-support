@@ -87,7 +87,7 @@ export class Music {
   }
   gain(d, now) {
     const a = this.a, v = d.v * this.out * (d.cue ? TRACKS[d.cue].gain ?? 1 : 0);
-    if (!d.g) { d.el.volume = Math.min(1, a.muted ? 0 : v * a.music * 0.7 * a.volume * 0.8); return; }     // (the same sums as the music and master buses)
+    if (!d.g) { d.el.volume = Math.min(1, a.muted ? 0 : v * a.music * 0.7 * (a.lev ? a.lev.mul : 1) * a.volume * 0.8); return; }     // (the same sums as the music and master buses)
     const t = a.ctx.currentTime; if (now) { d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(v, t); } else d.g.gain.setTargetAtTime(v, t, 0.05);
   }
 
@@ -134,6 +134,7 @@ export class Music {
       // the track most likely to be wanted next, once this one is playing
       if (scene === 'play' && this.cueName === 'calm' && this.style === 'dynamic' && !asFile() && this.deck.v === 1) this.fetchTrack(this.theme);
     }
+    this.a.level(dt, { quiet: this.cueName === 'calm', gain: this.deck && this.deck.v === 1 ? this.out : 0, heard: !asFile() });
     for (const d of this.decks) {
       const on = d === this.deck;
       if (!d.cue) continue;

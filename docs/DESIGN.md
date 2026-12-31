@@ -536,6 +536,7 @@ A colour-safe palette (yellow enemies, bright blue allies) is in Settings.
 - **In a mission:** the quiet track gives way to the enemy's own track once a fight has built up, and comes back when it has died down.
 - **Changes:** tracks crossfade, and one that returns in the same mission goes on from where it was.
 - **Ducking:** cinematics and the pause lower the music.
+- **Leveling:** the game measures the effects and holds the music about 5 dB under them (8 for the quiet track). It dips under a blast. The numbers are `LEVEL` in `js/audio.js`; the volume sliders work on top of it.
 - **Loading:** tracks download one at a time, after the first click or tap, so the game opens as fast as without them.
 
 **Sound effects** are synthesised from tones and noise, and every weapon, ours and theirs, has its own sound. The functional cues are:

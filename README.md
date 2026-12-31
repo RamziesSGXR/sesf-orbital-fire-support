@@ -27,6 +27,7 @@ Recent changes, by version. The guide sections after this cover everything in fu
 
 **Music (0.64).** The game has a soundtrack: orchestral recordings by [Scott Buckley](https://www.scottbuckley.com.au).
 - **It follows the mission.** A quiet track until a fight builds up, then the enemy's own, a bigger one for a super heavy or a mothership, and one each for a win and a loss.
+- **Leveled on its own.** The music keeps a little under the effects whatever track or fight is on, and dips for a moment under a big blast. Blasts are held closer to the rest of the effects.
 - **Settings > AUDIO** has the music's volume, and Dynamic, Ambient (a mission stays on its quiet track) or Off.
 - **The game opens as fast as before.** Tracks download one at a time after your first click or tap, and none with the music off. Offline, the website plays the tracks you have already heard; the PC download has them all.
 
