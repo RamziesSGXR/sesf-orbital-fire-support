@@ -173,7 +173,7 @@ function ready(biome, seed, faction = 'bugs') { return new Mission({ seed, facti
   }
 }
 
-// ---------------------------------------------------------------- whole missions, nobody in deep water
+// ---------------------------------------------------------------- whole missions, nobody in deep water (0.64: what flies is over it, not in it)
 const FACTIONS = ['bugs', 'bots', 'squids'];
 for (let i = 0; i < FULL; i++) {
   const biome = BIOMES[(i * 2) % BIOMES.length], faction = FACTIONS[i % 3];
@@ -185,7 +185,7 @@ for (let i = 0; i < FULL; i++) {
     botStep(m, bot);
     m.step(dt);
     if (n % 90 === 0) {
-      for (const e of m.enemies) if (!e.dead) { checks++; if (t.blocked(e.x, e.y)) wet++; }
+      for (const e of m.enemies) if (!e.dead && !(e.nd && e.nd.fly)) { checks++; if (t.blocked(e.x, e.y)) wet++; }
       for (const a of m.alive) if (!a.mounted) { checks++; if (t.blocked(a.x, a.y)) wet++; }
     }
   }

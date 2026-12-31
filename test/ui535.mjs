@@ -26,7 +26,7 @@ await ev(() => { const g = window.__game, m = g.mission; m.deployNow(); for (let
   g.setSetting('uiScale', 1.3);
   const a = m.hdAlive[0]; const H = m.enemies.filter((e) => e.kind === 'H');
   const pick = H.length ? H : m.enemies.slice(0, 2);
-  pick.slice(0, 2).forEach((e, i) => { e.kind = 'H'; e.x = a.x + 60 + i * 40; e.y = a.y - 30; e.hp = e.maxHp * 0.55; e.vis = 2; if (!e.maxShield) { e.maxShield = 200; } e.shield = e.maxShield * 0.4; e.frozen = true; });
+  pick.slice(0, 2).forEach((e, i) => { e.kind = 'H'; e.n = ''; e.nd = null; e.x = a.x + 60 + i * 40; e.y = a.y - 30; e.hp = e.maxHp * 0.55; e.vis = 2; if (!e.maxShield) { e.maxShield = 200; } e.shield = e.maxShield * 0.4; e.frozen = true; });
   window.__hv = pick.slice(0, 2).map((e) => e.id);
   g.softPause(true); g.cam.follow = false; g.cam.x = a.x + 70; g.cam.y = a.y - 20; g.cam.view = 900; });
 await page.waitForTimeout(800);
