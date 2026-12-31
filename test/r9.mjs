@@ -252,7 +252,7 @@ function quiet(faction = 'bugs', seed = 77, opts = {}) {
   const K = C.enemies.kindCap;
   check('more heavies and mediums are allowed as a mission goes on', K.perMissionMinH > 0 && K.perMissionMinM > 0, `+${K.perMissionMinM} mediums and +${K.perMissionMinH} heavies a minute`);
   const c0 = liveCap({ t: 0, S: 0 }), c15 = liveCap({ t: 900, S: 0 }), cLate = liveCap({ t: 900, S: 90 });
-  check('each mission starts with fewer enemies on the field and fills up as it goes', c15 > c0 + 50 && cLate >= 180, `cap ${Math.round(c0)} at the drop, ${Math.round(c15)} at 15 min, ${Math.round(cLate)} late in a session`);
+  check('each mission starts with fewer enemies on the field and fills up as it goes', c15 > c0 + 50 && cLate >= 155, `cap ${Math.round(c0)} at the drop, ${Math.round(c15)} at 15 min, ${Math.round(cLate)} late in a session`);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

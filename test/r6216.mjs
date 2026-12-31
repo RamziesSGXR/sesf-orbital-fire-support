@@ -40,7 +40,7 @@ const E = C.objective.evac;
 {
   const at = (L) => { new Mission({ seed: 5, faction: 'bots', biome: 'grass', events: false, sessionMinutes: 0, difficulty: L }); const D = C.siege.defend; return { every: D.every, minEvery: D.minEvery, cap: D.cap }; };
   const l3 = at(3), l10 = at(10), l13 = at(13);
-  check('level 10: the held sites are besieged as tuned', l10.every === 17 && l10.minEvery === 11 && l10.cap === 70, JSON.stringify(l10));
+  check('(0.64) level 10: the held sites are besieged a little under what is tuned', l10.every > 17 && l10.minEvery > 11 && l10.cap < 70, JSON.stringify(l10));
   check('level 3: calls further apart, and fewer round the site', l3.every > l10.every && l3.minEvery > l10.minEvery && l3.cap < l10.cap, `every ${l3.every.toFixed(1)} s, cap ${l3.cap}`);
   check('level 13: calls closer together, and more round the site', l13.every < l10.every && l13.minEvery < l10.minEvery && l13.cap > l10.cap, `every ${l13.every.toFixed(1)} s, cap ${l13.cap}`);
   check('the evacuation\'s waves come at twice the gap', C.siege.defend.gap.evac === 2);

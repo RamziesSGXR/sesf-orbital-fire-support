@@ -143,7 +143,7 @@ export const CONFIG = {
   perks:    { max: 10, offer: 3, orb: { cd: 0.06, min: 0.5 }, eagle: { rearm: 0.08, min: 0.5 }, ship: { dmg: 0.08 }, seaf: { hp: 0.06 }, build: { cost: 0.08, min: 0.4 } },
   // (0.51) Choosing the next mission: offers to pick from, each a bump of bump[0] to bump[1] levels for that mission only (it pays
   // more, as any higher level does: difficulty.js reward, and payPer a level more on top)
-  offers:   { n: 3, bump: [1, 3], payPer: 0.15 },     // (payPer: every credit of a bumped mission x (1 + payPer x bump), on top)
+  offers:   { n: 3, bump: [0, 2], payPer: 0.15 },     // (payPer: every credit of a bumped mission x (1 + payPer x bump), on top)
   // (0.52) Work sites (sim/sites.js): cap workers inside, hp (patched up like any post; worked again at retake of it), r across, the
   // two buildings span metres apart; placed minFromLz to maxFromLz from the landing zone and clear of bases and objectives. Pays
   // pay credits a worker every payEvery seconds (at the mission's pay). At a full crew: orbital recharge -buff.orb (refinery),
@@ -517,7 +517,14 @@ export const CONFIG = {
   // is a budget: a medium counts wM lights and a heavy wH, softened by `crowd` (1: the crowd shrinks as fast as it hardens; 0:
   // not at all), so there are still more of them as the levels climb, but hundreds fewer than a crowd of lights would be
   // (level 20: about 390 alive, it was about 680). Groups get smaller by the whole weight to the power groupPow.
-  difficulty: { mix: { from: 8, noLight: 20, noMedium: 30, toM: 0.75, wM: 5, wH: 20, crowd: 0.6, groupPow: 0.8, groupMin: 3 },
+  difficulty: { mix: { from: 8, noLight: 20, noMedium: 30, ease: 2.2, toM: 0.75, wM: 5, wH: 20, crowd: 0.6, groupPow: 0.8, groupMin: 3 },
+                // (0.64) strength: how hard each level fights (1 to 20), on the scale the rules in difficulty.js are written in, where 10 is
+                // this file as tuned. The numbers and the toughness of the enemy, its backup and its super heavies go by it; the
+                // level's pay and its mix go by the level. Up to 6 it is the level itself; it climbs gently to 15, the last level a player can pick, and steeply past it.
+                strength: [1, 2, 3, 4, 5, 6, 6.4, 6.7, 6.9, 7, 7.15, 7.3, 7.4, 7.5, 7.6, 9.5, 12, 14, 17, 20],
+                // (0.64) advance: the credits an operation starts with on top of the usual, `per` for every level it is picked above `from`:
+                // with nothing but a new kit the top levels were lost on the first drop
+                advance: { from: 6, per: 2500 },
                 start: 3, spawn: 0.55, medium: 0.6, heavy: 0.4, boss: 0.3, curve: 1, reward: [0.75, 1.2], opBonus: 0.2, opBonusMax: 1.6, ramp: 0.6, beyond: 1, beyondSpawn: 2, hardCapMax: 1000, liveBeyond: 0.08,     // (0.31: ramp 0.39 -> 0.6, a level nearly every mission)
                 // war minutes at each level (1 to 10), war minutes a level past 10, and the share of each real session minute that counts
                 // (0.53.8) the levels step evenly up to 9: 3 is easy, 6 hard, 9 very hard (it was 0, 15, 37, 38 ... 42: level 3 was
@@ -765,5 +772,5 @@ export const CONFIG = {
               // (0.62.26) PLAY OFFLINE on a computer: the newest PC download (.github/workflows/offline-download.yml builds it)
               offlineUrl: 'https://github.com/RamziesSGXR/sesf-orbital-fire-support/releases/latest/download/Orbital-Fury-PC.zip',
               offlineWin: 'https://github.com/RamziesSGXR/sesf-orbital-fire-support/releases/latest/download/Orbital-Fury-Setup.exe',     // (Windows: the installer)
-              version: '0.63.0' },
+              version: '0.64.0' },
 };

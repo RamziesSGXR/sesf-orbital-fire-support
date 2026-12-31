@@ -22,7 +22,7 @@ import { situation, tipsFor } from './data/tips.js';
 import { t, tl, getLang, LANGS } from './i18n.js';
 import { postIcon } from './render/posts.js';
 import { squadColor } from './render/squads.js';
-import { LEVELS, levelFactors, reward, levelName } from './difficulty.js';
+import { LEVELS, PICK, advanceAt, levelFactors, reward, levelName } from './difficulty.js';
 import { CAST, CAST_ORDER } from './data/story.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1556,7 +1556,7 @@ export function runBriefing({ info, mission, touch, onContinue, onEnd, onCancel,
   $('r-obj').innerHTML = `<span class="r-k">${t('brief.objective')}</span> <b style="color:var(--yellow)">${pre.objectives.map((o) => OBJ_NAME[o]).join(' + ')}</b>`
     + (pre.defenders ? `<br><b class="r-def">${esc(t('brief.defenders', { n: pre.defenders.n, place: t('place.' + (pre.defenders.type === 'nuke' ? 'launch' : pre.defenders.type === 'vip' ? 'pickup' : pre.defenders.type)) }))}</b>` : '');   // (0.18) SEAF already holding the site
   const dl = pre.difficulty || LEVELS, st = pre.start || dl;      // (0.19) the level climbs each mission from where the session started
-  $('r-diff').innerHTML = `<span class="r-k">${t('brief.diff')}</span> <b>${dl} · ${esc(t(...levelName(dl)).toUpperCase())}</b> <span class="r-long" style="color:var(--g-dim)">· ${esc(t('brief.pay', { x: reward(dl).toFixed(2) }))}</span><span class="r-short" style="color:var(--g-dim)">· ${esc(t('nx.pay', { x: reward(dl).toFixed(2) }))}</span>${pre.opBonus > 1 ? ` <span class="r-opb">· ${esc(t('brief.opBonus', { n: pre.opDone, x: pre.opBonus.toFixed(1) }))}</span>` : ''} <span class="lockchip">${esc(t(dl > st ? 'brief.climbed' : 'brief.climbs', { n: st }))}</span>`;
+  $('r-diff').innerHTML = `<span class="r-k">${t('brief.diff')}</span> <b>${dl} · ${esc(t(...levelName(dl)).toUpperCase())}</b> <span class="r-long" style="color:var(--g-dim)">· ${esc(t('brief.pay', { x: reward(dl).toFixed(2) }))}</span><span class="r-short" style="color:var(--g-dim)">· ${esc(t('nx.pay', { x: reward(dl).toFixed(2) }))}</span>${pre.opBonus > 1 ? ` <span class="r-opb">· ${esc(t('brief.opBonus', { n: pre.opDone, x: pre.opBonus.toFixed(1) }))}</span>` : ''} <span class="lockchip">${esc(pre.climb ? t(dl > st ? 'brief.climbed' : 'brief.climbs', { n: st }) : dl > st ? t('brief.bumped', { n: dl - st }) : t('brief.stays'))}</span>`;
   $('r-fail').innerHTML = `<span class="r-k">${esc(t('brief.fail'))}</span> <b class="r-long">${esc(t('brief.failIf', { n: pre.lives || C.helldivers.lives }))}</b><b class="r-short">${esc(t('brief.failShort', { n: pre.lives || C.helldivers.lives }))}</b>`;
 
   // The squad's twelve stratagems appear group by group while the mission loads.
@@ -1768,7 +1768,7 @@ export function renderNext(opts) {
   } else {
     opts.offers.forEach((o, i) => {
       const lv = opts.level + o.bump, fac = opts.story ? opts.storyFac : o.faction, bio = opts.story ? opts.storyBiome : o.biome;
-      const b = el('button', 'nx-c nx-offer bump-' + o.bump + (fac ? ' fac-' + fac : ''), `<span class="nx-tag">${esc(t('nx.bump', { n: o.bump }))}</span>`
+      const b = el('button', 'nx-c nx-offer bump-' + o.bump + (fac ? ' fac-' + fac : ''), `<span class="nx-tag">${esc(o.bump ? t('nx.bump', { n: o.bump }) : t('nx.bump0'))}</span>`
         + `<b class="nx-n">${esc(fac ? t('fac.' + fac) : '')}${bio ? ` · ${esc(t('biome.' + bio))}` : ''}</b>`
         + `<span class="nx-b">${esc(o.obj ? t('obj.name.' + o.obj) : opts.storyObj || '')}</span>`
         + `<span class="nx-v">${esc(opts.prev == null ? t('nx.level', { n: lv, name: t(...levelName(lv)) }) : lv > opts.prev ? t('nx.harder', { n: lv - opts.prev }) : lv < opts.prev ? t('nx.easier', { n: opts.prev - lv }) : t('nx.same'))}</span><span class="nx-pay">${esc(t('nx.pay', { x: (reward(lv) * (1 + C.offers.payPer * o.bump)).toFixed(2) }))}</span>`);
@@ -2319,21 +2319,25 @@ export function fillGlass(res, block = '') {
   const ta = $('g-text'); ta.value = block; ta.rows = Math.min(9, block.split('\n').length); $('g-msg').textContent = '';     // (0.27) the after action report
 }
 
-// The difficulty picker on the title screen: ten levels, the chosen one's name, and what it does. saved: the level of a session
-// that can be resumed (it keeps its own level; a new one starts at the chosen level).
-export function buildDiff(cur, saved, onPick) {
+// The difficulty picker of NEW OPERATION: the levels, the chosen one's name, and what it does. climb: (0.64) whether RISING
+// DIFFICULTY is on, and onClimb its button.
+export function buildDiff(cur, climb, onPick, onClimb) {
   const box = $('diff-row'); box.innerHTML = '';
-  for (let d = 1; d <= LEVELS; d++) {
-    const b = el('button', 'btn dl' + (d === cur ? ' on' : '') + (d >= 9 ? ' hot' : ''), String(d));
-    b.type = 'button'; b.title = t('diff.' + d); b.setAttribute('aria-pressed', String(d === cur));
-    b.setAttribute('aria-label', `${d} ${t('diff.' + d)}`);
+  for (let d = 1; d <= PICK; d++) {
+    const nm = t(...levelName(d)), b = el('button', 'btn dl' + (d === cur ? ' on' : '') + (d >= 9 ? ' hot' : ''), String(d));
+    b.type = 'button'; b.title = nm; b.setAttribute('aria-pressed', String(d === cur));
+    b.setAttribute('aria-label', `${d} ${nm}`);
     b.onclick = () => onPick(d);
     box.appendChild(b);
   }
-  $('diff-name').textContent = `${cur} · ${t('diff.' + cur).toUpperCase()}`;
+  $('diff-name').textContent = `${cur} · ${t(...levelName(cur)).toUpperCase()}`;
   const f = levelFactors(cur), pay = f.reward.toFixed(2);
-  let note = cur >= LEVELS ? t('title.diffMax', { pay }) : t('title.diffNote', { spawn: Math.round(f.spawn * 100), heavy: Math.round(f.heavy * 100), pay });
-  note += ' ' + t('lock.stay');      // (0.37: the climb, said once, in NEW OPERATION)
+  let note = cur >= PICK ? t('title.diffMax', { pay }) : t('title.diffNote', { spawn: Math.round(f.spawn * 100), heavy: Math.round(f.heavy * 100), pay });
+  note += ' ' + t(climb ? 'lock.climbs' : 'lock.stay');
+  if (advanceAt(cur)) note += ' ' + t('lock.advance', { cr: fmtNum(advanceAt(cur)) });
+  const c = $('btn-climb');
+  c.classList.toggle('on', !!climb); c.setAttribute('aria-pressed', String(!!climb)); c.onclick = onClimb;
+  c.innerHTML = `<span>${esc(t('title.climb'))}</span> <b>${esc(t(climb ? 'title.on' : 'title.off'))}</b>`;
   $('diff-note').textContent = note;
 }
 

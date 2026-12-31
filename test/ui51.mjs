@@ -58,7 +58,7 @@ check('picked: it is on the kit', (await ev((p) => window.__game.session.kit.per
 
 // the offers
 c = await cards();
-check('then three missions to pick from, each +1, +2 or +3 levels, with its enemy, objective and pay (on different ground)', c.length === 3 && new Set(c.map((x) => x.split('·')[1].split(/[A-Z]{3,}/)[0])).size === 3 && /\+1 DIFFICULTY/.test(c[0]) && /\+2 DIFFICULTY/.test(c[1]) && /\+3 DIFFICULTY/.test(c[2]) && c.every((x) => /(BUGS|BOTS|SQUIDS)/.test(x) && /PAY ×\d\.\d\d/.test(x) && /(HARDER|EASIER|AS HARD)/.test(x) && !/LEVEL \d+/.test(x)), c.join(' | '));
+check('then three missions to pick from, at the operation\'s level, +1 and +2 (0.64), with its enemy, objective and pay (on different ground)', c.length === 3 && new Set(c.map((x) => x.split('·')[1].split(/[A-Z]{3,}/)[0])).size === 3 && /YOUR DIFFICULTY/.test(c[0]) && /\+1 DIFFICULTY/.test(c[1]) && /\+2 DIFFICULTY/.test(c[2]) && c.every((x) => /(BUGS|BOTS|SQUIDS)/.test(x) && /PAY ×\d\.\d\d/.test(x) && /(HARDER|EASIER|AS HARD)/.test(x) && !/LEVEL \d+/.test(x)), c.join(' | '));
 const off = await ev(() => { const o = window.__game.session.pend.offers[2]; document.querySelectorAll('#nx-cards .nx-c')[2].click(); return o; });
 await wait(300);
 check('picked: on to the armory', await on('s-shop'));
@@ -69,10 +69,10 @@ await click('b-continue'); await wait(1200);
 const m2 = await ev(() => { const m = window.__game.mission; return { fac: m.faction.id, d: m.difficulty, obj: m.objectives.map((o) => o.type), seed: m.seed }; });
 const climb = await ev(() => { const s = window.__game.session; return s.difficulty; });
 check('mission 2 flies the offer picked: its enemy and objective', m2.fac === off.faction && m2.obj[0] === off.obj, `${JSON.stringify(m2)} vs ${off.faction} ${off.obj}`);
-check('...at its bumped level (+3 on top of the climb)', m2.d >= lvl1 + 3, `${lvl1} → ${m2.d}`);
+check('...at its bumped level (0.64: +2, the operation itself staying where it was)', m2.d === lvl1 + 2, `${lvl1} → ${m2.d}`);
 await ev(() => { const g = window.__game; g.session.kit.perks = { orb: 4, ship: 3, seaf: 3 }; g.mission.finish('victory'); });     // (10 held by now)
 await page.waitForFunction(() => document.getElementById('s-debrief').classList.contains('on'), null, { timeout: 30000 }); await wait(300);
-check('the mission keeps its bump on the record', (await ev(() => window.__game.session.missions[1].bump)) === 3);
+check('the mission keeps its bump on the record', (await ev(() => window.__game.session.missions[1].bump)) === 2);
 if (await page.isVisible('#ms-later')) { await click('ms-later'); await wait(200); }
 // at 10 commendations: straight to the offers
 await click('btn-continue'); await wait(300);

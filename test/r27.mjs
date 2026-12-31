@@ -59,7 +59,7 @@ const run = (m, s, each) => { for (let i = 0, n = Math.round(s / dt); i < n && !
 
 // ---------------------------------------------------------------- the cast on the radio
 {
-  const m = new Mission({ seed: 7042, faction: 'bugs', biome: 'desert', sessionMinutes: 20, objectives: ['evac'] });
+  const m = new Mission({ seed: 7042, faction: 'bugs', biome: 'desert', sessionMinutes: 20, difficulty: 3, objectives: ['evac'] });
   const bot = makeBot(), said = [];
   const radio = new CastRadio((c, text) => said.push({ t: m.t, who: c.tag, text }));
   run(m, 240, (mm) => { botStep(mm, bot); for (const v of mm.events) radio.onEvent(v, mm); mm.events.length = 0; radio.tick(mm); });
@@ -74,7 +74,7 @@ const run = (m, s, each) => { for (let i = 0, n = Math.round(s / dt); i < n && !
 {
   const s = newSession('KESTREL', 3);
   s.story = { id: STORY.id, ch: 1 };
-  const m = new Mission({ seed: 7042, faction: 'bugs', biome: 'desert', sessionMinutes: 20, objectives: ['evac'] });
+  const m = new Mission({ seed: 7042, faction: 'bugs', biome: 'desert', sessionMinutes: 20, difficulty: 3, objectives: ['evac'] });
   run(m, 20);
   for (const o of m.objectives) o.done = true; m.objDone = true; m.finish('victory');
   const res = m.result(), info = { op: 'Operation Sweet Liberty: THE FUEL LINE', faction: 'bugs', biome: 'desert', chapter: 1 };

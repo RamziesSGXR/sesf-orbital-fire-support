@@ -27,7 +27,7 @@ import { acceptSupply, declineSupply, fillSupply, launchSupply, supplyFilling } 
 import { hbFilling, tapHellbomb } from './sim/ops.js';
 const handsBusy = (m) => !!m && (supplyFilling(m) || hbFilling(m));     // the supply loader or the Hellbomb is open
 import { t, tEn, setLang, getLang, applyDom, startLang } from './i18n.js';
-import { clampLevel, LEVELS, levelName, levelAt, TOP } from './difficulty.js';
+import { clampLevel, LEVELS, levelName, TOP } from './difficulty.js';
 import { answerTime } from './sim/planner.js';
 import { spawnGroup } from './sim/director.js';
 import { makePost, foxholeSlots, turns, wirePlan, chains, chainPlan, planChain, INSIDE } from './sim/posts.js';
@@ -221,9 +221,12 @@ function pickLang(l) { audio.unlock(); audio.click(); settings.lang = l; onSetti
 // The difficulty a new session starts at (a session keeps its own). ?difficulty=N sets it for one visit (testing).
 function chosenDiff() { return clampLevel(qs.has('difficulty') ? qs.get('difficulty') : settings.difficulty ?? C.difficulty.start); }
 function pickDiff(d) { audio.unlock(); audio.click(); settings.difficulty = clampLevel(d); qs.delete('difficulty'); S.save('settings', settings); drawDiff(); if (UI.isOn('s-lock')) fillLockNow(); }
+// (0.64) RISING DIFFICULTY for the next new session (?climb=1 for one visit)
+function climbOn() { return qs.has('climb') ? qs.get('climb') !== '0' : !!settings.climb; }
+function pickClimb() { audio.unlock(); audio.click(); settings.climb = !climbOn(); qs.delete('climb'); S.save('settings', settings); drawDiff(); }
 const resumable = (s) => !!(s && s.missions && (s.missions.length || s.held));
 function drawDiff() {
-  UI.buildDiff(chosenDiff(), null, pickDiff);
+  UI.buildDiff(chosenDiff(), climbOn(), pickDiff, pickClimb);
   UI.buildEnemy(settings.enemy || 'random', pickEnemy);
 }
 // The enemy for the session's missions (0.18): random, or one faction. Changed in Settings later, it counts from the next mission.
@@ -1133,10 +1136,10 @@ function beginSession(resume, key = 'session') {
       // (0.37) a campaign chapter: from the start, or from where the chapter before it was cleared (the run as it was then: the
       // kit, credits and ranks), at the level picked now
       const ck = storyPick.n > 1 ? S.getCampaign().ck[storyPick.n - 1] : null;
-      session = ck ? S.fixSession(JSON.parse(JSON.stringify(ck))) : S.newSession(cs, chosenDiff(), tEn(`cp.${STORY.id}.t`));
-      session.callsign = cs; session.difficulty = chosenDiff(); session.held = null; session.op = tEn(`cp.${STORY.id}.t`); delete session.slot;     // (0.41: a new run, in no slot until saved to one)
+      session = ck ? S.fixSession(JSON.parse(JSON.stringify(ck))) : S.newSession(cs, chosenDiff(), tEn(`cp.${STORY.id}.t`), climbOn());
+      session.callsign = cs; session.difficulty = chosenDiff(); session.climb = climbOn(); session.held = null; session.op = tEn(`cp.${STORY.id}.t`); delete session.slot;     // (0.41: a new run, in no slot until saved to one)
       session.story = { id: STORY.id, ch: storyPick.n - session.missions.length };     // (its next mission is the chapter picked)
-    } else session = S.newSession(cs, chosenDiff(), S.opName($('op-name').value));     // (0.45: the name typed, or a rolled one if blank)
+    } else session = S.newSession(cs, chosenDiff(), S.opName($('op-name').value), climbOn());     // (0.45: the name typed, or a rolled one if blank)
     session.feed = 1;     // (0.43) a new operation: the SESF feed hears of it at its first drop
     session.opId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;     // (0.48.1) posted once per id
   }
@@ -1157,7 +1160,7 @@ function goNext() {
   UI.renderNext({
     step, done, kit: session.kit, perks: p.perks || [], offers: p.offers || [], level: S.levelNow(session), story: !!ch,
     // (0.62.8) the level of the mission just flown, its bump included: the cards say how much harder the next one is than that
-    prev: (() => { const M = session.missions || [], l = M[M.length - 1]; return l ? levelAt(session.difficulty ?? LEVELS, M.length) + (l.bump || 0) : null; })(),
+    prev: (() => { const M = session.missions || [], l = M[M.length - 1]; return l ? S.levelOf(session, M.length - 1) : null; })(),
     storyFac: ch ? ch.play.faction : null, storyBiome: ch ? ch.play.biome : null, storyObj: ch ? tEn(`cp.${STORY.id}.c${ch.n}`) : '',
     onPick: (i) => {
       audio.ready();
@@ -1286,7 +1289,7 @@ function goBrief(again = false) {
   if (!ovObj.length && ch && ch.play && ch.play.objective) ovObj.push(ch.play.objective);
   if (!ovObj.length && info.obj) ovObj.push(info.obj);     // (0.51) the offer's objective
   info.ovObj = ovObj;
-  const pre = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.sessionMinutes(session), events: false, missionN: n, opDone: n - 1, difficulty: levelFor(info), bump: (info && info.bump) | 0,
+  const pre = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.warClock(session), events: false, missionN: n, opDone: n - 1, difficulty: levelFor(info), bump: (info && info.bump) | 0,
     loadout: ovLoad.length ? ovLoad : undefined, objectives: ovObj, kit: session.kit, wallet: session.wallet, names: session.names, defenders: !qs.has('skipstart') });
   info.loadout = pre.loadout.slice();
   if (keep) { info.ovObj = keep.ovObj || []; info.loadout = keep.loadout.slice(); }
@@ -1295,7 +1298,7 @@ function goBrief(again = false) {
   if (briefCtl) briefCtl.cancel();
   const ctl = briefCtl = UI.runBriefing({
     info, mission: n, touch: input.touch, canEnd: session.missions.length > 0, again: !!keep,
-    pre: { objectives: pre.objectives.map((o) => o.type), defenders: pre.defenders, teams: pre.teams, ao: Math.round(pre.ao.size), difficulty: pre.difficulty, start: session.difficulty, lives: pre.hd.max, opBonus: pre.opBonus, opDone: pre.opDone },
+    pre: { objectives: pre.objectives.map((o) => o.type), defenders: pre.defenders, teams: pre.teams, ao: Math.round(pre.ao.size), difficulty: pre.difficulty, start: session.difficulty, climb: !!session.climb, lives: pre.hd.max, opBonus: pre.opBonus, opDone: pre.opDone },
     onReveal: () => audio.chirp(),
     onContinue: () => { briefCtl = null; audio.click(); deploy(); },
     onEnd: (stop) => endTap('btn-end', () => { stop(); briefCtl = null; endSession(true); }),     // (0.44: a second tap; ending by choice pays an SESF coin)
@@ -1352,7 +1355,7 @@ function deploy() {
   persist();
   if (terrainKey !== `${info.biome}|${info.seed}`) buildFor(info.biome, info.seed);
   shots.length = 0; resetScape();
-  mission = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.sessionMinutes(session), events: true, missionN: session.missions.length + 1, opDone: session.missions.length, difficulty: levelFor(info), bump: (info && info.bump) | 0,
+  mission = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.warClock(session), events: true, missionN: session.missions.length + 1, opDone: session.missions.length, difficulty: levelFor(info), bump: (info && info.bump) | 0,
     loadout: info.loadout, keepOrder: true, objectives: info.ovObj, kit: session.kit, wallet: session.wallet, names: session.names, tod: info.tod,
     countdown: qs.has('skipstart') || BOT ? 0 : C.helldivers.countdown, defenders: !qs.has('skipstart'), ...chapterOpts() });
   bot = BOT ? makeBot() : null;

@@ -19,12 +19,12 @@ const TUNED = snap();
 // ---------------------------------------------------------------- the levels
 {
   check('a new player starts at the configured level', C.difficulty.start >= 1 && C.difficulty.start <= LEVELS, `level ${C.difficulty.start}`);
-  check('levels are read safely', clampLevel('7') === 7 && clampLevel(0) === 1 && clampLevel(99) === 10 && clampLevel(undefined) === 10 && clampLevel('x') === 10);
+  check('levels are read safely', clampLevel('7') === 7 && clampLevel(0) === 1 && clampLevel(99) === 15 && clampLevel(undefined) === 10 && clampLevel('x') === 10);
   const F = Array.from({ length: LEVELS }, (_, i) => levelFactors(i + 1));
   const up = (k) => F.every((f, i) => i === 0 || f[k] > F[i - 1][k]);
   check('each level up brings more enemies, mediums, heavies and super heavies', up('spawn') && up('medium') && up('heavy') && up('boss'),
     F.map((f) => f.spawn.toFixed(2)).join(' '));
-  check('level 10 is the game as tuned (every factor 1)', ['spawn', 'medium', 'heavy', 'boss'].every((k) => F[9][k] === 1));
+  check('(0.64) strength 10 is the game as tuned (every factor 1), and level 10 fights under it', (() => { const S = C.difficulty.strength; C.difficulty.strength = null; const f = levelFactors(10); C.difficulty.strength = S; return ['spawn', 'medium', 'heavy', 'boss'].every((k) => f[k] === 1 && F[9][k] < 1); })());
   check('higher levels pay more', up('reward') && reward(1) === C.difficulty.reward[0] && reward(10) === C.difficulty.reward[1], F.map((f) => f.reward).join(' '));
 }
 

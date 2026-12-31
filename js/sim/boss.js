@@ -11,7 +11,7 @@ import { COMMS } from '../data/data.js';
 import { spawnGroup, hiddenSpot, pickSpawn } from './director.js';
 import { compass } from './enemies.js';
 import { hurtEnemy, hurtTarget } from './combat.js';
-import { levelFactors } from '../difficulty.js';
+import { levelFactors, strengthAt } from '../difficulty.js';
 
 export function initBoss(m, opts = {}) {
   const B = C.boss;
@@ -68,7 +68,7 @@ export function reinfHeavyChance(m) {
   if (!K || m.ls || fac === 'squids' || bossAlive(m)) return 0;
   if ((m.heavyN || 0) >= K.maxPer || m.t < (m.heavyAt ?? -1e9) + K.gapSec || m.t < K.minT) return 0;
   if (m.extraction && m.extraction.state && m.extraction.state !== 'open') return 0;
-  let c = Math.max(0, ((m.difficulty ?? 10) - K.from) * K.perLevel);
+  let c = Math.max(0, (strengthAt(m.difficulty ?? 10) - K.from) * K.perLevel);
   if (fac === 'bots') { const n = (m.stats.dropsDown || 0) - K.botsAfter + 1; if (n > 0) c += n * K.perDown; }
   return Math.min(K.max, c);
 }

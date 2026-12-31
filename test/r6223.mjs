@@ -4,6 +4,9 @@ import { Mission } from '../js/sim/mission.js';
 import { CONFIG as C } from '../js/config.js';
 import { spawnGroup } from '../js/sim/director.js';
 import { outerEdge } from '../js/render/world.js';
+import { applyDifficulty } from '../js/difficulty.js';
+// (0.64) These checks were staged on the scale as tuned: the levels' own strengths are switched off for them (test/r64.mjs covers those).
+C.difficulty.strength = null; C.difficulty.mix.ease = 1; applyDifficulty(1); applyDifficulty(10);
 let fails = 0;
 const check = (name, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? `  (${info})` : ''}`); };
 const dt = 1 / C.world.tickHz, S = C.enemies.spread;

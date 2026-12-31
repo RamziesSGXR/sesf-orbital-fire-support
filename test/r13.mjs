@@ -85,7 +85,7 @@ const objDone = (m) => { for (const o of m.objectives) o.done = true; m.objDone 
 // ---------------------------------------------------------------- (0.19.4) the reports, ready to paste
 {
   const s = newSession('GUNNER', 4);
-  const m = quiet('bots', 9200, { kit: s.kit, wallet: s.wallet }); objDone(m); wipe(m);
+  const m = quiet('bots', 9200, { difficulty: 4, kit: s.kit, wallet: s.wallet }); objDone(m); wipe(m);
   recordMission(s, { op: 'Operation Test Lance', faction: 'bots', biome: 'grass' }, m.result());
   const rep = missionReport(s), L = rep.split('\n');
   check('after a mission, its own report: four short lines', L.length === 4 && /^ORBITAL FURY \| GUNNER \| MISSION 1 \| DIFFICULTY 4 CHALLENGING$/.test(L[0]) && /^TEST LANCE \| BOTS \| OBJECTIVE COMPLETE$/.test(L[1]) && /^SCORE [\d,]+ \| [\d,]+ KILLS/.test(L[2]) && /^TOTAL [\d,]+ AFTER 1 MISSION$/.test(L[3]), rep.replace(/\n/g, ' / '));

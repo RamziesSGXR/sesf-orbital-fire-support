@@ -39,7 +39,12 @@ const lk = await ev(() => ({ on: document.querySelector('#diff-row .dl.on')?.tex
 check('it has the callsign, SQUAD NAMES, the level (picked, with its name) and the enemy', lk.on === '7' && /7 · /.test(lk.name) && lk.enemy && lk.cs && lk.names, JSON.stringify(lk).slice(0, 200));
 check('(0.37) and how an operation works: what carries over, lives, failing, retry, objective done, the SESF coin', lk.rules.length === 6 && /carry over/.test(lk.rules[0]) && /20 lives/.test(lk.rules[1]) && /fails/.test(lk.rules[2]) && /retry/.test(lk.rules[3]) && /Objective/.test(lk.rules[4]) && /SESF coin/.test(lk.rules[5]), lk.rules[0]);     // (0.44: and the SESF coin)
 check('the button says where the operation starts', /START AT LEVEL 7/.test(lk.go), lk.go);
-check('the note says the level is where you start, and that it climbs', /You start here/.test(await ev(() => document.getElementById('diff-note').textContent)) && /no top/.test(await ev(() => document.getElementById('diff-note').textContent)));
+const note = () => ev(() => document.getElementById('diff-note').textContent);
+check('(0.64) the note says it stays at this level, with RISING DIFFICULTY off', /stays at this level/.test(await note()) && /OFF/.test(await page.textContent('#btn-climb')), await note());
+await tap('#btn-climb'); await page.waitForTimeout(150);
+check('RISING DIFFICULTY on: it says every mission after is harder', /every mission after is harder/.test(await note()) && /ON/.test(await page.textContent('#btn-climb')));
+await tap('#btn-climb'); await page.waitForTimeout(150);
+check('levels up to 15 can be picked', (await ev(() => document.querySelectorAll('#diff-row .dl').length)) === 15);
 await shot('lock');
 await tap('#btn-lock-change'); await page.waitForTimeout(400);
 check('BACK goes back to the title, no operation started', !(await on('s-lock')) && (await ev(() => window.__game.state)) === 'title' && !(await ev(() => window.__game.session)));
@@ -56,7 +61,7 @@ await tap('#shop-go'); await page.waitForTimeout(500);
 await page.waitForFunction(() => !document.getElementById('b-continue').disabled, null, { timeout: 30000 });
 const fail = await ev(() => document.getElementById('r-fail').textContent), lockc = await ev(() => document.querySelector('#r-diff .lockchip')?.textContent || '');
 check('the brief says when the mission fails', /FAIL IF/.test(fail) && /20 Helldiver lives/.test(fail) && /main objective/.test(fail), fail);
-check('and that the level climbs every mission', /CLIMBS EVERY MISSION/.test(lockc), lockc);
+check('(0.64) and that the level stays', /STAYS AT THIS LEVEL/.test(lockc), lockc);
 check('no RETRY tag on a first try', !(await page.isVisible('#b-again')));
 await shot('brief');
 await toPlay();

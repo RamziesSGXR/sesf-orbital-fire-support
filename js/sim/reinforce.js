@@ -12,6 +12,7 @@
 import { alertMul, alertStars } from './alert.js';
 import { t as tr } from '../i18n.js';
 import { CONFIG as C } from '../config.js';
+import { strengthAt } from '../difficulty.js';
 import { aoX, aoY } from './ao.js';
 import { COMMS } from '../data/data.js';
 import { spawnGroup } from './director.js';
@@ -66,7 +67,7 @@ export function reinfCount(m, why, opts = {}) {
 // (0.56) the higher the level, the more craft each call sends (multi.levelFrom, levelPer a level, at most levelMax more)
 export function levelCraft(m) {
   const M = R.multi;
-  return Math.min(M.levelMax || 0, Math.floor(Math.max(0, (m.difficulty ?? 0) - (M.levelFrom ?? 99)) * (M.levelPer || 0)));
+  return Math.min(M.levelMax || 0, Math.floor(Math.max(0, (m.difficulty ? strengthAt(m.difficulty) : 0) - (M.levelFrom ?? 99)) * (M.levelPer || 0)));
 }
 function reinfCount0(m, why, opts = {}) {
   const M = R.multi, min = m.t / 60;

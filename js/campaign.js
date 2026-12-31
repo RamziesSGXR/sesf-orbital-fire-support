@@ -10,9 +10,9 @@
 import { t, tl, tEn } from './i18n.js';
 import { CONFIG as C } from './config.js';
 import { CAST, STORY } from './data/story.js';
-import { levelAt, levelName, LEVELS } from './difficulty.js';
+import { levelName, LEVELS } from './difficulty.js';
 import { tierFor } from './data/kit.js';
-import { carriesOn } from './session.js';
+import { carriesOn, levelOf } from './session.js';
 
 const fmtNum = (n) => Math.round(n || 0).toLocaleString('en-US');
 const pad = (n) => String(n).padStart(2, '0');
@@ -208,7 +208,7 @@ export function aarMission(s, info, res) {
   const boss = st.bosses ? ` · ${res.bossName || tEn('boss.' + info.faction)} ${st.bossKills ? 'KILLED' : 'ESCAPED'}` : '';
   const L = [
     HEAD,
-    `**${opShort(info.op)}** · Mission ${n} · ${lvl(levelAt(s.difficulty ?? LEVELS, n))}`,
+    `**${opShort(info.op)}** · Mission ${n} · ${lvl(levelOf(s, n - 1))}`,
     ch ? `Campaign: ${tEn(`cp.${STORY.id}.t`)}, chapter ${ch.n} of ${STORY.chapters.length} · ${tEn(`cp.${STORY.id}.arc.${ch.arc || ch.play.biome}`)}` : '',
     `${gunner(s.callsign)} · ${tEn('fac.' + info.faction)} · ${tEn('biome.' + info.biome)} · ${fmtTime(res.t)} on the ground`,
     `**Result:** ${out}`,

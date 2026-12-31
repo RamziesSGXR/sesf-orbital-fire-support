@@ -7,6 +7,9 @@ import { Mission } from '../js/sim/mission.js';
 import { CONFIG as C } from '../js/config.js';
 import { walkDist } from '../js/sim/planner.js';
 import { makePost, removePost } from '../js/sim/posts.js';
+import { applyDifficulty } from '../js/difficulty.js';
+// (0.64) These checks were staged on the scale as tuned: the levels' own strengths are switched off for them (test/r64.mjs covers those).
+C.difficulty.strength = null; applyDifficulty(1); applyDifficulty(10);
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };

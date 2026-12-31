@@ -25,6 +25,13 @@ It runs in your browser on a computer, phone or tablet. There is nothing to inst
 
 Recent changes, by version. The guide sections after this cover everything in full.
 
+**Your difficulty stays where you set it (0.64).**
+- **The level you pick is the level you play,** mission after mission. **RISING DIFFICULTY** on the NEW OPERATION screen brings the old climb back. It is off unless you turn it on.
+- **You can pick levels up to 15** (it was 10). Levels 7 to 15 are easier than they were, each still harder than the one before. Past 15 it gets steep fast.
+- **Starting high comes with credits:** 2,500 more for every level above 6, to spend before the first drop.
+- **After each mission, the first offer is at your difficulty.** The other two are +1 and +2, for more pay. It used to be +1, +2 or +3, so there was no way to stay level.
+- **The campaign stays at your level too.** An operation already under way goes on at the level you started it at.
+
 **Troops by touch (0.63).** Players found calling in and handling troops on a touch screen nearly impossible: the controls had been a PC game's. With the **TROOPS** tab open on a touch screen it now works like a mouse:
 - **Tap a trooper** to pick his whole squad (tap him again for just him; hold a finger on others to add them).
 - **Tap anywhere else** to mark the spot. **CALL says what the squad will do there** (MOVE S1, ATTACK S1, GO IN S1, MAN S1, BUILD S1) and does it. A **double tap** does it straight away. With nothing picked CALL says PICK SQUAD; with a weapon armed it says CALL and the weapon's name.
@@ -810,13 +817,24 @@ Most of what comes at you is light; mediums, heavies and super heavies are rarer
 
 ## Difficulty
 
-Pick the level your session **starts** at, from 1 to 10, on the title screen before you press **PLAY** (3 if you're new). From there **the level climbs every mission**, about three fifths of a level each time (0.32; it was two fifths), and **every rank you earn adds an eighth of a level more** (0.40.1; it was a quarter, when ranks came less often): the more of the armory is open, the harder the enemy fights, and the rank splash shows the next mission's level. There's no ceiling. A session started at 3 flies missions 1 to 10 at 3 4 4 5 6 7 7 8 9 10 and its nineteenth at level 15. It keeps going past 10 (**Super Helldive +1**, **+2** and so on). The briefing and the HUD show the level of the mission you're on, and **RESUME** shows the level of the next one. To start at another level, start a new session.
+Pick a level from 1 to 15 on the **NEW OPERATION** screen (3 if you're new). **The operation stays at that level** (0.64). After each mission you pick the next from three offers: one at your level, one a level harder and one two levels harder, for that mission only and for more pay. An operation picked above level 6 starts with 2,500 extra credits for every level above it.
 
-Each level sets two things. **How many come**: patrols, backup, group sizes, how many can be on the field, and how often mediums, heavies and super heavies turn up. And **how far the war has gone** (the **War** column, in "war minutes"): the enemy's toughness, how hard it hits, how fast the pressure builds and how many heavies come out of the bases. The session's own minutes add a little more to that. Higher levels pay more credits and more score, and your score block shows the level you started at and the highest you reached.
+**RISING DIFFICULTY** (off unless you turn it on) makes the operation climb instead: about three fifths of a level every mission, an eighth more for every rank, and faster once the armory is all open. From level 3, missions 1 to 10 are at 3 4 4 5 6 7 7 8 9 10. There's no ceiling: past 10 the levels are **Super Helldive +1**, **+2** and so on. The briefing and the HUD show the level of the mission you're on, and **RESUME** shows the level of the next one. To change level, start a new operation, or replay a campaign chapter at another level.
+
+Each level sets two things. **How many come**: patrols, backup, group sizes, how many can be on the field, and how often mediums, heavies and super heavies turn up. And **how far the war has gone** (the **War** column, in "war minutes"): the enemy's toughness, how hard it hits, how fast the pressure builds and how many heavies come out of the bases. With RISING DIFFICULTY on, the operation's own minutes add a little more to that. Higher levels pay more credits and more score, and your score block shows the level you picked and the highest you reached.
 
 **How hard each level is (0.53.8).** Level 3 is easy, 6 is hard and 9 is very hard, and it goes on getting harder past 10. Two curves set it:
-- **The operation curve, between missions.** The level you pick is only where the operation starts. Each mission climbs from there (and faster once the armory is all open), while what you buy in the armory makes you stronger. It never steps down between missions.
+- **Between missions,** the level stays where you picked it while what you buy makes you stronger, unless RISING DIFFICULTY is on.
 - **The mission curve, inside one mission.** Each mission starts at its level and gets harder as it runs: the enemy hits harder minute by minute, the field fills up, and the alert only ratchets up (every base destroyed, the objective done and the extraction called). It starts again from the mission's level next time.
+
+In 0.64 levels 7 to 15 were brought down and levels past 15 made steeper. The sharp test bot, 15 missions a level (every objective against every enemy), with what it has bought by an operation's sixth mission; before, with what it had bought by the time the climb reached that level:
+
+| Level | 6 | 8 | 10 | 12 | 15 | 17 |
+|---|---|---|---|---|---|---|
+| Won, 0.63 | 14 | 9 | 1 | 1 | 0 | 0 |
+| Won, 0.64 | 14 | 15 | 13 | 12 | 7 | 1 |
+
+`node test/curve.mjs` flies these. It is a bot: it compares versions, it doesn't say how a level feels.
 
 In 0.53.8 the levels were re-spaced so each step is felt. Before, level 3 was nearly as far into the war as level 10, and only enemy numbers set them apart. The three enemies were also evened out: bugs (lighter hits, a slower charger that no longer outruns a Helldiver, smaller packs) had been the hardest at every level by far, while bots and squids hit too softly. A sharp bot on its first mission with a new player's kit (12 missions per cell):
 
@@ -838,14 +856,15 @@ Left alone, the Helldivers mostly lose from level 3 up (about 5 of 18 first miss
 | 4 | Challenging | 70% | 73% | 60% | 53% | 25 | ×0.90 |
 | 5 | Hard | 75% | 78% | 67% | 61% | 31 | ×0.95 |
 | 6 | Extreme | 80% | 82% | 73% | 69% | 36 | ×1.00 |
-| 7 | Suicide Mission | 85% | 87% | 80% | 77% | 39 | ×1.05 |
-| 8 | Impossible | 90% | 91% | 87% | 84% | 40.5 | ×1.10 |
-| 9 | Helldive | 95% | 96% | 93% | 92% | 41.5 | ×1.15 |
-| 10 | Super Helldive | 100% | 100% | 100% | 100% | 42 | ×1.20 |
-| 12 | Super Helldive +2 | 110% | 109% | 113% | 116% | 45 | ×1.30 |
-| 15 | Super Helldive +5 | 125% | 122% | 133% | 139% | 49.5 | ×1.45 |
+| 7 | Suicide Mission | 82% | 84% | 76% | 72% | 37.2 | ×1.05 |
+| 8 | Impossible | 84% | 85% | 78% | 74% | 38.1 | ×1.10 |
+| 9 | Helldive | 85% | 86% | 79% | 76% | 38.7 | ×1.15 |
+| 10 | Super Helldive | 85% | 87% | 80% | 77% | 39 | ×1.20 |
+| 12 | Super Helldive +2 | 87% | 88% | 82% | 79% | 39.5 | ×1.30 |
+| 15 | Super Helldive +5 | 88% | 89% | 84% | 81% | 39.9 | ×1.45 |
+| 17 | Super Helldive +7 | 120% | 109% | 113% | 116% | 45 | ×1.55 |
 
-The percentages compare each level with level 10 (past 10 they keep climbing: two rows show where). "Enemies" covers everything that brings them in: patrols, backup calls, group sizes and how many can be on the field at once. "Mediums" and "heavies" are how often they turn up among those enemies.
+The percentages are shares of the full war the game is tuned on, which a rising operation reaches just past level 16. From level 9 up the enemy also gets heavier: fewer lights, more mediums and heavies. "Enemies" covers everything that brings them in: patrols, backup calls, group sizes and how many can be on the field at once. "Mediums" and "heavies" are how often they turn up among those enemies.
 
 **Testing the balance.** `node test/difficulty.mjs` runs whole missions headless at each level for three kinds of gunner: nobody at the controls, a new player (the bot with slow reactions) and a sharp one (the bot at full skill), one mission per objective type. It checks that with nobody at the controls every mission from level 3 up is lost, and that the sharp gunner wins most missions at levels 1 to 3. `node test/difficulty.mjs session 3 16` plays one whole session from level 3 with the bot shopping between missions (add `0` to play it without upgrades), so you can see how far a gunner gets and what upgrades are worth.
 
@@ -871,7 +890,7 @@ Between missions the **armory** opens. Credits from kills, bases, targets, super
 
 **Campaign (in development, 0.27).** (0.53: *Operation Freedom Vista* has been replaced by *Operation Sweet Liberty*, ten chapters; see What's new. The cast, cinematics, saving and CONTINUE work as described here.) **CAMPAIGN** on the title screen opened *Operation Freedom Vista*, set on **Fronteria** in the Umlaut Sector, the real Helldivers 2 world: a desert oasis that was a nuclear test range in the First Galactic War, where Super Earth was building Class A resorts when the Predator Strain came out of the dunes in May 2186. It's told by Super Earth Special Forces command: General Ramzies gives the orders, KTL of the P.H.A.N.T.O.M. Helldivers is his second in command, Rudolph the Red's Tibit Tigers are on the ground, Neonboot of F.E.A.R. brings the Ministry of Science's read on the enemy, and Mota, the SESF Knight of Midnight, speaks for the Ministry of Defense. (0.37) Five chapters, all on the desert, each a kind of mission you haven't flown yet and each teaching something new on the radio as it comes up: **Vacation's Over** (get the construction crews out of the shelter), **Black Gold** (hold the test range's old oil pump while it fills), **The Long Night** (a downed survey shuttle's team lead, after dark), **Spore Season** (the citadel across the road to the launch site, with a spore spewer that blinds the destroyer; the keep and the spewer only fall to a Hellbomb) and **Freedom Vista** (the test range's old launch site, and a nuke for the hive under the landing field). Each one opens with a briefing and closes with a debrief, played like the tutorial's cinematics over Fronteria with the squad's four destroyers in orbit (0.27.2: a black drive block and long hull with bright blue light lines, drawn from the project lead's sketch), one per Helldiver, its colour on the mast beacon (won or lost, the debrief is different), and the cast comes on the radio through the mission: the drop, the first heavy, a flare, a super heavy, a big hit from orbit, lives running out, the objective, the pelican. A chapter starts an operation (after NEW OPERATION); the chapters after it are its next missions, and after the last one it goes on as usual. **Progress is saved on this browser (0.37):** a cleared chapter stays cleared and the next one opens; playing it carries on from where the chapter before was cleared, with the kit, credits and rank you had then, and **CONTINUE** picks a campaign run back up where you left it.
 
-The war gets worse every mission: the level climbs, so there are more enemies, tougher and harder-hitting, with more heavies, on top of each mission's own climb, and the maps grow. Upgrades are how you keep up. Every run ends eventually.
+With RISING DIFFICULTY on, the war gets worse every mission: more enemies, tougher and harder-hitting, with more heavies. Upgrades are how you keep up, and every run ends eventually. With it off, the level stays and only the maps grow.
 
 ## Share your score
 

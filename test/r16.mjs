@@ -18,7 +18,7 @@ import { carriesOn } from '../js/session.js';
 // switched off for them (test/r6221.mjs covers it).
 import { CONFIG as CFG0 } from '../js/config.js';
 import { applyDifficulty as AD0 } from '../js/difficulty.js';
-CFG0.difficulty.mix.from = 99; AD0(9); AD0(10);
+CFG0.difficulty.mix.from = 99; CFG0.difficulty.strength = null; AD0(9); AD0(10);
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };

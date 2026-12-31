@@ -6,7 +6,7 @@ import { tEn } from './i18n.js';
 import { newKit, newWallet, fixKit, refundLives, refundSlots, price } from './data/kit.js';
 import { CONFIG as C } from './config.js';
 import { OP_OF } from './sim/ops.js';
-import { clampLevel, levelAt, levelName, LEVELS } from './difficulty.js';
+import { advanceAt, clampLevel, clampAny, levelAt, levelName, LEVELS } from './difficulty.js';
 
 const K = { settings: 'ofs.settings', session: 'ofs.session', history: 'ofs.history', callsign: 'ofs.callsign', notice: 'ofs.notice', names: 'ofs.names',
   campaign: 'ofs.campaign', campRun: 'ofs.campRun',     // (0.37) the campaign's progress on this browser, and its run under way
@@ -131,7 +131,8 @@ export const DEFAULT_SETTINGS = {
   touchSens: 1, bubbles: true, cards: 'side', lang: 'en', uiScale: 1,
   mini: 2,           // the minimap's size (x its old size)
   layout: 'auto',   // (0.21) the HUD's layout: 'auto' (by the screen), 'phone', 'tab' or 'desk'
-  difficulty: C.difficulty.start,     // the level the next new session starts at (a session keeps its own)
+  difficulty: C.difficulty.start,     // the level the next new session is flown at (a session keeps its own)
+  climb: false,       // (0.64) RISING DIFFICULTY: the next new session gets harder every mission (off: it stays at its level)
   feed: true,         // (0.43) the SESF feed: a post to the SESF Discord when an operation starts and ends (feed.js)
   lighting: true,     // (0.38) the hour's light: night on the ground, flashlights and lamps, muzzle flashes, the day's wash (render/light.js)
 };
@@ -171,7 +172,7 @@ export function rollMission(prev, rng = Math.random, enemy = 'random') {
   return { ...names, faction, biome, seed: Math.floor(rng() * 0xffffffff) >>> 0 };
 }
 
-// (0.51) The next mission's offers: n of them, each its own enemy, ground and objective, and a bump of bump[0] up to bump[1] levels
+// (0.51) The next mission's offers: n of them, each its own enemy, ground and objective, and a bump of bump[0] (none: 0.64) up to bump[1] levels
 // for that mission only (more pay, as any higher level). A campaign's next mission is set by its story: its offers are that
 // mission at each bump (story: true).
 export function rollOffers(s, rng = Math.random, enemy = 'random', story = false) {
@@ -196,10 +197,11 @@ export function rollOffers(s, rng = Math.random, enemy = 'random', story = false
 const OBJ_TYPES = ['nuke', 'vip', 'fortress', 'evac'];
 
 // ---- session ----
-// difficulty: the level the session started at, 1 to 10 (difficulty.js). Each mission is a little harder: levelNow.
+// difficulty: the level picked, 1 to 15 (difficulty.js). climb: (0.64) each mission is a little harder than the last (levelNow).
 // (0.37) op: the operation's name. One a session: every mission in it flies under it (QUICK PLAY rolls one; the campaign's is its own).
-export function newSession(callsign, difficulty = C.difficulty.start, op = null) {
-  return { startedAt: Date.now(), callsign: callsign || '', difficulty: clampLevel(difficulty), op: op || makeNames().op, missions: [], score: 0, seconds: 0, next: null, kit: newKit(), wallet: newWallet(), names: getNames() };
+export function newSession(callsign, difficulty = C.difficulty.start, op = null, climb = false) {
+  const wallet = newWallet(); wallet.bal += advanceAt(difficulty);     // (0.64)
+  return { startedAt: Date.now(), callsign: callsign || '', difficulty: clampLevel(difficulty), climb: !!climb, op: op || makeNames().op, missions: [], score: 0, seconds: 0, next: null, kit: newKit(), wallet, names: getNames() };
 }
 // The operation's name (a session saved before 0.37 takes its first mission's)
 export const opOf = (s) => (s && (s.op || (s.missions && s.missions[0] && s.missions[0].op))) || 'Operation';
@@ -229,13 +231,20 @@ export function fixSession(s) {
   s.names = getNames();
   s.missions = Array.isArray(s.missions) ? s.missions : [];
   s.difficulty = clampLevel(s.difficulty ?? LEVELS);      // sessions saved before there were levels were played at the top one
+  // (0.64) runs from before the climb was a choice keep the level they were started at from here on; what their missions were flown
+  // at is written down first, while the climb still says it
+  if (s.climb === undefined) { s.missions.forEach((m, i) => { if (m && m.level === undefined) m.level = clampAny(levelAt(s.difficulty, i + 1) + (m.bump || 0)); }); s.climb = false; for (const o of (s.pend && s.pend.offers) || []) o.bump = Math.max(0, (o.bump | 0) - 1); }
   if (!s.op) s.op = opOf(s) === 'Operation' ? makeNames().op : opOf(s);
   return s;
 }
 export function sessionMinutes(s) { return s.seconds / 60; }
-// The level of the session's next mission (it climbs from the starting level, difficulty.js levelAt), and the highest flown.
-export const levelNow = (s) => levelAt(s.difficulty ?? LEVELS, (s.missions ? s.missions.length : 0) + 1);
-export const levelReached = (s) => levelAt(s.difficulty ?? LEVELS, Math.max(1, s.missions ? s.missions.length : 1));
+// (0.64) The minutes a mission is made with (they toughen the enemy and add bases): the run's own when it climbs, none when it stays.
+export const warClock = (s) => (s.climb ? sessionMinutes(s) : 0);
+// The level of the session's next mission before any bump: the one picked or, for a run that climbs, difficulty.js levelAt.
+export const levelNow = (s) => (s.climb ? levelAt(s.difficulty ?? LEVELS, (s.missions ? s.missions.length : 0) + 1) : clampLevel(s.difficulty ?? LEVELS));
+// The level mission i (0 the first) was flown at, its bump included, and the highest of them all.
+export const levelOf = (s, i) => { const m = (s.missions || [])[i]; return m && m.level ? m.level : clampAny((s.climb ? levelAt(s.difficulty ?? LEVELS, i + 1) : s.difficulty ?? LEVELS) + ((m && m.bump) || 0)); };
+export const levelReached = (s) => (s.missions || []).reduce((a, m, i) => Math.max(a, levelOf(s, i)), clampLevel(s.difficulty ?? LEVELS));
 // The outcomes that let the session go on to the next mission: extracted, or the primary objective done even though the squad
 // did not make it out. Anything else (defeat, time up before the objective, retired) is a failed mission.
 export const carriesOn = (outcome) => outcome === 'victory' || outcome === 'complete';
@@ -247,7 +256,7 @@ export function recordMission(s, info, result) {
     // (0.51) the score is what the mission earned in credits (pts: its old points, kept for the record); bump: the levels it was
     // flown above the operation's climb (the offer picked)
     ships: (result.teams || []).map((tm) => tm.ship).filter(Boolean),     // (0.53.12) the groups' Super Destroyers
-    outcome: result.outcome, score: c.total, pts: result.score, bump: info.bump || 0, seconds: Math.round(result.t),
+    outcome: result.outcome, level: result.difficulty, score: c.total, pts: result.score, bump: info.bump || 0, seconds: Math.round(result.t),
     bases: result.bases, baseTotal: result.baseTotal, pois: result.pois, kills: result.kills,
     lostH: result.stats.lostH, lostS: result.stats.lostS, earned: c.total, spent: c.spent,
     boss: result.stats.bosses ? { fac: info.faction, name: result.bossName || '', killed: !!result.stats.bossKills } : null,
@@ -296,7 +305,7 @@ export function missionReport(s, i = s.missions.length - 1) {
   if (!m) return '';
   const n = i + 1, score = s.missions.slice(0, n).reduce((a, x) => a + (x.score || 0), 0);
   return [
-    head(s.callsign, `MISSION ${n}`, lvl(levelAt(s.difficulty ?? LEVELS, n))),
+    head(s.callsign, `MISSION ${n}`, lvl(levelOf(s, i))),
     [opShort(m.op), tEn('fac.' + m.faction), tEn('out.' + m.outcome)].join(' | '),
     [`SCORE ${fmtNum(m.score)}`, `${fmtNum(m.kills || 0)} KILLS`, m.lostH ? `HELLDIVERS LOST ${m.lostH}` : '', bossLine(m)].filter(Boolean).join(' | '),
     `TOTAL ${fmtNum(score)} AFTER ${n} MISSION${n === 1 ? '' : 'S'}`,
