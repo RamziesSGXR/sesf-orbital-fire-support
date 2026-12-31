@@ -115,8 +115,9 @@ for (const f of FACS) for (const d of ROSTER[f]) {
 }
 { // elevated overseer
   const { m, e } = solo('squids', 'elev', 40); run(m, 1);
+  e.hopTo = null; e.hopAt = 0; e.shield = e.maxShield;     // (whatever the squad has already made it do)
   const sh = e.shield; hurtEnemy(m, e, 20, 'player', e.x, e.y, '');
-  check('an elevated overseer has a shield, and slides aside when hit', sh > 0 && e.shield < sh && !!e.hopTo, sh);
+  check('an elevated overseer has a shield, and slides aside when hit', sh > 0 && e.shield < sh && !!e.hopTo, Math.round(sh));
 }
 { // wretch
   const { m, e } = solo('squids', 'wretch', 60); m.step(dt);
