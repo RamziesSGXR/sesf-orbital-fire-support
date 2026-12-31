@@ -252,6 +252,7 @@ export function shopItems(kit) {
     if (!mt) continue;
     const b = Object.getOwnPropertyDescriptor(it, 'blurb');
     const base = b && b.get ? b.get.bind(it) : () => b && b.value;
+    it.mult = mt; Object.defineProperty(it, 'plain', { get: () => base() || '', enumerable: true });     // (0.64) the armory draws the penetration as bars, beside the plain line
     Object.defineProperty(it, 'blurb', { get: () => `${base() || ''} ${penLine(mt)}`.trim(), enumerable: true, configurable: true });
   }
   return out;

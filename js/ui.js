@@ -21,6 +21,8 @@ import { todAt, todName, todClock } from './render/sky.js';
 import { situation, tipsFor } from './data/tips.js';
 import { t, tl, getLang, LANGS } from './i18n.js';
 import { postIcon } from './render/posts.js';
+import { icon, plateIcon } from './icons.js';
+import { SHOP_TABS } from './data/tabs.js';
 import { squadColor } from './render/squads.js';
 import { LEVELS, levelFactors, reward, levelName } from './difficulty.js';
 import { CAST, CAST_ORDER } from './data/story.js';
@@ -195,9 +197,9 @@ export class Hud {
     const bar = $('weapons');
     bar.innerHTML = '';
     for (let i = 0; i < 9; i++) {
-      const b = el('button', 'wbtn', `<span class="k">${esc(keyLabelOf('w' + (i + 1)))}</span><span class="n">--</span><span class="sub">--</span><span class="bar"><i></i></span>`);
+      const b = el('button', 'wbtn', `<span class="wi"></span><span class="k">${esc(keyLabelOf('w' + (i + 1)))}</span><span class="n">--</span><span class="sub">--</span><span class="bar"><i></i></span>`);
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onWeapon && this.onWeapon(i); });
-      bar.appendChild(b); this.wb.push({ el: b, n: b.querySelector('.n'), sub: b.querySelector('.sub'), bar: b.querySelector('.bar i'), key: '' });
+      bar.appendChild(b); this.wb.push({ el: b, ic: b.querySelector('.wi'), icId: '', n: b.querySelector('.n'), sub: b.querySelector('.sub'), bar: b.querySelector('.bar i'), key: '' });
     }
     this.sqb = []; this.sqa = {}; this.drawing = false;
     // a double tap (or double click) on a team, Helldiver or SEAF, moves the camera to it
@@ -857,8 +859,9 @@ export class Hud {
       r.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.sc')) return; this.onHd && this.onHd(i); if (document.body.classList.contains('lay-phone')) { if (this.dbl('h' + i)) { this.hdOpen(i); this.onFocus && this.onFocus('hd', i); } else this.hdOpen(i); return; } if (this.dbl('h' + i)) this.onFocus && this.onFocus('hd', i); });     // (0.21: on a phone a tap opens the chip, a double tap goes there)
       const cells = r.querySelector('.cells');
       for (const id of tm.ids) {
-        const sg = m.strat.groups[id], d = sg.def, c = el('div', 'sc', `<span class="g">${d.g}</span><i class="f"></i>`);
+        const sg = m.strat.groups[id], d = sg.def, c = el('div', 'sc', `<span class="g">${icon(id)}</span><i class="f"></i>`);
         c.style.setProperty('--c', CAT_COLOR[d.cat]);
+        c.setAttribute('role', 'img'); c.setAttribute('aria-label', d.name);
         c.title = `${d.name}${d.shared ? ` (${t('card.squadItem')})` : ''}: ${d.blurb}`;
         c.addEventListener('pointerenter', (ev) => ev.pointerType === 'mouse' && this.tip(c, () => stratShort(m, id), () => stratInfo(m, id), 0));
         c.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') this.tipLeave(); });
@@ -1453,7 +1456,7 @@ export class Hud {
           else { sub = t('hud.w.ready'); cls = 'ready'; }
         } else if (s.type === 'orb') {
           const st = orbStats(s.id, s.level);
-          name = touch ? shortName(s.id) : t('hud.w.lvl', { name: shortName(s.id), n: s.level });   // phones: no room for the level
+          name = shortName(s.id);     // (0.64: its level is on its card and in the armory; the picture has the room)
           // (0.23) an Eagle: its runs left, or rearming. (0.53.2) Each Eagle its own runs (s.eu); one out of them says how to rearm early.
           const eg = st.cat === 'EAGLE' ? p.eagle : null, H = eg ? hangarStats(m.kit) : null;
           if (s.uses <= 0) { sub = t('hud.w.spent'); frac = 0; cls = 'cd'; }
@@ -1487,6 +1490,7 @@ export class Hud {
       const key = `${hidden}|${name}|${sub}|${cls}|${on}`;   // the gun's ammo changes the text a lot, which is fine
       if (w.key !== key) {
         w.key = key; w.el.style.display = hidden ? 'none' : '';
+        const ic = s.type === 'orb' ? s.id : s.type; if (!hidden && w.icId !== ic) { w.icId = ic; w.ic.innerHTML = icon(ic); }     // (0.64)
         w.n.textContent = name; w.sub.textContent = sub; w.subText = sub; w.cls = cls;
         const cat = s.type === 'orb' && STRATS[s.id] ? STRATS[s.id].cat : '';     // (0.23) the stratagem's kind, coloured as in Helldivers 2
         w.el.className = 'wbtn' + (s.type === 'nuke' ? ' big-w obj-w' : s.type === 'arty' ? ' big-w arty-w' : s.type === 'uav' ? ' uav-w' : s.type === 'gun' ? ' gun-w' : ' orb-w') + (cat ? ' cat-' + cat.toLowerCase() : '') + (on ? ' sel' : '') + (cls ? ' ' + cls : '');
@@ -1567,7 +1571,7 @@ export function runBriefing({ info, mission, touch, onContinue, onEnd, onCancel,
     grp.style.setProperty('--tc', tm.color);
     const holder = grp.querySelector('.chips');
     for (const id of tm.ids) {
-      const d = STRATS[id], c = el('div', 'chip', `<span class="g">${d.g}</span><span class="nm">${d.name}</span>`);
+      const d = STRATS[id], c = el('div', 'chip', `<span class="g">${icon(id)}</span><span class="nm">${d.name}</span>`);
       c.style.setProperty('--c', CAT_COLOR[d.cat]); c.title = d.blurb;
       holder.appendChild(c); chips.push(c);
     }
@@ -1617,7 +1621,7 @@ export function runBriefing({ info, mission, touch, onContinue, onEnd, onCancel,
 // ---------------- the armory ----------------
 // css class per armory section (the styles predate the section ids)
 const SEC_SLUG = { classified: 'classified', loadout: 'loadout', orbitals: 'orbitals', utilities: 'utilities', hangar: 'hangar', eagles: 'eagles', defense: 'minefields', gun: 'ship-gun', uav: 'uav-scan', seaf: 'seaf-troops', specialists: 'seaf-specialists', build: 'buildables', support: 'squad-support' };
-const pips = (lv, max) => { let s = ''; for (let i = 0; i < max; i++) s += i < lv ? '●' : '○'; return s; };
+const pips = (lv, max) => { let s = ''; for (let i = 0; i < max; i++) s += `<i${i < lv ? ' class="on"' : ''}></i>`; return s; };
 
 // One line of numbers under an item's name.
 function statLine(it, kit) {
@@ -1719,6 +1723,29 @@ function keyAt(it, kit, L) {
   }
   return '';
 }
+// (0.64) A stratagem's numbers as [icon, what it is, value], for the readouts on its open card.
+function orbNums(id, L, kit) {
+  const o = orbStats(id, Math.max(1, L)), n0 = (v) => fmtNum(Math.round(v)), sec = (v) => t('st.k.s', { n: Math.round(v) }), m = (v) => t('st.k.m', { n: Math.round(v) });
+  const H = hangarStats(kit), cd = o.cat === 'EAGLE' ? [['st.runs', 'runs', String(H.uses)], ['st.cd', 'rearm', sec(H.rearm)]] : [['st.cd', 'cd', sec(o.cd)]];
+  if (o.k === 'util') {
+    return [...(o.util === 'med' ? [['st.heal', 'heal', `${Math.round(o.heal * 100)}%`], ['st.area', 'area', m(o.r)]]
+      : o.util === 'smoke' ? [['st.area', 'area', m(o.zone.r)], ['st.time', 'lasts', sec(o.zone.sec)]]
+        : o.util === 'shield' ? [['st.hp', 'hp', n0(o.shield)], ['st.area', 'area', m(o.r)]] : [['st.dmg', 'dmg', n0(o.t.dmg)], ['st.hp', 'hp', n0(o.t.hp)]]), ...cd];
+  }
+  if (o.k === 'beam') return [['st.dmg', 'dps', n0(o.beam.dps)], ['st.time', 'lasts', sec(o.beam.dur)], ...cd];
+  if (o.k === 'mines') return [['st.dmg', 'dmg', n0(o.dmg)], ['st.count', 'mines', String(o.n)], ['st.time', 'lasts', sec(o.life)], ...cd];
+  if (o.k === 'zone') return [['st.area', 'area', m(o.zone.r)], ['st.time', 'lasts', sec(o.zone.sec)], ...cd];
+  return [['st.dmg', 'dmg', n0(o.dmg)], ['st.count', 'rounds', String(o.n)], ['st.area', 'blast', m(o.splash)], ...cd];
+}
+function numTable(it, kit) {
+  const L = Math.max(1, it.level), a = orbNums(it.orb, L, kit), up = it.owned && it.cost !== null, b = up ? orbNums(it.orb, L + 1, kit) : a;
+  return `<dl class="it-nums">${a.map(([ic, k, v], i) => `<div><dt>${icon(ic)}${esc(t('st.l.' + k))}</dt><dd>${esc(v)}${up && b[i][2] !== v ? ` <em><i aria-hidden="true">›</i> ${esc(b[i][2])}</em>` : ''}</dd></div>`).join('')}</dl>`;
+}
+// What it does to each weight of armour, as three bars (the sentence that said it is still in the tips and the field manual).
+function penBars(mult) {
+  const p = penOf(mult); if (!p) return '';
+  return `<div class="it-pen"><span class="pn-h">${icon('st.pen')}${esc(t('st.l.pen'))}</span>${[['light', p.l], ['medium', p.m], ['heavy', p.h]].map(([k, v]) => `<span class="pn"><b>${esc(t('pen.' + k))}</b><i aria-hidden="true"><u style="width:${Math.round(Math.min(1, v) * 100)}%"></u></i>${Math.round(v * 100)}%</span>`).join('')}</div>`;
+}
 // What an item does now, what the next level gives, and the whole path (level by level), as HTML.
 let shopOpen = null;     // (0.62.9) the armory card open on a phone
 function upgradeLines(it, kit) {
@@ -1726,7 +1753,8 @@ function upgradeLines(it, kit) {
   const L = it.level, unlock = (it.orb && !it.owned) || (it.build && !L);
   const at = (lv) => statLine(it, kitAt(kit, it, lv));
   let h = '';
-  if (unlock) h += `<div class="it-stat"><b>${t('arm.l1')}</b> ${at(1)}</div>`;
+  if (it.orb) h += numTable(it, kit);
+  else if (unlock) h += `<div class="it-stat"><b>${t('arm.l1')}</b> ${at(1)}</div>`;
   else {
     h += `<div class="it-stat"><b>${t('arm.now', { n: L })}</b> ${at(L)}</div>`;
     if (it.cost !== null) h += `<div class="it-next"><b>${t('arm.next', { n: L + 1 })}</b> ${at(L + 1)}</div>`;
@@ -1735,13 +1763,13 @@ function upgradeLines(it, kit) {
   const lo = it.orb || it.build || it.id === 'uav' ? 1 : 0;
   let from = lo, to = it.max;
   if (!isFinite(it.max)) { from = Math.max(lo, L - 1); to = L + 3; }
-  if (to - from <= 8) {
+  if (to - from <= 8 && to > from) {
     const steps = [];
     for (let lv = from; lv <= to; lv++) {
       const cls = lv === L && !unlock ? 'cur' : lv < L ? 'past' : '';
       steps.push(`<span class="${cls}">${t('arm.lv', { n: lv })} ${esc(keyAt(it, kit, lv))}</span>`);
     }
-    h += `<div class="it-path"><b>${t('arm.path')}</b> ${steps.join('<i>›</i>')}${!isFinite(it.max) ? `<i>›</i><span>${t('arm.more')}</span>` : ''}</div>`;
+    h += `<div class="it-path"><b>${t('arm.path')}</b> ${steps.join('')}${!isFinite(it.max) ? `<span>${t('arm.more')}</span>` : ''}</div>`;
   }
   return h;
 }
@@ -1797,7 +1825,6 @@ export function renderKeys(root, opts = {}) {
     root.appendChild(box);
   }
 }
-export const SHOP_TABS = [{ id: 'orb', secs: ['loadout', 'orbitals', 'utilities', 'defense'] }, { id: 'eagle', secs: ['hangar', 'eagles'] }, { id: 'ship', secs: ['gun', 'uav', 'support'] }, { id: 'seaf', secs: ['seaf', 'specialists'] }, { id: 'build', secs: ['build'] }, { id: 'classified', secs: ['classified'] }];
 // (0.25) The rank bar: your rank and its name, one segment a rank (filled as far as your missions go), and what comes next.
 export function rankBar(tier, done, kills = false) {
   const at = kills ? C.ranks.tutKills : C.ranks.at, N = at.length, box = el('div', 'rankbar');
@@ -1864,7 +1891,7 @@ export function renderShop(root, opts) {
   // (0.53.9) on a phone the whole page scrolls (css): where it stood is kept across the redraw too (a purchase redraws it)
   const page = root.closest('.screen'), pageKeep = page ? page.scrollTop : 0;
   root.innerHTML = '';
-  root.appendChild(el('div', 'shop-cr', `${t('arm.credits')} <b>${fmtNum(wallet.bal)}</b>${opts.note ? `<span class="note">${esc(opts.note)}</span>` : ''}`));
+  root.appendChild(el('div', 'shop-cr', `<span class="cr-l">${icon('credits')}${t('arm.credits')}</span> <b>${fmtNum(wallet.bal)}</b>${opts.note ? `<span class="note">${esc(opts.note)}</span>` : ''}`));
   // (0.44) SESF coins: SPEND A COIN, then pick anything open but the Classified ones, free
   const coinMode = !live && opts.coinMode && opts.coins > 0;
   if (!live && opts.coins > 0) {
@@ -1882,9 +1909,9 @@ export function renderShop(root, opts) {
     const s = el('div', 'slot' + (open ? (id ? ' filled' : ' empty') : ' locked'));
     if (open && id) {
       const o = orbStats(id, kit.owned[id] || 1);
-      s.innerHTML = `<span class="sn">${t('arm.slot', { n: i + 1 })}</span><span class="nm">${esc(shortName(id))}</span><span class="lv">L${o.level}</span>`;
-      if (!live) { const x = el('button', 'x', '×'); x.setAttribute('aria-label', t('arm.unequipAria')); x.onclick = () => opts.onUnequip(i); s.appendChild(x); }
-    } else s.innerHTML = `<span class="sn">${t('arm.slot', { n: i + 1 })}</span><span class="nm">${t(open ? 'arm.empty' : 'arm.locked')}</span>`;
+      s.innerHTML = `${plateIcon(id)}<span class="sn">${t('arm.slot', { n: i + 1 })}</span><span class="nm">${esc(shortName(id))}</span><span class="lv">L${o.level}</span>`;
+      if (!live) { const x = el('button', 'x', '×'); x.setAttribute('aria-label', `${t('arm.unequipAria')}: ${shortName(id)}`); x.onclick = () => opts.onUnequip(i); s.appendChild(x); }
+    } else s.innerHTML = `<span class="noplate" aria-hidden="true"></span><span class="sn">${t('arm.slot', { n: i + 1 })}</span><span class="nm">${t(open ? 'arm.empty' : 'arm.locked')}</span>`;
     lo.appendChild(s);
   }
   root.appendChild(lo);
@@ -1914,7 +1941,8 @@ export function renderShop(root, opts) {
   if (!shownTabs.some((tb) => tb.id === shopTab)) shopTab = (shownTabs[0] || SHOP_TABS[0]).id;
   for (const tb of shownTabs) {
     const can = items.some((it) => tb.secs.includes(it.section) && it.cost !== null && !it.locked && open(it) && (coinMode ? coinOk(it) : wallet.bal >= it.due) && !later(it));
-    const b = el('button', 'btn tab' + (shopTab === tb.id ? ' on' : '') + (can ? ' can' : ''), esc(t('arm.tab.' + tb.id)));
+    const b = el('button', 'btn tab' + (shopTab === tb.id ? ' on' : '') + (can ? ' can' : ''), `${icon('tab.' + tb.id)}<span>${esc(t('arm.tab.' + tb.id))}</span>`);
+    if (can) b.setAttribute('aria-label', `${t('arm.tab.' + tb.id)}, ${t('arm.canBuy')}`);
     b.type = 'button'; b.dataset.tab = tb.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(shopTab === tb.id));
     b.onclick = () => { shopTab = tb.id; root.querySelectorAll('.shop-tabs .tab').forEach((x) => { x.classList.toggle('on', x.dataset.tab === shopTab); x.setAttribute('aria-selected', String(x.dataset.tab === shopTab)); }); root.querySelectorAll('.tabpane').forEach((x) => x.classList.toggle('on', x.dataset.tab === shopTab)); const sc = root.querySelector('.shop-scroll'); if (sc) sc.scrollTop = 0; const tbar = root.querySelector('.shop-tabs'); if (tbar && tbar.getBoundingClientRect().top < 0) tbar.scrollIntoView({ block: 'start' }); };     // (0.53.9: a phone's page scrolled past the tabs comes back to them)
     tabs.appendChild(b);
@@ -1929,28 +1957,36 @@ export function renderShop(root, opts) {
   for (const sec of sections) {
     if (sec.name === 'orbitals' || sec.name === 'utilities' || sec.name === 'eagles' || sec.name === 'defense') sec.list.sort((a, b) => (a.id === 'hangar' ? -2 : a.owned ? -1 : 0) - (b.id === 'hangar' ? -2 : b.owned ? -1 : 0));     // (the Hangar first, then what is owned)
     const slug = SEC_SLUG[sec.name] || sec.name, pane = panes[tabOf(sec.name).id];
-    const hd = el('h3', 'shop-h sec-' + slug, `<i class="dot"></i>${esc(t('kit.sec.' + sec.name))}`);
-    pane.appendChild(hd);
+    const hd = el('h3', 'shop-h sec-' + slug, esc(t('kit.sec.' + sec.name)));
+    const grid = el('div', 'shop-sec'); pane.appendChild(hd); pane.appendChild(grid);
     for (const it of sec.list) {
       const inLoad = it.orb && kit.loadout.slice(0, kit.slots).includes(it.orb);
       const isNew = fresh.has(it.id) || (it.orb && fresh.has('own:' + it.orb));
       const shut = !open(it), rk = rankOf(it), black = shut && it.secret;       // (0.25) locked by rank; a classified one stays blacked out
-      const card = el('div', 'item sec-' + slug + (it.owned ? ' owned' : '') + (it.cost === null ? ' maxed' : '') + (inLoad ? ' equipped' : '') + (isNew ? ' fresh' : '') + (shut ? ' ranklock' : '') + (black ? ' redacted' : ''));
+      const card = el('div', 'item sec-' + slug + (it.owned || it.level > 0 ? ' owned' : '') + (it.cost === null ? ' maxed' : '') + (inLoad ? ' equipped' : '') + (isNew ? ' fresh' : '') + (shut ? ' ranklock' : '') + (black ? ' redacted' : ''));
       if (isNew) card.dataset.fresh = '1';
-      // (0.62.9) on a phone a card is one line (its name and its price) until it is tapped: the details and the other buttons
-      // open under it, and the one that was open stays open when the page is redrawn after a purchase
-      card.dataset.id = it.id; if (shopOpen === it.id) card.classList.add('open');
-      const main = el('div', 'it-main');
-      main.addEventListener('click', () => { const was = card.classList.contains('open'); for (const c of pane.querySelectorAll('.item.open')) c.classList.remove('open'); card.classList.toggle('open', !was); shopOpen = was ? null : it.id; });
-      const nm = it.orb ? shortName(it.orb) : it.name;
-      main.innerHTML = black
-        ? `<div class="it-name"><span class="bars" aria-label="${esc(t('arm.redactedAria'))}">${nm.replace(/\S/g, '█')}</span><span class="tagc">${esc(t('kit.tag.' + sec.name))}</span></div>`
-          + `<div class="it-blurb">${esc(t('arm.redacted'))}</div><div class="it-stat">${esc(t('arm.clearance', { n: rk, name: t('rank.' + rk), m: C.ranks.at[rk - 1] }))}</div>`
-        : `<div class="it-name">${esc(nm)}${isNew ? `<span class="newc">${esc(t('arm.new'))}</span>` : ''}<span class="tagc">${esc(t('kit.tag.' + sec.name))}</span>${it.max > 1 && isFinite(it.max) ? `<span class="pips">${pips(it.level, it.max)}</span>` : it.endless ? `<span class="pips">${t('arm.lv', { n: it.level })}</span>` : ''}${inLoad ? `<span class="tagq">${t('arm.equipped')}</span>` : ''}</div>`
-        + `<div class="it-blurb">${esc(it.blurb)}</div>${upgradeLines(it, kit)}`;
+      // (0.64) a card is a tile: its picture, its name, its level and its price. A tap (or Enter) opens it across the whole row,
+      // with what it does, its numbers and the other buttons; the one that was open stays open when the page is redrawn
+      const key = it.orb || it.id, isOpen = shopOpen === key;
+      card.dataset.id = it.id; if (isOpen) card.classList.add('open');
+      const main = el('div', 'it-main'), nm = it.orb ? shortName(it.orb) : it.name, slotN = inLoad ? kit.loadout.indexOf(it.orb) + 1 : 0;
+      const top = el('div', 'it-top', black
+        ? `${plateIcon('tab.classified')}<div class="it-name"><span class="bars" aria-label="${esc(t('arm.redactedAria'))}">${nm.replace(/\S/g, '█')}</span></div>`
+        : `${plateIcon(it.orb || it.id)}<div class="it-name"><span class="it-nm">${esc(nm)}</span>${isNew ? `<span class="newc">${esc(t('arm.new'))}</span>` : ''}</div>`
+          + (it.max > 1 && isFinite(it.max) ? `<span class="pips" role="img" aria-label="${esc(t('card.levelOf', { n: it.level, max: it.max }))}">${pips(it.level, it.max)}</span>` : it.endless ? `<span class="pips num">${t('arm.lv', { n: it.level })}</span>` : '<span class="pips"></span>')
+          + (inLoad ? `<span class="tagq">${esc(t('arm.slot', { n: slotN }))}</span>` : ''));
+      const setOpen = (c, on) => { c.classList.toggle('open', on); const h = c.querySelector('.it-top'); if (h) h.setAttribute('aria-expanded', String(on)); };
+      top.setAttribute('role', 'button'); top.tabIndex = 0; top.setAttribute('aria-expanded', String(isOpen));
+      const flip = () => { const was = card.classList.contains('open'); for (const c of pane.querySelectorAll('.item.open')) setOpen(c, false); setOpen(card, !was); shopOpen = was ? null : key; if (!was) card.scrollIntoView({ block: 'nearest' }); };
+      top.addEventListener('keydown', (ev) => { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); ev.stopPropagation(); flip(); } });
+      main.addEventListener('click', flip);
+      main.appendChild(top);
+      main.appendChild(el('div', 'it-more', black
+        ? `<div class="it-blurb">${esc(t('arm.redacted'))}</div><div class="it-stat">${esc(t('arm.clearance', { n: rk, name: t('rank.' + rk), m: C.ranks.at[rk - 1] }))}</div>`
+        : `${it.orb && it.name !== nm ? `<div class="it-full">${esc(it.name)}</div>` : ''}<div class="it-blurb">${esc(it.plain ?? it.blurb)}</div>${upgradeLines(it, kit)}${it.mult ? penBars(it.mult) : ''}`));
       const btns = el('div', 'it-btns');
       const b = el('button', 'btn buy');
-      if (shut && it.cost !== null) { b.innerHTML = `${t('arm.rankN', { n: rk })}<small>${esc(t('rank.' + rk))}</small>`; b.disabled = true; b.classList.add('small', 'rankb'); }     // (0.25) not your rank yet
+      if (shut && it.cost !== null) { b.innerHTML = `<span class="rk">${icon('lock')}${t('arm.rankN', { n: rk })}</span><small>${esc(t('rank.' + rk))}</small>`; b.disabled = true; b.classList.add('small', 'rankb'); }     // (0.25) not your rank yet
       else if (it.cost === null) { b.textContent = t(it.locked ? 'arm.locked' : 'arm.max'); b.disabled = true; }
       else if (it.locked && it.needs) { b.innerHTML = `${t('arm.needs.' + it.needs)}<small>${t('arm.cr', { n: fmtNum(it.cost) })}</small>`; b.disabled = true; b.classList.add('small'); }     // (0.23: Eagles need the Hangar)
       else if (later(it)) { b.textContent = t('arm.between'); b.disabled = true; b.classList.add('small'); }
@@ -1962,8 +1998,8 @@ export function renderShop(root, opts) {
       }
       else {
         const verb = t(it.orb || it.build ? (it.owned ? 'arm.upgrade' : 'arm.unlock') : 'arm.upgrade');
-        b.innerHTML = `${verb}<small>${t('arm.cr', { n: fmtNum(it.due) })}</small>`;
-        if (wallet.bal < it.due) { b.disabled = true; b.classList.add('poor'); }
+        b.innerHTML = `<span class="vb">${verb} </span><small>${icon('credits')}<span class="amt">${t('arm.cr', { n: fmtNum(it.due) })}</span></small>`;
+        if (wallet.bal < it.due) { b.disabled = true; b.classList.add('poor'); b.appendChild(el('span', 'short', ' ' + esc(t('arm.short', { n: fmtNum(it.due - wallet.bal) })))); }
         else b.onclick = () => opts.onBuy(it.id);
       }
       btns.appendChild(b);
@@ -1981,7 +2017,7 @@ export function renderShop(root, opts) {
             if (!bar) { bar = el('div', 'it-paid', '<i></i><span></span>'); main.appendChild(bar); }
             bar.firstChild.style.width = Math.round((paid / it.cost) * 100) + '%';
             bar.lastChild.textContent = t('arm.paid', { n: fmtNum(paid), c: fmtNum(it.cost) });
-            const sm = b.querySelector('small'); if (sm) sm.textContent = t('arm.cr', { n: fmtNum(r.left) });
+            const sm = b.querySelector('small .amt'); if (sm) sm.textContent = t('arm.cr', { n: fmtNum(r.left) });
             if (wallet.bal <= 0) r.done = true;
           }
           return r;
@@ -1997,7 +2033,7 @@ export function renderShop(root, opts) {
         q.onclick = () => (inLoad ? opts.onUnequip(kit.loadout.indexOf(it.orb)) : opts.onEquip(it.orb));
         btns.appendChild(q);
       }
-      card.appendChild(main); card.appendChild(btns); pane.appendChild(card);
+      card.appendChild(main); card.appendChild(btns); grid.appendChild(card);
     }
   }
   root.appendChild(body);
@@ -2042,7 +2078,7 @@ export function renderLiveArmory(root, opts) {
     const has = all.filter((it) => tabOf(it) === tb.id);
     if (!has.length) continue;
     const can = has.some((it) => wallet.bal >= it.cost);
-    const b = el('button', 'la-tab' + (liveTab === tb.id ? ' on' : '') + (can ? ' can' : ''), esc(t('arm.tab.' + tb.id)));
+    const b = el('button', 'la-tab' + (liveTab === tb.id ? ' on' : '') + (can ? ' can' : ''), `${icon('tab.' + tb.id)}${esc(t('arm.tab.' + tb.id))}`);
     b.type = 'button'; b.onclick = () => { liveTab = tb.id; livePage = 0; renderLiveArmory(root, opts); };
     top.appendChild(b);
   }
@@ -2059,7 +2095,7 @@ export function renderLiveArmory(root, opts) {
   for (const it of list.slice(livePage * per, livePage * per + per)) {
     const poor = !it.equip && wallet.bal < it.cost, name = it.orb ? shortName(it.orb) : it.name;
     const lv = it.max > 1 && isFinite(it.max) ? `L${it.level}→${it.level + 1}` : '';
-    const b = el('button', 'la-it sec-' + (SEC_SLUG[it.section] || it.section) + (poor ? ' poor' : '') + (isNew(it) ? ' fresh' : ''), `<span class="la-n">${esc(name)}${isNew(it) ? `<em>${esc(t('arm.new'))}</em>` : ''}</span><span class="la-s">${it.equip ? `<b>${esc(t('arm.equip'))}</b>` : `${lv ? `<i>${lv}</i>` : ''}<b>${fmtNum(it.cost)}</b>`}</span>`);
+    const b = el('button', 'la-it sec-' + (SEC_SLUG[it.section] || it.section) + (poor ? ' poor' : '') + (isNew(it) ? ' fresh' : ''), `<span class="la-n">${icon(it.orb || it.id)}${esc(name)}${isNew(it) ? `<em>${esc(t('arm.new'))}</em>` : ''}</span><span class="la-s">${it.equip ? `<b>${esc(t('arm.equip'))}</b>` : `${lv ? `<i>${lv}</i>` : ''}<b>${fmtNum(it.cost)}</b>`}</span>`);
     b.type = 'button'; b.title = `${name}: ${it.blurb}`;
     if (it.equip) b.classList.add('la-eq');
     b.onclick = () => (it.equip ? opts.onEquip(it.orb) : poor ? opts.onPoor && opts.onPoor(it) : opts.onBuy(it.id));

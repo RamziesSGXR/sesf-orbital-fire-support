@@ -94,7 +94,8 @@ without a border.
 
 - Rounded corners, drop shadows, glows, gradient washes, blur behind panels.
 - Scanlines, film grain, a heavy vignette: they hide small details in the scene.
-- Emoji as icons. Use thin-stroke line icons (1.6 px, square caps) in the role colour.
+- Emoji or icon packs. Stratagems, armory items and readouts use the game's own stencil icons (`js/icons.js`: solid,
+  one colour, a plate whose outline says how the thing arrives). Small buttons use thin-stroke line icons (1.6 px, square caps).
 - More than two accent colours plus red.
 - Animating the interface chrome. Only data moves (bars, numbers).
 

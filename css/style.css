@@ -2317,11 +2317,8 @@ body.rts #hud #topmid #ask.anchored.below::after { bottom: auto; top: -7px; bord
   /* the session's end: the missions on the left, the report on the right */
   body:not(.touch) #s-final .card { width: min(96vw, 1180px); }
 
-  /* the armory between missions: two items to a row */
+  /* the armory between missions (0.64: its tiles are at the end of this file) */
   body:not(.touch) #s-shop .card, body:not(.touch) #s-armory .card { width: min(96vw, 1560px); }
-  body:not(.touch) #s-shop .shop-scroll .tabpane.on, body:not(.touch) #s-armory .shop-scroll .tabpane.on { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; align-items: start; }
-  body:not(.touch) #s-shop .shop-scroll .tabpane.on > :not(.item), body:not(.touch) #s-armory .shop-scroll .tabpane.on > :not(.item) { grid-column: 1 / -1; }
-  body:not(.touch) #s-shop .shop-scroll .tabpane.on > .item, body:not(.touch) #s-armory .shop-scroll .tabpane.on > .item { margin-bottom: 8px; }
 
   /* the field manual, the mission's info and the credits: wider, in columns, taller before they scroll */
   body:not(.touch) #s-manual .card, body:not(.touch) #s-info .card, body:not(.touch) #s-credits .card { width: min(96vw, 1320px); }
@@ -2757,20 +2754,12 @@ body.ui-scifi b { color: #fff; }
   #r-fail::before { background: #ff8a7a !important; }
   #s-brief .r-line.fail b { font-size: 12.5px; }
 }
-  /* (0.62.9) the armory on a phone: a card is its name and its price; a tap opens the rest under it */
+  /* (0.62.9) the armory on a phone */
 @media (max-width: 760px) {
   #s-shop #shop-eyebrow { display: none; }
   #s-shop h2 { margin: 0 0 2px; font-size: 18px; }
   #s-shop .rankbar .rb-track, #s-shop .rankbar .rb-next { display: none; }
   #s-shop .rankbar { padding: 6px 10px; margin: 4px 0; }
-  #s-shop .item { grid-template-columns: minmax(0, 1fr) auto; padding: 5px 6px; margin-bottom: 4px; gap: 6px; align-items: start; }
-  #s-shop .item .it-main { cursor: pointer; min-height: 40px; display: flex; flex-direction: column; justify-content: center; }
-  #s-shop .item .it-name::after { content: '+'; color: var(--yellow); margin-left: 8px; font-size: 14px; }
-  #s-shop .item.open .it-name::after { content: '−'; }
-  #s-shop .item:not(.open) .it-blurb, #s-shop .item:not(.open) .it-stat, #s-shop .item:not(.open) .it-next, #s-shop .item:not(.open) .it-path { display: none; }
-  #s-shop .item:not(.open) .it-btns .btn:not(.buy) { display: none; }
-  #s-shop .item .it-btns { min-width: 104px; }
-  #s-shop .item:not(.open) .it-btns .btn.buy { min-height: 40px; padding: 4px 8px; }
 }
 
 /* ---------- (0.62.22) Twitch chat ---------- */
@@ -2851,3 +2840,116 @@ body.touch #selpop .dr.w { min-height: 34px; font-size: 11px; }
 #fire-btn b, #fire-btn small { color: inherit; }
 #hud #selpanel .tsd.foe { border-color: #ff6a4a; color: #ff8a6a; }
 #fire-btn.wait b { white-space: normal; font-size: 0.82em; line-height: 1.05; overflow: visible; }
+
+/* ================================================================ (0.64) ICONS: THE ARMORY AND THE STRATAGEMS
+   Every picture is one colour and comes from js/icons.js. To restyle the store, change the variables here: nothing below names a
+   colour of its own. --sec is the kind of thing (set per section above) and only ever colours the picture. */
+body {
+  --st-tile: rgba(12, 16, 14, 0.9); --st-open: rgba(20, 27, 25, 0.96); --st-line: rgba(var(--g-rgb), 0.2);
+  --st-have: rgba(var(--g-rgb), 0.5); --st-pay: var(--yellow); --st-bad: #ff8a72; --st-ink: #141204; --st-dim: var(--g-dim);
+}
+.ico { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.28em; }
+.plate { display: block; flex: none; width: 52px; height: 52px; color: var(--sec, currentColor); }
+.plate .pl { fill: rgba(0, 0, 0, 0.35); stroke: currentColor; stroke-width: 1.6; opacity: 0.75; }
+/* owned: the plate is filled and the mark is cut out of it, like the stencil itself */
+.item.owned .plate .pl, .slot.filled .plate .pl { fill: currentColor; opacity: 1; }
+.item.owned .plate .mk, .slot.filled .plate .mk { color: var(--st-ink); }
+
+/* what you have to spend, and what is in the slots */
+.shop-cr .cr-l { display: inline-flex; align-items: center; gap: 8px; } .shop-cr .cr-l .ico { width: 20px; height: 20px; color: var(--st-pay); }
+.shop-lo .slot { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 0; border-color: var(--st-line); background: var(--st-tile); text-align: center; --sec: var(--st-pay); }
+.shop-lo .slot .plate, .shop-lo .slot .noplate { width: 38px; height: 38px; margin-bottom: 3px; }
+.shop-lo .slot .noplate { border: 1.5px dashed var(--st-line); }
+.shop-lo .slot .sn { order: 3; padding: 0; } .shop-lo .slot .nm { max-width: 100%; padding: 0; font-size: 11px; }
+.shop-lo .slot .lv { right: auto; left: 5px; top: 4px; bottom: auto; }
+.shop-lo .slot .x { top: 0; right: 0; width: 32px; height: 32px; padding: 0; text-align: center; font-size: 17px; color: var(--g); }
+
+/* the tabs: a picture and a name; a bar along the top when something in it can be paid for */
+.shop-tabs, .shop-scroll { border-color: var(--st-line); }
+.shop-tabs .tab, body.touch .shop-tabs .tab { display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 0; }
+.shop-tabs .tab .ico { width: 20px; height: 20px; } .shop-tabs .tab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.shop-tabs .tab.on, body.touch .shop-tabs .tab.on { background: var(--st-open); border-color: var(--st-pay); box-shadow: none; }
+.shop-tabs .tab.can::after { top: 0; left: 12px; right: 12px; width: auto; height: 3px; border-radius: 0; background: var(--st-pay); box-shadow: none; }
+.shop-scroll { border-width: 1px 0 0; border-radius: 0; background: none; padding: 8px 2px; }
+
+/* the tiles */
+.shop-sec { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); grid-auto-flow: dense; gap: 8px; align-items: stretch; }
+.shop-sec > .item.open { grid-column: 1 / -1; }
+.tabpane .shop-h[class*="sec-"] { margin: 14px 0 8px; color: var(--sec); border-color: var(--st-line); }
+.tabpane .item[class*="sec-"] { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; padding: 6px; border: 1px solid var(--st-line); border-radius: 0; background: var(--st-tile); }
+.tabpane .item.owned[class*="sec-"] { border-color: var(--st-have); }
+.tabpane .item.fresh[class*="sec-"] { border-color: var(--st-pay); }
+.item .it-main { flex: 1; min-width: 0; cursor: pointer; }
+.item .it-top { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 6px; text-align: center; }
+.item .it-top:focus-visible { outline: 2px solid var(--st-pay); outline-offset: 2px; }
+.item .it-name { font-size: 12.5px; line-height: 1.2; min-height: 2.4em; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+.item .it-name > span { margin: 0; } .item .it-name .newc { align-self: center; margin-top: 2px; border-radius: 0; }
+.item .pips { display: flex; gap: 3px; height: 5px; }
+.item .pips i { width: 11px; height: 5px; border: 1px solid var(--st-dim); } .item .pips i.on { background: var(--g); border-color: var(--g); }
+.item .pips.num { height: auto; font-size: 11px; line-height: 1; color: var(--g); margin-top: -3px; }
+.item .tagq { position: absolute; left: 0; top: 0; padding: 2px 5px; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; color: var(--st-ink); background: var(--st-pay); }
+/* the corner that says there is more */
+.item:not(.open) .it-main::after { content: ''; position: absolute; right: 4px; top: 4px; border: 4px solid transparent; border-top-color: var(--st-dim); border-right-color: var(--st-dim); }
+.item:not(.open) .it-more, .item:not(.open) .it-btns .btn:not(.buy) { display: none; }
+.item .it-btns { min-width: 0; flex: none; }
+/* the price: a coin and a number. Bright when you can pay it; dashed and struck through when you can't */
+.item .btn.buy { width: 100%; min-height: 44px; padding: 4px 6px; margin: 0; font-size: 11px; line-height: 1.15; letter-spacing: 0.04em; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.item .btn.buy small, .item[class*="sec-"] .btn.buy small { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; white-space: nowrap; color: var(--st-pay); }
+.item[class*="sec-"] .btn.buy:not(:disabled):not(.poor) { border-color: var(--st-pay); }
+.item .btn.buy.poor { opacity: 1; border-style: dashed; border-color: var(--st-line); } .item[class*="sec-"] .btn.buy.poor small { color: var(--st-bad); }
+.item .btn.buy .rk { display: inline-flex; align-items: center; gap: 5px; }
+.item:not(.open) .btn.buy .vb, .item:not(.open) .btn.buy .short { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.item .btn.buy .short { font-size: 10px; color: var(--st-bad); }
+.item.ranklock { opacity: 1; } .item.ranklock .plate, .item.ranklock .it-name { opacity: 0.5; } .item.ranklock .btn.buy.rankb { opacity: 1; color: var(--g); border-color: var(--st-line); }
+.item.ranklock:not(.open) .btn.buy small { display: none; }
+.item .it-paid { height: 16px; } .item:not(.open) .it-paid { height: 5px; } .item:not(.open) .it-paid span { display: none; }
+
+/* a tile opened: what it is, its numbers, and every button */
+.tabpane .item.open[class*="sec-"] { background: var(--st-open); border-color: var(--st-pay); padding: 12px; gap: 12px; }
+.item.open .it-top { flex-direction: row; flex-wrap: wrap; gap: 6px 12px; padding: 0; text-align: left; }
+.item.open .it-top .plate { width: 60px; height: 60px; }
+.item.open .it-name { flex: 1; min-height: 0; font-size: 17px; } .item.open .it-name .newc { align-self: flex-start; }
+.item.open .tagq { position: static; } .item.open .it-more { display: block; margin-top: 8px; }
+.item .it-full { font-size: 11px; letter-spacing: 0.06em; color: var(--g); text-transform: uppercase; }
+.item .it-more .it-blurb { display: block; font-size: 13px; line-height: 1.45; color: var(--g); }
+.item[class*="sec-"] .it-stat, .item .it-next { font-size: 11.5px; line-height: 1.5; color: var(--g); margin-top: 6px; } .item[class*="sec-"] .it-stat b, .item .it-next b { color: var(--st-pay); }
+.it-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; margin: 10px 0 0; }
+.it-nums > div { padding: 5px 8px; border-left: 2px solid var(--st-line); }
+.it-nums dt { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: 0.06em; color: var(--st-dim); } .it-nums dt .ico { width: 15px; height: 15px; color: var(--g); }
+.it-nums dd { margin: 2px 0 0; font-size: 16px; color: var(--g); white-space: nowrap; } .it-nums em { font-style: normal; color: var(--st-pay); } .it-nums em i { font-style: normal; opacity: 0.7; }
+.it-pen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 10.5px; color: var(--g); }
+.it-pen .pn-h { display: inline-flex; align-items: center; gap: 6px; color: var(--st-dim); letter-spacing: 0.06em; }
+.it-pen .pn { display: inline-flex; align-items: center; gap: 6px; } .it-pen .pn b { font-weight: 400; } .it-pen .pn i { width: 44px; height: 6px; background: var(--st-line); } .it-pen .pn u { display: block; height: 100%; background: var(--g); }
+.item .it-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; font-size: 10.5px; } .item .it-path b { color: var(--st-dim); }
+.item .it-path span { padding: 2px 6px; border: 1px solid var(--st-line); } .item .it-path span.cur { text-decoration: none; color: var(--st-ink); background: var(--st-pay); border-color: var(--st-pay); }
+.item.open .it-btns { flex-direction: row; flex-wrap: wrap; gap: 8px; } .item.open .it-btns .btn { flex: 1 1 96px; width: auto; min-height: 48px; margin: 0; }
+@media (max-width: 760px) { .shop-sec > .item { scroll-margin: 10px 0 90px; } }     /* (clear of the DEPLOY strip) */
+@media (min-width: 900px) {
+  .shop-lo .slot { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 10px; padding: 5px 30px 5px 8px; text-align: left; } .shop-lo .slot .plate, .shop-lo .slot .noplate { grid-row: 1 / span 2; margin: 0; } .shop-lo .slot .lv { left: auto; right: 10px; top: auto; bottom: 5px; }
+  .tabpane .item.open[class*="sec-"] { flex-direction: row; align-items: stretch; } .item.open .it-btns { flex-direction: column; flex-wrap: nowrap; flex: 0 0 176px; justify-content: center; } .item.open .it-btns .btn { flex: 0 0 auto; }
+}
+@media (max-width: 560px) {
+  .shop-sec { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .shop-tabs .tab, body.touch .shop-tabs .tab { flex-direction: column; min-height: 46px; gap: 2px; padding: 5px 4px 3px; letter-spacing: -0.02em; font-size: 9px; } .shop-tabs .tab span { max-width: 100%; } .shop-tabs .tab .ico { width: 16px; height: 16px; }
+  .shop-lo .slot .plate { width: 34px; height: 34px; margin: 2px 0 5px; align-self: flex-start; } .shop-lo .slot .x { width: 30px; }
+  .shop-lo .slot { padding: 6px 2px; } .shop-lo .slot .nm { font-size: 9.5px; letter-spacing: -0.03em; } .shop-lo .slot .plate { margin-left: 3px; } .shop-lo .slot .lv { display: none; } .shop-lo .slot .sn { font-size: 9px; }
+  .item .it-name { font-size: 12px; }
+}
+
+/* the weapon bar: the picture first, then the name and whether it is ready */
+.wbtn .wi { position: absolute; left: 6px; top: calc(50% - 1px); transform: translateY(-50%); line-height: 0; color: var(--g); }
+.wbtn .wi .ico { width: 26px; height: 26px; }
+body.rts #hud #weapons .wbtn, body:not(.touch) #hud #weapons .wbtn { padding-left: 36px; text-align: left; }
+.wbtn.cat-orbital .wi { color: #ff9a66; } .wbtn.cat-eagle .wi { color: #ffd24a; } .wbtn.cat-defense .wi { color: #7dff9b; } .wbtn.sel .wi { color: var(--yellow); }
+.wbtn.cd .wi, .wbtn.nomark .wi { opacity: 0.4; }
+/* a phone: no room beside the name, so the picture sits under it, at the right of the status */
+body.rts.lay-phone #hud #weapons .wbtn { padding: 3px 3px 3px 4px; } body.rts.lay-phone #hud #weapons .wbtn .wi { left: auto; right: 3px; top: auto; bottom: 5px; transform: none; } body.rts.lay-phone #hud #weapons .wbtn .wi .ico { width: 20px; height: 20px; }
+body.rts.lay-phone #hud #weapons .wbtn .sub { margin-right: 20px; }
+body.rts.lay-phone #hud #weapons .wbtn.gun-w .wi, body.rts.lay-phone #hud #weapons .wbtn.obj-w .wi { display: none; }     /* (their readouts need the width) */
+body.rts.lay-phone.lay-land #hud #weapons .wbtn .wi .ico { width: 17px; height: 17px; } body.rts.lay-phone.lay-land #hud #weapons .wbtn .sub { margin-right: 15px; }
+body.rts.lay-phone #hud #weapons .wbtn.gun-w .sub, body.rts.lay-phone #hud #weapons .wbtn.obj-w .sub { margin-right: 0; }
+
+/* the squad's stratagems: pictures where the three-letter codes were */
+.sc .g { display: flex; align-items: center; justify-content: center; height: 100%; line-height: 0; } .sc .g .ico { width: 100%; height: 100%; max-width: 22px; vertical-align: 0; }
+.chip .g { min-width: 0; line-height: 0; } .chip .g .ico { width: 22px; height: 22px; }
+.la-tab .ico { width: 14px; height: 14px; margin-right: 4px; } .la-n .ico { width: 14px; height: 14px; margin-right: 5px; color: var(--sc); }
