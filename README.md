@@ -25,12 +25,12 @@ It runs in your browser on a computer, phone or tablet. There is nothing to inst
 
 Recent changes, by version. The guide sections after this cover everything in full.
 
-**Eleven enemies a side (0.64).** Bugs, bots and squids now field the same number of each size: three lights, five mediums, two heavies and a super heavy. That is five new enemies for each, and every one wants a different answer from you:
-- **Bugs:** the **Shrieker** dives on the squad from the air, the **Stalker** is invisible until it is close, the **Brood Commander** calls up young and runs on headless when it is shot, the **Bile Spewer** bursts on friend and foe alike, and the **Impaler** sends its tentacles up under the squad from 70 m away.
-- **Bots:** the **Cyborg Hound** runs round to bite from behind, the **Jet Trooper** leaps into the middle of the squad, the **Berserker** gets faster as it gets hurt, the **Gunship** circles with rockets, and the **Hulk** walks in with a flamethrower.
-- **Squids:** the **Voteless** grab and slow, the **Watcher** calls a warp ship if you let it look, the **Elevated Overseer** flies and slides aside when hit, the **Wretch** springs clear of the first blast, and the **Crusher** heals whenever you stop hitting it.
+**Every enemy of Helldivers 2 (0.64).** Bugs, bots and squids now field the enemies you know from Helldivers 2, 84 in all, each drawn from above and each fighting its own way:
+- **The regulars:** 14 bugs, 20 bots and 8 squids of the ordinary kinds, from Scavengers to Charger Behemoths, Troopers to War Striders and Voteless to Harvesters, plus the giants: Bile Titan, Dragonroach, Hive Lord, Factory Strider and Leviathan.
+- **The special groupings:** the Predator, Spore Burst, Rupture, Caustic and Noxious strains, the Jet Brigade, Incineration Corps, Cyborg Legion and Botnet Squadron, the Vote Snatchers and the Appropriators. From level 3 a mission may be held by one of them. The briefing names it and says how to beat it. A grouping never shares a mission with another, takes the place of the regulars it replaces in Helldivers 2, and its units are never seen in an ordinary mission. The tutorial is the Appropriators'.
+- **Gone or changed:** the bot Commander and its jamming ring had no counterpart and are gone. The others became the real thing: Swarmer to Scavenger, Bruiser to Warrior, Leaper to Hunter, Raider to Devastator, Rocketeer to Rocket Devastator, Tank to Annihilator Tank, Drone to Obtruder, the squid Warrior to Overseer, Bombardier to Crescent Overseer, Brood Titan to Bile Titan, Siege Walker to Factory Strider and Warp Colossus to Leviathan.
 
-There are no more enemies on the field than before: the new ones take the place of some of the old. They arrive a few at a time as the difficulty level goes up, from level 1 to level 5. The tutorial keeps the plain ones. **INFO** says how to deal with each. (Under the hood: `js/data/roster.js`, `js/sim/roster.js`, `js/render/roster.js`; test: `test/r64.mjs`.)
+There are no more enemies on the field than before. They arrive a few at a time as the difficulty level goes up. **INFO** says who holds the ground and how to deal with them. (Under the hood: `js/data/roster.js`, `js/sim/roster.js`, `js/render/foes.js`; tests: `test/r64.mjs`, `test/foes.mjs`, `test/groupings.mjs`.)
 
 **Troops by touch (0.63).** Players found calling in and handling troops on a touch screen nearly impossible: the controls had been a PC game's. With the **TROOPS** tab open on a touch screen it now works like a mouse:
 - **Tap a trooper** to pick his whole squad (tap him again for just him; hold a finger on others to add them).
@@ -670,13 +670,13 @@ From difficulty 3 up the Helldivers can't win this alone. Left to themselves the
 - **Radar.** Your UAV sweeps the whole map every few seconds and marks every enemy as a blip, even far out of sight. The blips stay where the enemy was until the next sweep, like real radar. A better UAV sweeps faster. The sweep is silent (0.22), so it does not ping over and over.
 - **Shooters give themselves away.** An enemy that fires on your allies is marked on the map. Once it has been marked for three seconds it is **locked**, and your strikes and the ship gun can hit it even outside the strike zone.
 - **You hold the camera.** It starts at the landing zone and only moves when you move it. Nothing pulls it away: not a supply drop or a super heavy. `F` (or **RE-CENTER** on a phone) locks it on the squad. Arrows at the edge of the screen point to every Helldiver and every SEAF squad you can't see, and they stand out on the minimap. **Double-tap** (or double-click) a Helldiver in the Helldiver list, or a SEAF squad on the squad bar, to move the camera to them.
-- **New enemies.** Each enemy brings a medium of its own alongside the others, and kills on them pay three times as much:
+- **Specials.** Each enemy brings a tough medium alongside the others, and kills on them pay three times as much:
   - **Bugs:** the **Hive Guard** leads the swarm in behind an armoured front.
-  - **Bots:** the **Commander** hangs back behind the line. Inside its wide red ring nothing can be called down: no stratagem, orbital, UAV scan or Ship Gun round. Kill it with rifles, grenades or a strike just outside the ring.
+  - **Bots:** the **Heavy Devastator** walks behind a shield with a machine gun over the top of it. Hit it from above or from behind.
   - **Squids:** the **Fleshmob** is a slow melee mass that soaks part of every hit.
 
   Heavies got tougher too. A bug **Charger** shrugs off rifle and rocket fire from the front, but strikes from above still hit it in full. Bot tanks have more health, but their weak points crit more often. Squid heavies carry a **shield** that takes hits first and comes back if they're left alone.
-- **Super heavies.** Now and then the enemy sends a giant into the mission: a **Brood Titan** (bugs), a **Siege Walker** (bots) or a **Warp Colossus** (squids). The radio calls it in, a red callout tracks it, and the pelican won't land until it is dead. It is rare early in a session and more likely later.
+- **Super heavies.** Now and then the enemy sends a giant into the mission: a **Bile Titan**, a **Dragonroach** or a **Hive Lord** (bugs), a **Factory Strider** or a **Vox Engine** (bots) or a **Leviathan** (squids). The radio calls it in, a red callout tracks it, and the pelican won't land until it is dead. It is rare early in a session and more likely later.
 - **Supply drops.** When the Helldivers run low on stims or grenades, one of them asks you for supplies. You have thirty seconds to notice and answer. Press **LOAD POD** (or `U`) and time slows down while you load the pod: tap each compartment (stims, grenades, ammo) until it's full. What you load is what they get, and a pod filled within five seconds gives the squad a short boost. Press **LOOK** if you want to watch it land. Ignore the request and they make do; they can ask again after a minute.
 
 ## Controls
@@ -757,52 +757,82 @@ Once the objective is done, the Helldivers decide what's next. With **more than 
 
 ## Enemies
 
-Every enemy comes in three sizes, plus a special medium and a super heavy of its own. Health is at the start of a session; the higher the difficulty and the longer the war, the tougher they get. Reach is how far they hit you from.
+The enemies are those of Helldivers 2. Each is light (about 30 health), medium (about 200) or heavy (1,000 and up); giants take around 20,000. The higher the difficulty and the longer the war, the tougher they get.
 
-**Bugs (Terminids)** swarm in loose packs from every side. They fight up close, and have the shortest sight. Their charger runs at your Helldivers, but no faster than a Helldiver can run (0.53.8).
+From level 3, more missions than not are held by one of the special groupings. Its units come with the regulars they fight beside in Helldivers 2, never with another grouping's, and never in an ordinary mission.
 
-| Enemy | Health | Reach | Notes |
-|---|---|---|---|
-| Swarmer (light) | 30 | 5 m | Comes in numbers |
-| Bruiser (medium) | 200 | 18 m | Spits from a distance |
-| Shrieker (light, from level 2) | 27 | dives | In the air: a blast does it about a third of the harm until it dives. Use the ship gun |
-| Bile Spewer (medium, from level 2) | 200 | 15 m | Bursts when it dies and takes its own side with it |
-| Stalker (medium, from level 3) | 160 | melee | Unseen until it is within 13 m, hit, or under a UAV. Slips away once when badly hurt |
-| Brood Commander (medium, from level 4) | 270 | melee | Calls up two young at a time. Shot dead it charges on for four seconds, unless the hit was far more than it needed |
-| Hive Guard (special medium) | about 340 | melee | Leads the swarm behind an armoured front |
-| Charger (heavy) | 1,000 | melee | Runs at you; its front takes only about 60% of a hit, so hit it from behind or from above |
-| Impaler (heavy, from level 5) | 1,100 | 78 m | Digs in and strikes from under the ground, with cracks a second before. Its head takes only 35% of a hit from the front |
-| Brood Titan (super heavy) | 4,500 | 50 m | Spits and stomps |
+**Bugs (Terminids)** swarm in loose packs from every side. They fight up close, and have the shortest sight.
+
+| Enemy | Size | What to know |
+|---|---|---|
+| Scavenger | light | Comes in numbers |
+| Hunter | light | Clears the last stretch in one jump |
+| Pouncer | light | Small, and jumps from close by |
+| Shrieker | light | In the air. Hard to hit with a blast until it dives: use the ship gun |
+| Warrior | medium | The bulk of the swarm |
+| Hive Guard | medium, special | Leads behind an armoured front |
+| Nursing Spewer | medium | Hoses bile up close and bursts when it dies, on its own side too |
+| Stalker | medium | Unseen until it is close, hit or under a UAV. Slips away once when badly hurt |
+| Brood Commander, Alpha Commander | medium | Call young up out of the ground, and charge on for a moment when shot dead |
+| Alpha Warrior | medium | Keeps up with a running Helldiver |
+| Charger, Charger Behemoth | heavy | Plated in front: hit them from orbit or from behind |
+| Impaler | heavy | Digs in far off and strikes from under the ground, with cracks a second before |
+| Bile Titan | giant | Sprays bile that leaves pools, and stomps |
+| Dragonroach | giant | Circles, then flies a line of fire across the squad |
+| Hive Lord | giant | Rains bile, goes under, and comes up somewhere else |
+
+| Grouping | Who is in it | How to beat it |
+|---|---|---|
+| **Predator Strain** | Predator Hunter, Predator Stalker | They are fast and come round the side |
+| **Spore Burst Strain** | Spore Burst Scavenger, Hunter, Warrior and Bile Titan | Their spores burn your people and speed the others up |
+| **Rupture Strain** | Rupture Warrior, Spewer and Charger | They come under the ground. A blast digs them out |
+| **Caustic Strain** | Caustic Spitter, Warrior, Spewer and Charger | They burst into acid: kill them bunched up and far off |
+| **Noxious Strain** | Noxious Scavenger, Noxious Spewer | Bites and webs slow your people. Break the Spewers first |
 
 **Bots (Automatons)** are slow, but they stand off and form a firing line. They see the farthest.
 
-| Enemy | Health | Reach | Notes |
-|---|---|---|---|
-| Trooper (light) | 30 | 38 m | Fires from range |
-| Raider (medium) | 200 | 42 m | The best range of the mediums |
-| Cyborg Hound (light, from level 2) | 27 | melee | Fast; goes round to get behind |
-| Jet Trooper (light, from level 3) | 30 | 26 m | Leaps in over cover. Its pack goes up when it dies |
-| Berserker (medium, from level 3) | 190 | melee | Two saws. Nearly half as fast again once it is down to half its health |
-| Gunship (medium, from level 4) | 220 | 56 m | In the air, circling, four rockets at a time. Use the ship gun |
-| Commander (special medium) | about 280 | 44 m | Hangs back; nothing can be called down inside its wide red ring |
-| Tank (heavy) | 1,500 | 58 m | Splash cannon; its weak points crit more often |
-| Hulk (heavy, from level 4) | 1,000 | 17 m | Burns everyone in front of it. Its front takes half of a hit: strike from orbit or from behind |
-| Siege Walker (super heavy) | 5,500 | 62 m | Keeps dropping bots while it stands |
+| Enemy | Size | What to know |
+|---|---|---|
+| Trooper, MG Raider, Marauder | light | Fire from range |
+| Rocket Raider | light | A rocket every few seconds |
+| Brawler | light | Blades, and a run-up |
+| Commissar | light | The troops round it hurry while it stands |
+| Devastator | medium | The best range of the mediums |
+| Heavy Devastator | medium, special | A shield in front, a machine gun over it |
+| Rocket Devastator | medium | Barrages where the squad is thickest |
+| Berserker | medium | Two saws. Faster once it is down to half its health |
+| Scout Strider, Reinforced Scout Strider | medium | The driver sits behind a plate, open at the back |
+| Gunship | medium | In the air, four rockets at a time. Use the ship gun |
+| Annihilator, Shredder and Barrager Tank | heavy | Cannon, quad guns, and mortars from out of sight |
+| Hulk Scorcher, Bruiser and Obliterator | heavy | Flame, cannon and rockets. The back is the way in |
+| War Strider | heavy | Cannon at range, grenades over cover |
+| Factory Strider | giant | Keeps dropping bots while it stands |
+
+| Grouping | Who is in it | How to beat it |
+|---|---|---|
+| **Jet Brigade** | Trooper, MG Raider, Commissar, Assault Raider, Devastator, Hulk Bruiser and Hulk Scorcher, all with jump packs | Hit them before they land. The packs explode |
+| **Incineration Corps** | Pyro Trooper, Incendiary Rocket Raider, Incendiary MG Devastator, Conflagration Devastator, Hulk Firebomber | Keep them out of flamethrower range |
+| **Cyborg Legion** | Cyborg Hound, Radical, Agitator, Vox Engine | Kill the Agitator and the bots round it stand stunned |
+| **Botnet Squadron** | Autonomous Strafer | Use the ship gun while it dives |
 
 **Squids (Illuminate)** spread out and surround whoever they hunt.
 
-| Enemy | Health | Reach | Notes |
-|---|---|---|---|
-| Drone (light) | 30 | 30 m | Spreads out |
-| Warrior (medium) | 200 | 36 m | An overseer with a rifle: quick shots |
-| Voteless (light, from level 1) | 26 | melee | Unarmed crowds. Whoever they hold moves at about half speed |
-| Watcher (light, from level 2) | 48 | 48 m | In the air, unarmed. Seven seconds with the squad in view and it calls a warp ship: its ring shows how long is left |
-| Elevated Overseer (medium, from level 3) | 180 plus a shield | 40 m | In the air, lobbing charges; slides aside when hit |
-| Wretch (medium, from level 4) | 150 | melee | Springs clear of the first blast every six seconds. Follow up, or use the ship gun |
-| Fleshmob (special medium) | about 600 | melee | Slow; soaks about 60% of every hit |
-| Harvester (heavy) | 1,000 plus a shield | 62 m | A charged beam; its shield is a bubble that comes back if you leave it alone |
-| Crusher (heavy, from level 5) | 1,400 | melee | Cannot be stunned, and heals 5% a second when nothing hits it |
-| Warp Colossus (super heavy) | 3,800 plus a shield | 78 m | The longest reach in the game |
+| Enemy | Size | What to know |
+|---|---|---|
+| Voteless | light | Unarmed crowds. Whoever they hold is slowed |
+| Watcher | light | In the air, unarmed. Seven seconds with the squad in view and it calls a warp ship |
+| Overseer | medium | Quick shots with a rifle |
+| Fleshmob | medium, special | Slow; soaks about 60% of every hit |
+| Crescent Overseer | medium | Mortars the thickest bunch of your people |
+| Elevated Overseer | medium | In the air behind a shield, lobbing charges |
+| Stingray | medium | A fighter: a blue line on the ground, then the strafing run |
+| Harvester | heavy | A charged beam. Its shield is a bubble that comes back |
+| Leviathan | giant | The longest reach in the game |
+
+| Grouping | Who is in it | How to beat it |
+|---|---|---|
+| **Vote Snatchers** | Wretch and Crusher, with only Voteless and Fleshmobs beside them | The Wretch dodges the first strike. The Crusher heals unless you keep hitting it |
+| **Appropriators** | Obtruder, Veracitor and Gatekeeper, with Overseers and Harvesters but no Voteless or Fleshmobs | Break the shields and keep at them, or they come back |
 
 Most of what comes at you is light; mediums, heavies and super heavies are rarer, and only so many can be on the field at once. Every enemy attack can miss, the melee ones and the beams included. Specials pay three times as much for a kill. A super heavy has to die before the pelican will land.
 
@@ -818,10 +848,10 @@ Most of what comes at you is light; mediums, heavies and super heavies are rarer
   - **Warp ships** have a shield like a Harvester's: it soaks the first hits, and comes back after a few quiet seconds. Shot down, a warp ship takes everyone aboard with it.
   - **More than one at a time.** Later in a mission a flare can bring two holes or ships from different sides, and an objective's wave sometimes does too. Extraction always brings at least two when it's called (three late in a long mission), and its waves come from more sides the longer you wait for the pelican.
 - **Range matters.** Everyone sees farther than they can shoot well. Shots at long range miss more and hit softer, and that goes for the enemy too.
-- **Kill the super heavy.** Hit it with your heaviest strikes, from behind if you can. The Colossus's shield comes back if you leave it alone, and the Walker keeps dropping bots while it stands.
+- **Kill the super heavy.** Hit it with your heaviest strikes, from behind if you can. The Leviathan's shield comes back if you leave it alone, and the Factory Strider keeps dropping bots while it stands.
 - **Dig in.** A foxhole costs nothing and makes troopers shoot faster. A manned Heavy Turret Nest, Lookout Tower or Propaganda Tower is worth more than a squad standing in the open.
-- **A harvester's shield is a bubble.** It reaches out over the squids round it, like the Commander's jammer ring: anything you fire at them from outside hits the bubble first. Break it, or get inside. **Shields don't care about armour (0.26):** a Harvester's bubble, a squid heavy's own shield and the Colossus's take every hit at full strength, rifle rounds included, so light fire strips them as well as anything. The armour behind them is another matter.
-- **Kill the Commander first.** While a bot Commander stands, nothing lands inside its ring. Rifles, grenades and the Ultimatum still work.
+- **A harvester's shield is a bubble.** It reaches out over the squids round it: anything you fire at them from outside hits the bubble first. Break it, or get inside. **Shields don't care about armour (0.26):** a Harvester's bubble, a squid heavy's own shield and the Leviathan's take every hit at full strength, rifle rounds included, so light fire strips them as well as anything. The armour behind them is another matter.
+- **Read the briefing.** If a special grouping holds the ground, the briefing names it and says how to beat it.
 - **Load supplies fast.** A full pod refills every stim and grenade, and a fast one makes the Helldivers hit harder and move quicker for a while. A half-loaded pod only gives half.
 - **Pause to plan.** Press `P` (or the pause button on a phone) to stop the game without opening the menu. Look around the map, check where your teams are, then play on and make your call.
 - **Use the map.** The tactical map has compass points and a lettered grid, so when the radio says "dropship inbound west" you know where to look.
@@ -916,7 +946,7 @@ Every ending screen has an **after action report**, ready to paste into Discord:
 Gunner KESTREL · BUGS · Tall-grass highlands · 18:42 on the ground
 **Result:** OBJECTIVE COMPLETE
 **Objective:** LAUNCH THE NUKE ✅ · Side 2/3 · Bases 3/4
-**Kills:** 301 (gunner 188 · allies 113) · BROOD TITAN KILLED
+**Kills:** 301 (gunner 188 · allies 113) · BILE TITAN KILLED
 **Helldivers:** 6 lost · 14/20 lives left
 **SEAF:** 22 lost
 **Damage:** gunner 61% · Helldivers 27% · stratagems 12%
@@ -932,8 +962,8 @@ A campaign chapter's report also names the operation, the chapter and Fronteria,
 3 missions, 2 won · 35:00 · DIFFICULTY 3 MEDIUM
 **Missions**
 1. Mission 1 · BOTS · VICTORY · 5,210 · 214 kills
-2. Mission 2 · BUGS · OBJECTIVE COMPLETE · 7,800 · 301 kills · BROOD TITAN KILLED
-3. Mission 3 · SQUIDS · DEFEAT · 1,200 · 88 kills · WARP COLOSSUS ESCAPED
+2. Mission 2 · BUGS · OBJECTIVE COMPLETE · 7,800 · 301 kills · BILE TITAN KILLED
+3. Mission 3 · SQUIDS · DEFEAT · 1,200 · 88 kills · LEVIATHAN ESCAPED
 **Totals:** 603 kills · 11 Helldivers lost · 41 SEAF lost · 1 super heavy killed
 Orbital Fury v0.39.1
 ```

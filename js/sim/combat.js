@@ -65,11 +65,10 @@ export function reveal(m, e) {
 export const revealed = (m, e) => e.revealUntil > m.t;
 export const locked = (m, e) => e.revealUntil > m.t && m.t - e.revealFrom >= C.reveal.lockSec;
 
-// A commander's jammer: the enemy jamming (x, y), if any. Nothing the destroyer or the squad calls down can land there.
-// (0.37) A jammer site (sides.js: the spore spewer, stratagem jammer or cognitive disruptor) does the same over its reach R, but the
+// (0.37) A jammer site (sides.js: the spore spewer, stratagem jammer or cognitive disruptor) jamming (x, y), if any: nothing the
+// destroyer or the squad calls down can land within its reach R, but the
 // ship gun's direct fire and SEAF's grenades still get through it (gun: true leaves the sites out).
 export function jammedAt(m, x, y, pad = 0, gun = false) {
-  for (const e of m.jammers || []) if (!e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= (e.jamR + pad) ** 2) return e;
   if (!gun) for (const s of m.sides || []) if (s.kind === 'jammer' && !s.done && !s.failed && (s.x - x) ** 2 + (s.y - y) ** 2 <= (s.R + pad) ** 2) return s;
   return null;
 }
@@ -109,6 +108,7 @@ export function soakBubble(m, b, dmg) {
 export function hurtEnemy(m, e, dmg, by, fx, fy, cs, pierce = false, armor = 1) {
   if (e.dead || !(dmg > 0)) return 0;
   if (e.lp) return 0;                          // (0.54) a leaper in mid-jump cannot be hit
+  if (e.boss && e.under) return 0;             // (0.64) a hive lord under the ground
   if (e.arriveUntil && m.t < e.arriveUntil) return 0;     // (0.55.1) a super heavy still arriving
   if (e.cover && covered(e)) return 0;
   if (!pierce && m.bubbles && m.bubbles.length) {
@@ -117,7 +117,7 @@ export function hurtEnemy(m, e, dmg, by, fx, fy, cs, pierce = false, armor = 1) 
   }
   const k = hitMul(m, e, fx, fy, cs === undefined ? (by === 'player' ? 'player' : 'ally') : cs, pierce);
   dmg *= k * (e.soak && !pierce ? e.soak : 1);     // the fleshmob takes only part of every hit
-  if (e.shield > 0 && !pierce) {         // a shield (a squid heavy, the Warp Colossus) soaks up damage first, at full strength
+  if (e.shield > 0 && !pierce) {         // a shield (a squid heavy, the Leviathan) soaks up damage first, at full strength
     const soak = Math.min(e.shield, dmg);
     e.shield -= soak; e.shieldAt = m.t; dmg -= soak;
     const bd = m.stats.bossDmg || (m.stats.bossDmg = {}); bd.shield = (bd.shield || 0) + soak;
@@ -255,6 +255,8 @@ export function hurtAsset(m, s, dmg) {
   if (s.hp <= 0) m.destroyAsset(s, 'killed');
 }
 
+// Who did it, for the report of a loss: the enemy's own id (roster, variant or special), or its size.
+export const whoIs = (e) => (e.boss ? 'boss.' + e.bk : e.n || e.v || e.sub || e.kind);
 export function hurtTarget(m, tgt, dmg, by, src = null, fx, fy) {
   if (tgt.civ) m.hurtCiv(tgt, dmg, by);
   else if (tgt.kind) hurtAsset(m, tgt, dmg); else hurtAlly(m, tgt, dmg, by, false, src, fx, fy);

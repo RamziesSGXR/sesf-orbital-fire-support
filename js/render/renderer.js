@@ -183,8 +183,8 @@ export class Renderer {
         break;
       }
       case 'tracer': this._tracer(ev, now, m); break;
-      case 'burn': if (fx.length < 320) {      // (0.64) a hulk's flamethrower: tongues of fire down the cone
-        for (let i = 1; i <= 6; i++) { const k = i / 6, w = k * 4.5; fx.push({ k: 'flame', x: ev.x + (ev.tx - ev.x) * k + (Math.random() - 0.5) * w, y: ev.y + (ev.ty - ev.y) * k + (Math.random() - 0.5) * w, r: 1.4 + 2.2 * k, vy: -1.5, t0: now + i * 0.03, life: 0.4 }); }
+      case 'burn': if (fx.length < 320) {      // (0.64) a hulk's flamethrower: tongues of fire down the cone (0.64: or a spewer's bile)
+        for (let i = 1; i <= 6; i++) { const k = i / 6, w = k * 4.5; fx.push({ k: 'flame', x: ev.x + (ev.tx - ev.x) * k + (Math.random() - 0.5) * w, y: ev.y + (ev.ty - ev.y) * k + (Math.random() - 0.5) * w, r: 1.4 + 2.2 * k, vy: ev.acid ? 0 : -1.5, acid: ev.acid, t0: now + i * 0.03, life: 0.4 }); }
       } break;
       case 'rock_break': if (fx.length < 330) { fx.push({ k: 'smoke', x: ev.x, y: ev.y, r: ev.r * 2.2, t0: now, life: 3, drift: 1 }); fx.push({ k: 'shock', x: ev.x, y: ev.y, r: ev.r * 2.5, t0: now, life: 0.3, a: 0.5 }); } this.shake = Math.min(10, this.shake + 2); break;     // (0.59) a big rock breaks up
       case 'ricochet': if (fx.length < 340) fx.push({ k: 'ric', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, life: 0.34 }); break;     // (0.58; 0.59: a little longer)
@@ -513,7 +513,7 @@ export class Renderer {
         const sr = enemyR(e, SUBTYPES[e.kind], px), eh = sr * (e.kind === 'H' ? 0.62 : e.kind === 'M' ? 0.5 : 0.4);
         if (fine) {     // few enough on screen: true sides, whatever its shape
           unitShadow(ctx, e.x, e.y, sr, eh, e.vis >= 2 ? 1 : 0.6);
-          raiseUnit(ctx, eh, wallE, (c) => drawEnemyBody(c, e, fid, sr, pal.enemy, now, px, t - e.hurtAt < 0.06));
+          raiseUnit(ctx, eh, wallE, (c) => drawEnemyBody(c, e, fid, sr, pal.enemy, now, px, t - e.hurtAt < 0.06, t));
           ctx.globalAlpha = 1; continue;
         }
         up = liftUnit(ctx, e.x, e.y, sr, eh, wallE, e.vis >= 2 ? 1 : 0.6);
@@ -526,7 +526,7 @@ export class Renderer {
         else if (flat || !sides) body(e);
         else raiseUnit(ctx, br * 0.34, wallE, (c) => drawBossBody(c, e, fid, br, pal.enemy, now, px, t - e.hurtAt < 0.06, t));
       }
-      else drawEnemyBody(ctx, e, fid, enemyR(e, SUBTYPES[e.kind], px), pal.enemy, now, px, t - e.hurtAt < 0.06);
+      else drawEnemyBody(ctx, e, fid, enemyR(e, SUBTYPES[e.kind], px), pal.enemy, now, px, t - e.hurtAt < 0.06, t);
       if (up) dropUnit(ctx, up);
       ctx.globalAlpha = 1;
     }
@@ -549,6 +549,7 @@ export class Renderer {
     for (const s of m.bossShells || []) {
       if ((!s.mortar && !s.rocket) || !(this.settings && this.settings.showBlasts)) continue;     // (0.58: only with Show blast areas)
       const f = Math.max(0, Math.min(1, 1 - (s.at - m.t) / (s.mortar ? C.variants.squids.flight : C.variants.bots.flight)));
+      if (s.strafe) continue;     // (0.64: its line is drawn instead)
       ctx.fillStyle = `rgba(255,120,60,${0.05 + 0.18 * f})`; ctx.strokeStyle = `rgba(255,150,70,${0.45 + 0.4 * f})`; ctx.lineWidth = px(s.mortar ? 1.5 : 1);
       ctx.beginPath(); ctx.arc(s.x, s.y, s.splash, 0, TAU); ctx.fill(); ctx.stroke();
     }
@@ -1655,7 +1656,7 @@ export class Renderer {
     else if (s.uses <= 0) { status = tr('ret.noUses'); bad = true; }
     else if (!info.inZone) { status = tr('ret.noCover'); bad = true; }
     else status = tr(isUav ? 'ret.scanReady' : info.lock ? 'ret.locked' : 'ret.ready');
-    if (info.jammed) { status = tr(info.jamSite ? 'ret.jamSite' : 'ret.jammed'); bad = true; }     // a commander's jammer covers the aim point
+    if (info.jammed) { status = tr('ret.jamSite'); bad = true; }     // a jammer site covers the aim point
     const danger = info.danger && !isUav && !isGun;
     if (danger && !bad) status = tr('ret.danger');
     const col = danger ? '#ff4040' : bad ? '#ffb020' : isUav ? '#9dffb8' : '#7dff9b';

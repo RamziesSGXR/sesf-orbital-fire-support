@@ -3,7 +3,7 @@
 import { t as tr } from '../i18n.js';
 import { CONFIG as C } from '../config.js';
 import { ALLY } from '../data/data.js';
-import { armorOf, fireShot, hurtTarget, hurtAlly, hurtEnemy, nearestTarget, inZoneKind, pickClear, eBlocker, bandOf, bandAcc, bandDmg, reveal } from './combat.js';
+import { armorOf, fireShot, hurtTarget, hurtAlly, hurtEnemy, nearestTarget, inZoneKind, pickClear, whoIs, eBlocker, bandOf, bandAcc, bandDmg, reveal } from './combat.js';
 import { steer } from './terrain.js';
 import { solidAt } from './solids.js';
 import { softNear, baseNear } from './pois.js';
@@ -179,7 +179,7 @@ function shared(m, a, q) {
 export const profileOf = (fid, e) => (e.nd ? e.nd.atk : e.sub ? C.special[fid].atk : e.v && C.variants[fid].atk ? C.variants[fid].atk : C.combat.atk[fid][e.kind]);   // (0.54: a variant's own, if it has one)
 
 // Hand to hand, or with a gun?
-export const isMelee = (fid, e) => (e.nd ? !!e.nd.melee : (fid === 'bugs' && e.kind !== 'M') || e.sub === 'guard' || e.sub === 'soak');
+export const isMelee = (fid, e) => (e.nd ? !!e.nd.melee : fid === 'bugs' || e.sub === 'guard' || e.sub === 'soak');
 
 // Ground movement goes round deep water: NAV is the mission's terrain for this tick, and steer() picks the point to walk to.
 // AOB is the mission's area of operations: every goal is pulled inside it, and nobody walks out of it (a route can only be found
@@ -284,7 +284,7 @@ function squidHeavy(m, e, p, t) {
       // (0.40) it can miss: the beam goes wide, past the target's side by a few metres
       if (m.rng.next() >= (p.acc ?? 1)) { const off = p.width / 2 + 3 + m.rng.next() * 4, s = m.rng.next() < 0.5 ? -1 : 1, a = Math.atan2(dy, dx) + s * Math.atan2(off, d); dx = Math.cos(a) * d; dy = Math.sin(a) * d; }
       const L = Math.max(p.range, d), ex = e.x + (dx / d) * L, ey = e.y + (dy / d) * L;
-      for (const a of m.alive) if (!a.dead && !a.mounted && segDist(a.x, a.y, e.x, e.y, ex, ey) <= p.width / 2 + 1.5) hurtTarget(m, a, p.dmg * m.dmgMul, 'enemy', 'H', e.x, e.y);
+      for (const a of m.alive) if (!a.dead && !a.mounted && segDist(a.x, a.y, e.x, e.y, ex, ey) <= p.width / 2 + 1.5) hurtTarget(m, a, p.dmg * m.dmgMul, 'enemy', whoIs(e), e.x, e.y);
       for (const cv of m.civs) if (!cv.dead && !cv.safe && segDist(cv.x, cv.y, e.x, e.y, ex, ey) <= p.width / 2 + 1.5) m.hurtCiv(cv, p.dmg * m.dmgMul, 'enemy');
       for (const s of m.assets) if (!s.dead && s.kind !== 'mines' && segDist(s.x, s.y, e.x, e.y, ex, ey) <= p.width / 2 + 2) hurtTarget(m, s, p.dmg * m.dmgMul, 'enemy');
       m.emit('beam', { x: e.x, y: e.y, tx: ex, ty: ey, w: p.width });
@@ -317,7 +317,7 @@ function colossusBeam(m, e, p, t, dt) {
     if (od > p.range) { W.x = e.x + (ox / od) * p.range; W.y = e.y + (oy / od) * p.range; }
     e.aimA = Math.atan2(W.y - e.y, W.x - e.x); e.aimUntil = t + 0.5;
     const R = p.width / 2, dmg = p.dps * dt * m.dmgMul;
-    m.aGrid.near(W.x, W.y, R + 1, (o) => { if (!o.dead && !o.mounted) hurtTarget(m, o, dmg, 'enemy', 'H', e.x, e.y); });
+    m.aGrid.near(W.x, W.y, R + 1, (o) => { if (!o.dead && !o.mounted) hurtTarget(m, o, dmg, 'enemy', whoIs(e), e.x, e.y); });
     for (const cv of m.civs) if (!cv.dead && !cv.safe && (cv.x - W.x) ** 2 + (cv.y - W.y) ** 2 <= (R + 1) ** 2) m.hurtCiv(cv, dmg, 'enemy');
     for (const s of m.assets) if (!s.dead && s.kind !== 'mines' && (s.x - W.x) ** 2 + (s.y - W.y) ** 2 <= (R + 2) ** 2) hurtTarget(m, s, dmg, 'enemy');
     W.trail.push(W.x, W.y); if (W.trail.length > 80) W.trail.splice(0, 2);
@@ -343,12 +343,14 @@ function colossusBeam(m, e, p, t, dt) {
 }
 
 // ---------------------------------------------------------------- super heavies (sim/boss.js spawns them)
-// It walks at the nearest ally until it is at its own fighting distance (the titan wants to be on top of you, the walker and the
-// colossus stand off and shoot), turning slowly, round water like everyone else.
+// It walks at the nearest ally until it is at its own fighting distance (the titan wants to be on top of you, the strider and the
+// leviathan stand off and shoot), turning slowly, round water like everyone else.
 // (0.55) how far a super heavy reaches: the allies' natural sight (C.sight.helldiver, by the biome), so it hits from as far as
 // they can see it, and no farther
 export const bossReach = (m) => C.sight.helldiver * ((m.biome && m.biome.ping) || 1) * (C.boss.reachMul || 1);
 function bossMove(m, e, dt, size) {
+  if (e.def.run) { flyRound(m, e, dt); return; }
+  if (e.def.burrow) { hiveMove(m, e, dt); return; }
   let best = null, bd = Infinity;     // it hunts the Helldivers (anyone else only once they are gone)
   for (const a of (m.hdAlive.length ? m.hdAlive : m.alive)) { if (a.dead || a.mounted) continue; const d2 = (a.x - e.x) ** 2 + (a.y - e.y) ** 2; if (d2 < bd) { bd = d2; best = a; } }
   const gx = best ? best.x : m.hx, gy = best ? best.y : m.hy, d = Math.sqrt(bd);
@@ -356,15 +358,19 @@ function bossMove(m, e, dt, size) {
   // and backs off when the squad gets well inside it (never on top of them)
   const R = bossReach(m), K = C.boss;
   if (best && d < R * K.backOff) { const ux = (e.x - gx) / (d || 1), uy = (e.y - gy) / (d || 1); moveToward(e, e.x + ux * 20, e.y + uy * 20, e.speed * 0.8, dt, size); e.face = Math.atan2(gy - e.y, gx - e.x); e.aimA = e.face; e.aimUntil = m.t + 0.5; e.g.cx = e.x; e.g.cy = e.y; return; }
+  if (e.def.fly && best && d > R * K.standOff) { const v = e.speed * (d > 260 ? 1.6 : 1) * dt; e.vx = (gx - e.x) / d * v / dt; e.vy = (gy - e.y) / d * v / dt; e.x += (gx - e.x) / d * v; e.y += (gy - e.y) / d * v; e.g.cx = e.x; e.g.cy = e.y; return; }     // (0.64: it goes over the water, not round it)
   if (best && d <= R * K.standOff) { e.vx = 0; e.vy = 0; e.aimA = Math.atan2(gy - e.y, gx - e.x); e.aimUntil = m.t + 0.5; return; }
   moveToward(e, gx, gy, e.speed * (d > 260 ? 1.6 : 1), dt, size);    // far off it closes faster, so it always gets to the fight
   e.g.cx = e.x; e.g.cy = e.y;
 }
 function bossAttack(m, e, dt, t) {
-  const D = C.boss[e.boss], see = bossReach(m), dm = m.dmgMul;     // (0.55: its reach is the allies' sight)
+  const D = e.def, see = bossReach(m), dm = m.dmgMul;     // (0.55: its reach is the allies' sight)
+  if (e.under) return;
+  if (D.run) return;     // (its run is its attack: flyRound)
   if (e.aimUntil > t) reveal(m, e);
   if (e.boss === 'squids') { e.atk -= dt; colossusBeam(m, e, { ...D.walk, range: see }, t, dt); return; }
   e.atk -= dt; e.atk2 -= dt;
+  if (D.missiles) voxFire(m, e, D, see, t, dt);
   if (e.boss === 'bugs') {
     // (0.55) the spray: every so often it rears up and hoses a cone of acid over the ground ahead, blobs landing all across it
     // and leaving pools that burn whoever stands in them for a while (C.boss.bugs.spray)
@@ -380,12 +386,13 @@ function bossAttack(m, e, dt, t) {
           for (let k = 0; k < SP.n; k++) {
             const a = a0 + (k / (SP.n - 1) - 0.5) * SP.cone + (m.rng.next() - 0.5) * 0.12, dd = Math.max(8, Math.min(see, d0 * (0.7 + 0.5 * m.rng.next())));
             const tx = e.x + Math.cos(a) * dd, ty = e.y + Math.sin(a) * dd, fl = SP.flight * (0.7 + 0.6 * dd / see) + k * 0.04;
-            m.bossShells.push({ x: tx, y: ty, at: t + fl, dmg: SP.dmg * dm, splash: SP.splash, fx: e.x, fy: e.y, pool: k % 2 === 0 });
+            m.bossShells.push({ x: tx, y: ty, at: t + fl, dmg: SP.dmg * dm, splash: SP.splash, fx: e.x, fy: e.y, pool: k % 2 === 0 && (D.spore ? { kind: 'spore', r: 7, sec: 8, dps: 8 } : true) });
             m.emit('tracer', { x: e.x, y: e.y, tx, ty, s: 'e', f: 'bugs', k: 'B', hit: true, big: true, fl, snd: k === 0 ? 'bugsB' : 'quiet' });
           }
         } else e.atk3 = 0.5;
       }
     }
+    if (D.burrow) return;     // (the worm only rains, and slams as it comes up)
     // stomp whatever is underfoot; spit acid at anyone farther off
     if (e.atk <= 0) {
       const tg = nearestTarget(m, e.x, e.y, D.stomp.range);
@@ -395,8 +402,8 @@ function bossAttack(m, e, dt, t) {
         // (0.40) it can miss: the foot comes down beside the target instead
         let sx = tg.x, sy = tg.y;
         if (m.rng.next() >= (D.stomp.acc ?? 1)) { const a = m.rng.angle(), off = D.stomp.splash + 1.5; sx += Math.cos(a) * off; sy += Math.sin(a) * off; }
-        m.aGrid.near(sx, sy, D.stomp.splash, (o) => hurtTarget(m, o, D.stomp.dmg * dm, 'enemy', 'H', e.x, e.y));
-        m.tGrid.near(sx, sy, D.stomp.splash, (o) => hurtTarget(m, o, D.stomp.dmg * dm, 'enemy', 'H'));
+        m.aGrid.near(sx, sy, D.stomp.splash, (o) => hurtTarget(m, o, D.stomp.dmg * dm, 'enemy', whoIs(e), e.x, e.y));
+        m.tGrid.near(sx, sy, D.stomp.splash, (o) => hurtTarget(m, o, D.stomp.dmg * dm, 'enemy', whoIs(e)));
         m.emit('boom', { x: sx, y: sy, r: D.stomp.splash, dmg: D.stomp.dmg, by: 'enemy', stomp: true });
       } else e.atk = 0.3;
     }
@@ -433,10 +440,81 @@ function bossAttack(m, e, dt, t) {
     if (!hit) { const [ox, oy] = m.rng.inDisc(6); tx += ox; ty += oy; }
     const nx = -Math.sin(e.face) * side * e.r * 0.5, ny = Math.cos(e.face) * side * e.r * 0.5;
     m.emit('tracer', { x: e.x + nx, y: e.y + ny, tx, ty, s: 'e', f: 'bots', k: 'B', hit, big: true, snd: 'botsH' });
-    m.aGrid.near(tx, ty, P.splash, (o) => hurtTarget(m, o, P.dmg * dm * bandDmg(b), 'enemy', 'H', e.x, e.y));
-    m.tGrid.near(tx, ty, P.splash, (o) => hurtTarget(m, o, P.dmg * dm * bandDmg(b), 'enemy', 'H'));
+    m.aGrid.near(tx, ty, P.splash, (o) => hurtTarget(m, o, P.dmg * dm * bandDmg(b), 'enemy', whoIs(e), e.x, e.y));
+    m.tGrid.near(tx, ty, P.splash, (o) => hurtTarget(m, o, P.dmg * dm * bandDmg(b), 'enemy', whoIs(e)));
     for (const cv of m.civs) if (!cv.dead && !cv.safe && (cv.x - tx) ** 2 + (cv.y - ty) ** 2 <= P.splash * P.splash) m.hurtCiv(cv, P.dmg * dm, 'enemy');
     m.emit('boom', { x: tx, y: ty, r: P.splash, dmg: P.dmg, by: 'enemy' });
+  }
+}
+
+// (0.64) The dragonroach: round the squad at its own distance, then low and straight across it, the ground under the line catching
+// fire a moment after it is marked. Low is when it is easiest to hit; it is never out of the gun's reach.
+function flyRound(m, e, dt) {
+  const D = e.def, R = D.run, t = m.t;
+  let p = null, bd = Infinity;
+  for (const a of (m.hdAlive.length ? m.hdAlive : m.alive)) { if (a.dead || a.mounted) continue; const d2 = (a.x - e.x) ** 2 + (a.y - e.y) ** 2; if (d2 < bd) { bd = d2; p = a; } }
+  const gx = p ? p.x : m.hx, gy = p ? p.y : m.hy, d = Math.hypot(gx - e.x, gy - e.y) || 1;
+  const go = (x, y, sp) => { const dx = x - e.x, dy = y - e.y, q = Math.hypot(dx, dy) || 1, s = Math.min(q, sp * dt); e.vx = dx / q * s / dt; e.vy = dy / q * s / dt; e.x += dx / q * s; e.y += dy / q * s; e.aimA = Math.atan2(dy, dx); e.aimUntil = t + 0.4; };
+  e.g.cx = e.x; e.g.cy = e.y;
+  if (e.runTo) { go(e.runTo.x, e.runTo.y, e.speed * R.speed); if (Math.hypot(e.runTo.x - e.x, e.runTo.y - e.y) < 2 || t > e.runTo.until) { e.runTo = null; e.runAt = t + R.every; } return; }
+  e.runAt = e.runAt ?? t + R.first;
+  if (p && t >= e.runAt && d < D.orbit * 1.4 && (d > 25 || e.diving)) {
+    const ux = (gx - e.x) / d, uy = (gy - e.y) / d, v = e.speed * R.speed, half = R.n * R.gap / 2;
+    if (d > v * R.warn + half) { if (!e.diving) { e.diving = true; reveal(m, e); m.emit('strafe', { x: e.x, y: e.y, tx: gx, ty: gy, f: 'bugs' }); } go(gx, gy, v); return; }     // (in at them first, and only then along a line)
+    e.diving = false;
+    e.runTo = { x: gx + ux * D.orbit * 0.8, y: gy + uy * D.orbit * 0.8, until: t + 12, x0: gx - ux * half, y0: gy - uy * half, x1: gx + ux * half, y1: gy + uy * half, w: R.splash, hit: t + Math.max(R.warn, (d + half) / v) };
+    for (let i = 0; i < R.n; i++) {
+      const o = (i - (R.n - 1) / 2) * R.gap, at = t + Math.max(R.warn, (d + o) / v);
+      m.bossShells.push({ x: gx + ux * o, y: gy + uy * o, at, dmg: R.dmg * m.dmgMul, splash: R.splash, fx: e.x, fy: e.y, pool: R.pool });
+      m.emit('burn', { x: gx + ux * o, y: gy + uy * o, tx: gx + ux * (o + 4), ty: gy + uy * (o + 4), delay: at - t });
+    }
+    return;
+  }
+  const a = Math.atan2(e.y - gy, e.x - gx) + 0.4; go(gx + Math.cos(a) * D.orbit, gy + Math.sin(a) * D.orbit, e.speed * (d > 150 ? 2.2 : 1.2));
+}
+// (0.64) The hive lord: up for a while, then under, and up again somewhere else near the squad. Nothing reaches it down there; the
+// ground shakes where it will come up, and it comes up hard.
+function hiveMove(m, e, dt) {
+  const B = e.def.burrow, t = m.t;
+  e.vx = 0; e.vy = 0; e.g.cx = e.x; e.g.cy = e.y;
+  if (e.under) {
+    if (t < e.under.until) return;
+    e.under = null; e.atk3 = e.def.spray.first; e.downAt = t + B.up;
+    const S = e.def.slam;
+    m.aGrid.near(e.x, e.y, S.range, (o) => hurtTarget(m, o, S.dmg * m.dmgMul, 'enemy', whoIs(e), e.x, e.y));
+    m.tGrid.near(e.x, e.y, S.range, (o) => hurtTarget(m, o, S.dmg * m.dmgMul, 'enemy', whoIs(e)));
+    m.emit('boom', { x: e.x, y: e.y, r: S.range, dmg: S.dmg, by: 'enemy', stomp: true }); m.emit('boss_land', { x: e.x, y: e.y, kind: e.boss, r: e.r });
+    return;
+  }
+  e.downAt = e.downAt ?? t + B.up;
+  const tg = nearestTarget(m, e.x, e.y, 140);
+  if (tg) { e.aimA = Math.atan2(tg.y - e.y, tg.x - e.x); e.aimUntil = t + 0.5; }
+  if (t < e.downAt || !m.alive.length) return;
+  for (let i = 0; i < 14; i++) {
+    const a = m.rng.angle(), d = m.rng.range(B.near[0], B.near[1]), x = m.hx + Math.cos(a) * d, y = m.hy + Math.sin(a) * d;
+    if (m.terrain.blocked(x, y) || (AOB && (x - AOB.cx) ** 2 + (y - AOB.cy) ** 2 > ((AOB.R || AOB.size / 2) - 12) ** 2)) continue;
+    e.under = { from: t, until: t + B.down }; e.x = x; e.y = y; return;
+  }
+  e.downAt = t + 3;
+}
+// (0.64) The vox engine: missiles over everything at long range, miniguns under the hull for anyone who gets in close (its cannon are
+// the factory strider's code, below).
+function voxFire(m, e, D, see, t, dt) {
+  const M = D.missiles, G = D.mini;
+  e.atk3 = (e.atk3 ?? M.first) - dt; e.atk4 = (e.atk4 ?? 0) - dt;
+  if (e.atk3 <= 0) {
+    const a = nearestTarget(m, e.x, e.y, see * 1.2);
+    e.atk3 = a ? M.every : 0.5;
+    if (a) for (let i = 0; i < M.n; i++) {
+      const c = i ? m.rng.inDisc(M.scatter) : [0, 0], x = a.x + c[0], y = a.y + c[1], fl = M.flight + i * M.gap;
+      m.bossShells.push({ x, y, at: t + fl, dmg: M.dmg * m.dmgMul, splash: M.splash, fx: e.x, fy: e.y, rocket: true, mark: true });
+      m.emit('tracer', { x: e.x, y: e.y, tx: x, ty: y, s: 'e', f: 'bots', k: 'M', hit: true, rocket: true, fl, snd: i ? 'quiet' : 'botsM' });
+    }
+  }
+  if (e.atk4 <= 0) {
+    const a = nearestTarget(m, e.x, e.y, G.range);
+    e.atk4 = a ? G.every : 0.3;
+    if (a) { const hit = m.rng.next() < G.acc; m.emit('tracer', { x: e.x, y: e.y, tx: a.x + (hit ? 0 : 3), ty: a.y, s: 'e', f: 'bots', k: 'L', hit, snd: 'botsL' }); if (hit) hurtTarget(m, a, G.dmg * m.dmgMul, 'enemy', whoIs(e), e.x, e.y); }
   }
 }
 
@@ -715,14 +793,14 @@ function lineMove(m, g, e, tgt, dt, size) {
   if (!tgt) { e.fs = m.t; moveToward(e, g.cx + e.ox, g.cy + e.oy, e.speed * 1.5, dt, size); return; }
   const range = profileOf(m.faction.id, e).range, d = Math.hypot(tgt.x - e.x, tgt.y - e.y);
   if (d > L.arm + range) { e.fs = m.t; moveToward(e, g.cx + e.ox, g.cy + e.oy, e.speed * 1.5, dt, size); return; }   // (still marching: its slot in the line or the block)
-  const stand = standCap(e, range, e.tgt || tgt) * L.standoff + (e.kind === 'H' ? L.tankBack : e.kind === 'M' ? L.rank * 0.5 : 0) + (e.sub === 'cmd' ? L.rank * 1.1 : 0), nx = -g.uy, ny = g.ux;   // (the leaders stand behind the line)
+  const stand = standCap(e, range, e.tgt || tgt) * L.standoff + (e.kind === 'H' ? L.tankBack : e.kind === 'M' ? L.rank * 0.5 : 0), nx = -g.uy, ny = g.ux;   // (the leaders stand behind the line)
   moveToward(e, tgt.x - g.ux * stand + nx * (e.lane || 0), tgt.y - g.uy * stand + ny * (e.lane || 0), e.speed * 1.3, dt, size);
 }
 
 // Squids: encirclement. Everything hunting one target spreads evenly round it (assignRings, twice a second); each one walks the
 // ring toward its own slot while it closes to its firing distance, shooting as it goes, and stops once it is in place.
 // (0.54) a squid leader (a medium that is not the fleshmob) keeps inside the ring instead of on it
-const midOf = (e) => e.kind === 'M' && !e.sub && !e.boss && !e.nd;
+const midOf = (e) => e.kind === 'M' && !e.sub && !e.boss && !(e.nd && !e.nd.pack);
 // (0.62.2) The leaders get their own evenly spaced slots on the inner ring, as the lights do on the outer one. Before this they
 // only held their current bearing, so every leader hunting one target could end up on the same side of it, in a heap.
 function assignRings(m) {
@@ -731,7 +809,7 @@ function assignRings(m) {
     if (g.state !== 'hunt' || !g.target || g.target.dead) continue;
     let l = byT.get(g.target);
     if (!l) byT.set(g.target, (l = [[], []]));
-    for (const e of g.members) { if (e.dead || e.kind === 'H' || e.nd) continue; l[midOf(e) ? 1 : 0].push(e); }
+    for (const e of g.members) { if (e.dead || e.kind === 'H' || (e.nd && !e.nd.pack)) continue; l[midOf(e) ? 1 : 0].push(e); }
   }
   const ring = (tg, l) => {
     if (!l.length) return;
@@ -795,14 +873,10 @@ export function updateEnemies(m, dt) {
   WIRES.length = 0; for (const p of m.posts) if (p.what === 'wire' && !p.dead && p.wireHp > 0) WIRES.push(p);
   const atk = C.combat.atk[fac.id], prof = (e) => profileOf(fac.id, e);
   if (fac.id === 'squids') { m.ringT = (m.ringT || 0) - dt; if (m.ringT <= 0) { m.ringT = 0.5; assignRings(m); } }
-  // Commanders jam the ground round them (see jammedAt); a heavy's shield comes back once it has been left alone a while.
-  const jam = m.jammers || (m.jammers = []);
-  jam.length = 0;
+  // A heavy's shield comes back once it has been left alone a while.
   m.bubbles = (m.bubbles || []).filter((b) => b.dome);     // (the domes of a shield-generator mission stay; the harvesters' are rebuilt)
   for (const e of m.enemies) {
     if (e.dead) continue;
-    // (0.40) a commander jams for jamSec, then cools down for jamCool, over and over
-    if (e.jamR) { const J = C.special.bots, cyc = J.jamSec + J.jamCool, ph = (t - (e.born ?? 0) + (e.jamPh || 0)) % cyc; e.jamming = ph < J.jamSec; e.jamLeft = e.jamming ? J.jamSec - ph : cyc - ph; if (e.jamming) jam.push(e); }
     if (e.bubR && e.shield > 0) m.bubbles.push({ x: e.x, y: e.y, r: e.bubR, src: e });
     if (e.maxShield && !e.boss && e.shield < e.maxShield && t - e.shieldAt > e.regenDelay) e.shield = Math.min(e.maxShield, e.shield + e.regen * dt);
   }
@@ -991,19 +1065,19 @@ export function updateEnemies(m, dt) {
       if (!hit) { if (!melee) { const sb = eBlocker(m, e, tx, ty); if (sb) hurtEnemy(m, sb, p.dmg * m.dmgMul * C.ff.strayMul, 'enemy', e.x, e.y, ''); } continue; }
       const hi = m.terrain.attackMul(e.x, e.y, a.x, a.y) * bandDmg(band);     // shooting down from a rise hits harder; far shots softer
       if (p.splash) {
-        m.aGrid.near(tx, ty, p.splash, (o) => hurtTarget(m, o, p.dmg * m.dmgMul * hi, 'enemy', e.kind, e.x, e.y));
+        m.aGrid.near(tx, ty, p.splash, (o) => hurtTarget(m, o, p.dmg * m.dmgMul * hi, 'enemy', whoIs(e), e.x, e.y));
         m.eGrid.near(tx, ty, p.splash, (o) => { if (o !== e && !o.boss) hurtEnemy(m, o, p.dmg * m.dmgMul * FE.splashMul, 'enemy', tx, ty, ''); });     // (0.57) its own too
-        m.tGrid.near(tx, ty, p.splash, (o) => hurtTarget(m, o, p.dmg * m.dmgMul * hi, 'enemy', e.kind));
+        m.tGrid.near(tx, ty, p.splash, (o) => hurtTarget(m, o, p.dmg * m.dmgMul * hi, 'enemy', whoIs(e)));
         for (const cv of m.civs) if (!cv.dead && !cv.safe && (cv.x - tx) ** 2 + (cv.y - ty) ** 2 <= p.splash * p.splash) m.hurtCiv(cv, p.dmg * m.dmgMul, 'enemy');
         m.emit('boom', { x: tx, y: ty, r: p.splash, dmg: p.dmg, by: 'enemy' });
       } else {
         // (0.58) the same glancing hits on our side: a light round on a Helldiver's armour may skip off
         const R = C.ric, k = a.type ? Math.max(R.minPen, (R.vs[e.kind] || {})[armorOf(a)] ?? 1) : 1;
         if (k < 1 && rng.next() < Math.min(R.max, R.base + (1 - k) * R.perGap)) {
-          hurtTarget(m, a, p.dmg * m.dmgMul * hi * Math.max(R.minPen, k * R.chip), 'enemy', e.kind, e.x, e.y);
+          hurtTarget(m, a, p.dmg * m.dmgMul * hi * Math.max(R.minPen, k * R.chip), 'enemy', whoIs(e), e.x, e.y);
           const ra = Math.atan2(a.y - e.y, a.x - e.x) + Math.PI + (rng.next() - 0.5) * 2.4;
           m.emit('ricochet', { x: a.x, y: a.y, tx: a.x + Math.cos(ra) * 9, ty: a.y + Math.sin(ra) * 9, ally: true });
-        } else hurtTarget(m, a, p.dmg * m.dmgMul * hi, 'enemy', e.kind, e.x, e.y);     // (a clean hit: as before)
+        } else hurtTarget(m, a, p.dmg * m.dmgMul * hi, 'enemy', whoIs(e), e.x, e.y);     // (a clean hit: as before)
       }
     }
   }

@@ -1,9 +1,10 @@
-// 0.64 (sim): the roster. Every faction fields the same number of each size of enemy, and each of the fifteen newer ones does its own thing.
+// 0.64 (sim): the roster. Every enemy of Helldivers 2 is here, and each does its own thing.
 //   node test/r64.mjs
 import { Mission } from '../js/sim/mission.js';
 import { CONFIG as C } from '../js/config.js';
-import { ROSTER, rosterCount } from '../js/data/roster.js';
+import { ROSTER, fullRoster } from '../js/data/roster.js';
 import { spawnGroup } from '../js/sim/director.js';
+import en from '../js/lang/en.js';
 import { damageArea, hurtEnemy } from '../js/sim/combat.js';
 
 let fails = 0;
@@ -27,26 +28,27 @@ function solo(fac, id, d = 30, o = {}) {
 const hold = (m) => { for (const q of m.alive) { q.fireAt = 1e9; q.cool = 1e9; } };
 
 {
-  const n = FACS.map(rosterCount);
-  check('the three factions field the same number of each size', n.every((q) => JSON.stringify(q) === JSON.stringify(n[0])), JSON.stringify(n[0]));
-  check('...eleven kinds each', Object.values(n[0]).reduce((a, b) => a + b, 0) === 11);
+  const n = FACS.map((f) => fullRoster(f).length);     // (0.64: as many as the Helldivers wiki lists; the dropship, the warp ship and the two big ships are elsewhere)
+  check('every enemy of Helldivers 2 is here', n.join() === '32,38,14', n.join());
+  check('...each with a name of its own', FACS.every((f) => { const L = fullRoster(f).map(([id, k]) => en[k === 'B' ? 'boss.' + id : `kind.${f}.${id}`]); return L.every(Boolean) && new Set(L).size === L.length; }));
 }
 // which turn up, by level
 for (const f of FACS) {
   const count = (diff) => {
-    const m = mk(f, { difficulty: diff }), n = {}; let all = 0;
-    for (let i = 0; i < 150; i++) { const g = spawnGroup(m, m.hx + 90, m.hy, 'hunt', { alertT: 5 }); for (const e of g.members) { all++; if (e.n) n[e.n] = (n[e.n] || 0) + 1; e.dead = true; } m.enemies = []; m.groups = []; }
+    const m = mk(f, { difficulty: diff, strain: '' }), n = {}; let all = 0;
+    for (let i = 0; i < 400; i++) { const g = spawnGroup(m, m.hx + 90, m.hy, 'hunt', { alertT: 5 }); for (const e of g.members) { all++; if (e.n) n[e.n] = (n[e.n] || 0) + 1; e.dead = true; } m.enemies = []; m.groups = []; }
     return { n, all };
   };
   const lo = count(1), hi = count(8);
   check(`${f}: level 1 has only what belongs there`, Object.keys(lo.n).every((k) => ROSTER[f].find((d) => d.id === k).from <= 1), Object.keys(lo.n).join(' ') || 'none');
-  check(`${f}: level 8 has all five`, ROSTER[f].every((d) => hi.n[d.id] > 0), JSON.stringify(hi.n) + ' of ' + hi.all);
+  check(`${f}: level 8 has the whole roster outside the subfactions, and none of theirs`, ROSTER[f].every((d) => (hi.n[d.id] > 0) === !d.strain), JSON.stringify(hi.n) + ' of ' + hi.all);
 }
-// all fifteen spawn, hunt and attack for half a minute without an error, and all but the watcher hurt someone
+// every one of them spawns, hunt and attack for half a minute without an error, and all but the watcher hurt someone
 for (const f of FACS) for (const d of ROSTER[f]) {
   const { m, es } = solo(f, d.id, 32, { n: d.kind === 'H' ? 2 : 3, m: { difficulty: 5 } });
-  let bad = false, lost = 0; const was = new Map(), left = (a) => a.hp + (a.armor || 0);
-  run(m, 30, () => { for (const a of m.alive) { lost += Math.max(0, (was.get(a) ?? left(a)) - left(a)); was.set(a, left(a)); } for (const e of es) { if (!e.dead) e.hp = Math.max(e.hp, e.maxHp * 0.8); if (!Number.isFinite(e.x + e.y + e.hp)) bad = true; } return bad; });
+  let bad = false, lost = 0; for (const e of es) e.hp = e.maxHp = 1e5;     // (the squad still has its stratagems)
+  const was = new Map(), left = (a) => a.hp + (a.armor || 0);
+  run(m, 30, () => { for (const a of m.alive) { lost += Math.max(0, (was.get(a) ?? left(a)) - left(a)); was.set(a, left(a)); } for (const e of es) { if (!Number.isFinite(e.x + e.y + e.hp)) bad = true; } return bad; });
   lost = Math.round(lost);
   check(`${f} ${d.id}: hunts and ${d.atk.dmg ? 'does harm' : 'does none itself'}`, !bad && (d.atk.dmg ? lost > 0 : true), `${lost} in 30 s`);
 }

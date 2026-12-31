@@ -119,7 +119,6 @@ check('the version is 0.17 or later', /^0\.(1[7-9]|[2-9]\d)\.\d+$/.test(C.share.
   check('lost SEAF troopers are paid for at the end of the mission, each dearer than the last', r.credits.seafLives === want && want > 20 * C.seaf.lifeCost, `${r.credits.seafLives} CR for 20`);
 }
 check('the artillery cannon reaches the whole map (only where an ally can see)', C.arty.range >= 1e4);
-check('the bot commander jams twice as far', C.special.bots.jamR >= 22, C.special.bots.jamR);
 {
   const it = shopItems(newKit()).find((x) => x.id === 'bld:arty');
   check('the cannon costs more to unlock, and prices are up', it.cost >= 2000 && C.econ.priceMul >= 1.05, `${it.cost} CR`);

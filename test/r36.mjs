@@ -11,7 +11,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
 const dt = 1 / 30;
 const run = (m, sec, f) => { for (let i = 0, n = Math.round(sec / dt); i < n && !m.over; i++) { m.step(dt); if (f && f(m)) return true; } return false; };
 const kit = newKit(); kit.build = { bastion: 1, mg: 1, lookout: 1, tower: 1, sam: 1, arty: 1, bridge: 1 };
-const m = new Mission({ seed: 3601, faction: 'bugs', biome: 'grass', events: true, sessionMinutes: 0, missionN: 2, difficulty: 3, boss: false, countdown: 0, kit, wallet: newWallet(30000) });
+const m = new Mission({ seed: 3601, faction: 'bugs', biome: 'grass', events: true, sessionMinutes: 0, missionN: 2, difficulty: 3, boss: false, countdown: 0, strain: '', kit, wallet: newWallet(30000) });
 if (m.deployNow) m.deployNow();
 run(m, 6);
 for (const b of m.bases) { b.destroyed = true; b.patrols = []; } for (const e of m.enemies) e.dead = true; m.enemies = []; m.groups = []; m.reinf.readyAt = 1e9; m.intercept.nextAt = 1e9; m.roam.nextAt = 1e9;
@@ -25,8 +25,8 @@ m.selectSquad(m.seaf.squads.find((q) => q.n).i);
 m.garrisonGo(p); run(m, 8);
 const g0 = p.garrison;
 check('a garrisoned nest for the check', g0 > 0, `${g0} inside`);
-// enemies round it, and an ally right beside it
-const g = spawnGroup(m, p.x + 6, p.y + 4, 'patrol'); g.hold = 1e9;
+// enemies round it, and an ally right beside it  (0.64: scavengers and warriors, since some others burst when they die)
+const g = spawnGroup(m, p.x + 6, p.y + 4, 'patrol', { kinds: [...'LLLLLLLMM'] }); g.hold = 1e9;
 for (const e of g.members) { e.x = p.x + (Math.random() - 0.5) * 8; e.y = p.y + (Math.random() - 0.5) * 8; e.hp = e.maxHp = 600; }     // (0.53.8: 600, under the blast's 650: with the smaller bug packs the troopers' rifles used to finish all of them inside the fuse)
 const near = m.seafAlive.find((a) => Math.hypot(a.x - p.x, a.y - p.y) < demoRadius(p));
 const hp0 = near ? near.hp : 0;
@@ -43,11 +43,12 @@ m.shells = m.shells.filter((s) => s.by !== 'squad');
 m.demolishPost(p);
 const k0 = m.stats.killsPlayer || 0;
 m.events.length = 0;
-run(m, C.demolish.fuseSec + 0.2);
+let hpB = 0, hpA = 0, src = '';     // his health just before the blast and just after it
+for (let i = 0, n = Math.round((C.demolish.fuseSec + 0.2) * 30); i < n; i++) { const was = p.dead; if (!was && near) hpB = near.dead ? 0 : near.hp; m.step(1 / 30); if (!was && p.dead && near) { hpA = near.dead ? 0 : near.hp; src = near.lastSrc; } }
 const killed = (m.stats.killsPlayer || 0) - k0, boom = m.events.find((e) => e.type === 'boom' && e.big && Math.hypot(e.x - p.x, e.y - p.y) < 1);
 check('it blows up: gone from the map, with a blast', p.dead && !m.posts.includes(p) && !!boom && !m.assets.includes(p) || (p.dead && !m.posts.includes(p) && !!boom), boom ? `r ${boom.r.toFixed(0)}` : 'no boom');
 check('the blast kills the enemy round it (credited to the gunner)', killed >= 3, `${killed} killed`);
-check('and never hurts an ally (0.61.1: a scratch from the enemy round it in the fuse is not the blast)', !near || (!near.dead && near.hp >= hp0 - 45), near ? `${near.hp}/${hp0}` : 'no ally near');
+check('and never hurts an ally (what the enemy round it does in the fuse is not the blast)', !near || hpA >= hpB - 45 || src !== 'friendly', near ? `${hpB.toFixed(0)} before, ${hpA.toFixed(0)} after` : 'no ally near');
 // a foxhole and a bridge
 const fx = makePost(m, 'foxhole', a0.x - 30, a0.y, { size: 6 });
 m.demolishPost(fx); run(m, C.demolish.fuseSec + 0.2);

@@ -19,7 +19,7 @@ import { setupDefenders } from './defenders.js';
 import { initSeaf, busyWith, targetSquads, setSquadOrder, drawOrder, callPelican, pendingTroops, dropSquad, callCargo, boxSelect, setForm, pickTroops, toSquad, disband, PICKED, LOOSE, takePelican, backCut, seafHeld, makeLz, lzCount, selectSquads as seafSelectSquads, mergeSquads as seafMergeSquads } from './seaf.js';
 import { updatePosts, updateSam, garrisonPost, releaseGarrison, POSTS, makePost, INSIDE, foxSize, GARRISON, demolish, chains, chainPlan, wallShape, removePost, onEnemy, buildFoot, inCone } from './posts.js';
 import { updateEnemies, updateAllies, isMelee } from './enemies.js';
-import { veil, onKill } from './roster.js';     // (0.64)
+import { veil, onKill, rollStrain } from './roster.js';     // (0.64)
 import { updateDirector, alertBase, detectR } from './director.js';
 import { initPatrols, updatePatrols } from './patrols.js';
 import { setupSides, updateSides, beaconAt, sporeMul } from './sides.js';
@@ -134,6 +134,7 @@ export class Mission {
     this.srng = new RNG((this.seed ^ 0x2c1b3c6d) >>> 0);   // which mediums come out special (kept apart, so the map does not change)
     this.rrng = new RNG((this.seed ^ 0x6a09e667) >>> 0);   // (0.31) off-map patrols and how many places a call comes in at (kept apart too)
     this.faction = FACTIONS[opts.faction];
+    this.strain = opts.lastStand ? (opts.faction === 'squids' ? 'appr' : '') : opts.strain ?? rollStrain(this.seed, opts.faction, this.difficulty);     // (0.64) the subfaction that holds this mission, if any
     this.groupSize = C.enemies.group[opts.faction] || C.enemies.groupSize;
     this.biome = BIOMES[opts.biome];
     this.terrain = getTerrain(opts.biome, this.seed);   // the ground: height, water depth, soft going (see terrain.js)
@@ -1090,7 +1091,7 @@ export class Mission {
 
   _cause(by, src) {
     if (src === 'friendly') return tr(by === 'player' ? 'cause.ffPlayer' : 'cause.ff');
-    if (src === 'L' || src === 'M' || src === 'H') return tr('cause.enemy', { fac: this.faction.name, kind: tr(`kind.${this.faction.id}.${src}`) });
+    if (src && src !== 'enemy') return tr('cause.enemy', { fac: this.faction.name, kind: tr(src.startsWith('boss.') ? src : `kind.${this.faction.id}.${src}`) });
     return tr('cause.unknown');
   }
 
@@ -1279,7 +1280,7 @@ export class Mission {
     return {
       outcome: this.outcome, t: this.t, minutes: this.t / 60,
       score: Math.max(0, Math.round(raw)), raw: Math.round(raw), breakdown: { ...sc }, base: Math.round(this._baseScore()), difficulty: this.difficulty, reward: this.reward, opBonus: this.opBonus, bump: this.bump, bumpPay: this.bumpPay,
-      kills: this.stats.killsPlayer + this.stats.killsAlly, stats: { ...this.stats }, bossName: this.boss ? this.boss.name : null,
+      kills: this.stats.killsPlayer + this.stats.killsAlly, stats: { ...this.stats }, bossName: this.boss ? this.boss.name : null, bossId: this.boss ? this.boss.bk : null, strain: this.strain,
       bases: this.stats.bases, baseTotal: this.baseTotal, pois: this.stats.pois, poiTotal: this.pois.length, breaches: this.stats.breaches, sides: (this.sides || []).filter((q) => q.done).length, sideTotal: (this.sides || []).length, fullClear: !!(this.plan && this.plan.full),
       livesLeft: this.hd.lives, livesMax: this.hd.max, survivorsH: this.countAlly('H') + (this.extraction.boardedH || 0), survivorsS: (this.stats.leftS !== undefined || ((this.outcome === 'victory' || this.outcome === 'timeout') && !this.ls) ? 0 : this.countAlly('S')) + this.seaf.reserve.length + (this.extraction.boardedS || 0), leftS: this.stats.leftS || 0,
       civSaved: this.stats.civSaved || 0, civLost: this.stats.civLost || 0,

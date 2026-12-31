@@ -89,7 +89,7 @@ check('the toast sits clear of the weapon bar', toast && wb && !overlap(toast, w
 await ev(() => { const m = window.__game.mission; m.bossPlan = { at: 0 }; });
 await page.waitForFunction(() => !!window.__game.mission.boss, null, { timeout: 5000 });
 await page.waitForTimeout(400);
-check('a super heavy shows a callout with its name', await page.isVisible('#co-boss') && /SIEGE WALKER/.test(await page.textContent('#co-boss .co-t')), await page.textContent('#co-boss .co-t'));
+check('a super heavy shows a callout with its name', await page.isVisible('#co-boss') && /FACTORY STRIDER/.test(await page.textContent('#co-boss .co-t')), await page.textContent('#co-boss .co-t'));
 const msg = await rect('#center-msg'), co = await rect('#callouts');
 check('the big message shows', await ev(() => document.getElementById('center-msg').classList.contains('show')), await page.textContent('#center-msg'));
 check('and sits clear of the callouts and of mid-screen', msg && co && !overlap(msg, co) && msg.b < (touch ? 844 : 720) * 0.45, msg ? `top ${Math.round(msg.t)}, callouts end ${co ? Math.round(co.b) : '?'}` : '');   // (0.16: on a computer the callouts are in the top right corner)

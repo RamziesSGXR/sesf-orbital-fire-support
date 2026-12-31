@@ -254,7 +254,7 @@ The squad decides everything itself (`js/sim/planner.js`):
 | Faction | Behaviour |
 |---|---|
 | **Bugs** | Swarm in loose packs from every side and fight up close. Chargers run at the squad. |
-| **Bots** | Slow. They stand off, form a firing line, and see farthest. The Commander blocks every strike inside its ring. |
+| **Bots** | Slow. They stand off, form a firing line, and see farthest. |
 | **Squids** | Spread out and surround their target. Harvesters project a shield bubble over the squids around them. |
 
 **Enemy awareness:**
@@ -430,12 +430,14 @@ The cast is drawn from the SESF community and its allied Helldiver groups.
 
 | Size | Bugs | Bots | Squids |
 |---|---|---|---|
-| Light | **Swarmer**, 30 hp, 5 m reach | **Trooper**, 30 hp, 38 m | **Drone**, 30 hp, 30 m |
-| Medium | **Bruiser**, 200 hp, spits at 18 m | **Raider**, 200 hp, 42 m | **Warrior**, 200 hp, rifle at 36 m |
-| Special (pays 3×) | **Hive Guard**, about 340 hp, armoured front, melee | **Commander**, about 280 hp, 44 m, blocks strikes in its ring | **Fleshmob**, about 600 hp, slow melee mass that soaks about 60% of each hit |
-| Heavy | **Charger**, 1,000 hp, armoured front, runs at the squad | **Tank**, 1,500 hp, 58 m splash cannon | **Harvester**, 1,000 hp plus a shield bubble, 62 m beam |
-| Super heavy | **Brood Titan**, 4,500 hp, 50 m, spits and stomps | **Siege Walker**, 5,500 hp, 62 m, drops bots | **Warp Colossus**, 3,800 hp plus a shield, 78 m |
+| Light | **Scavenger**, 30 hp, 5 m reach | **Trooper**, 30 hp, 38 m | **Voteless**, 26 hp, melee (the **Obtruder**, 30 hp, 30 m, with the Appropriators) |
+| Medium | **Warrior**, 200 hp, melee | **Devastator**, 200 hp, 42 m | **Overseer**, 200 hp, rifle at 36 m |
+| Special (pays 3×) | **Hive Guard**, about 340 hp, armoured front, melee | **Heavy Devastator**, about 300 hp, 44 m, shield in front | **Fleshmob**, about 600 hp, slow melee mass that soaks about 60% of each hit |
+| Heavy | **Charger**, 1,000 hp, armoured front, runs at the squad | **Annihilator Tank**, 1,500 hp, 58 m splash cannon | **Harvester**, 1,000 hp plus a shield bubble, 62 m beam |
+| Super heavy | **Bile Titan**, 20,000 hp, 50 m, spits and stomps | **Factory Strider**, 20,000 hp, 62 m, drops bots | **Leviathan**, 20,000 damage in all, 78 m |
 | Reinforcements | Bug holes | Dropships | Shielded warp ships |
+
+The rest of the roster is Helldivers 2's (`js/data/roster.js`). Its special groupings (the bug strains, the Jet Brigade and so on) each hold whole missions from level 3 and never mix with one another or turn up in ordinary missions; `STANDIN` there says which regulars each replaces.
 
 Most of what comes is light, roughly 88 of every 100. A super heavy must die before the extraction pelican will land.
 

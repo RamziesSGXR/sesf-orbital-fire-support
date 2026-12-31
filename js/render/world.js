@@ -1,7 +1,7 @@
 // World-space drawing: stratagem markers, zones, placed assets, objectives, heavy-enemy telegraphs, points of interest,
 // enemy breaches, UAV circles and Helldiver pings. (SEAF squads and the pelican are in squads.js.)
 // Every function draws in world space (meters). px(n) converts screen pixels to meters at the current zoom.
-import { drawRosterExtras } from './roster.js';
+import { drawRosterExtras, drawRun } from './roster.js';
 import { jellyModel, drawJelly, drawJellyShadow, jellyFoot } from './jelly.js';
 import { VIEW } from './view.js';
 import { raise } from './relief.js';
@@ -463,8 +463,8 @@ export function drawEnemyExtras(ctx, m, now, px, labels, scale, pal, vb = null) 
   const t = m.t, fac = m.faction, col = pal.enemy;
   const shields = SH; shields.length = 0; const RK = C.rings || {};     // (0.62.23) the heavies' shields in view: x, y, r, how full
   for (const e of m.enemies) {
-    if (e.dead || e.vis <= 0) continue;
-    if (vb && !e.boss) { const R = (e.jamR || 0) + 20; if (e.x + R < vb.x0 || e.x - R > vb.x1 || e.y + R < vb.y0 || e.y - R > vb.y1) continue; }     // (0.56) off screen
+    if (e.dead || e.vis <= 0 || e.under) continue;     // (0.64: under the ground there is only the mound)
+    if (vb && !e.boss) { const R = 20; if (e.x + R < vb.x0 || e.x - R > vb.x1 || e.y + R < vb.y0 || e.y - R > vb.y1) continue; }     // (0.56) off screen
     if (t - e.hurtAt < 0.09) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = px(1.2);
       const r = Math.max(e.r, px(e.kind === 'L' ? 3.5 : e.kind === 'M' ? 5.5 : 8.5));
@@ -579,7 +579,7 @@ export function outerEdge(ctx, cs, step = 3) {
   ctx.stroke();
 }
 
-// A special medium: the commander's jammer bubble (shown wherever the commander is known), a ring and health bar, and its name.
+// A special medium: a ring and health bar, and its name.
 // (0.54) The three new enemies: the rocketeer's barrage and the bombardier's shell marked on the ground where they will land, the leaper's jump.
 function drawVariantExtras(ctx, m, e, now, px, labels, scale, col) {
   const r = Math.max(e.r, px(6.5));
@@ -598,20 +598,9 @@ function drawVariantExtras(ctx, m, e, now, px, labels, scale, col) {
 }
 function drawSpecialExtras(ctx, m, e, now, px, labels, scale, col) {
   const r = Math.max(e.r, px(8));
-  if (e.jamR && !e.jamming && e.jamLeft !== undefined && e.jamLeft < 3) {
-    // (0.40) cooling down: a thin ring closing in for the last seconds before it jams again
-    ctx.strokeStyle = 'rgba(255,110,120,0.45)'; ctx.lineWidth = px(1); ctx.setLineDash([px(2), px(5)]);
-    ring(ctx, e.x, e.y, e.jamR * (1 - e.jamLeft / 3 * 0.5)); ctx.stroke(); ctx.setLineDash([]);
-  }
-  if (e.jamR && (e.jamming || e.jamLeft === undefined)) {
-    const p = 0.5 + 0.5 * Math.sin(now * 5 + e.id);
-    ctx.fillStyle = `rgba(255,70,90,${0.06 + 0.05 * p})`; ring(ctx, e.x, e.y, e.jamR); ctx.fill();
-    ctx.strokeStyle = `rgba(255,110,120,${0.5 + 0.4 * p})`; ctx.lineWidth = px(1.6); ctx.setLineDash([px(3), px(3)]);
-    ctx.lineDashOffset = -now * px(10); ring(ctx, e.x, e.y, e.jamR); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
-  }
   ctx.strokeStyle = rgba(col, 0.8); ctx.lineWidth = px(1); ring(ctx, e.x, e.y, r * 1.3); ctx.stroke();
   if (e.vis >= 2) {
-    labels.push({ bars: e.hp < e.maxHp ? [{ f: e.hp / e.maxHp, col, h: 3 }] : null, x: e.x, y: e.y, dy: -r * scale * 1.4 - 8, text: tr(`kind.${m.faction.id}.${e.sub}`) + (e.jamR ? ' · ' + (e.jamming || e.jamLeft === undefined ? tr('lab.jammer') : tr('lab.jamIn', { n: Math.ceil(e.jamLeft) })) : ''), col, pri: 1 });
+    labels.push({ bars: e.hp < e.maxHp ? [{ f: e.hp / e.maxHp, col, h: 3 }] : null, x: e.x, y: e.y, dy: -r * scale * 1.4 - 8, text: tr(`kind.${m.faction.id}.${e.sub}`), col, pri: 1 });
   }
 }
 
@@ -623,8 +612,9 @@ function underShip(e) {
 
 // A super heavy: a slow warning ring, its beam charging (the colossus), its shield bubble, a wide health bar and its name.
 function drawBossExtras(ctx, m, e, now, px, labels, scale, col) {
-  const t = m.t, D = C.boss[e.boss], r = Math.max(e.r * 1.5, px(20));
+  const t = m.t, D = e.def, r = Math.max(e.r * 1.5, px(20));
   const p = 0.5 + 0.5 * Math.sin(now * 2.5);
+  drawRun(ctx, e, t, now, px);
   ctx.strokeStyle = `rgba(255,70,50,${0.45 + 0.35 * p})`; ctx.lineWidth = px(1.6);
   ctx.setLineDash([px(8), px(5)]); ring(ctx, e.x, e.y, r * (1.75 + 0.08 * p)); ctx.stroke(); ctx.setLineDash([]);
   if (e.ch && D.walk) {

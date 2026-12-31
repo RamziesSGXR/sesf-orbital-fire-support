@@ -17,7 +17,7 @@ import { COMMS } from '../data/data.js';
 import { spawnGroup } from './director.js';
 import { compass } from './enemies.js';
 import { damageArea } from './combat.js';
-import { rollReinfHeavy, reinfHeavy } from './boss.js';
+import { rollReinfHeavy, reinfHeavy, giantOf } from './boss.js';
 import { initMother, updateMother, stepMother, motherDown, samKill } from './mother.js';
 
 const R = C.reinf;
@@ -135,7 +135,7 @@ export function callReinforcements(m, x, y, why = 'flare', opts = {}) {
     m.emit('reinf', { x: p.x, y: p.y, kind: fac, n: nk, why, of: count });
   });
   if (!dirs.length) return 0;
-  if (only) { m.notice(tr('n.heavyInbound', { name: tr('boss.' + fac), dir: dirs[0].toUpperCase() }), 'bad'); return dirs.length; }     // (0.55)
+  if (only) { m.notice(tr('n.heavyInbound', { name: tr('boss.' + giantOf(m, true)), dir: dirs[0].toUpperCase() }), 'bad'); return dirs.length; }     // (0.55)
   if (dirs.length === 1) {
     m.radio(COMMS.reinforcements(dirs[0]), 'reinf', 6);
     m.notice(tr('n.reinf.' + fac, { dir: dirs[0].toUpperCase(), n }), 'warn');

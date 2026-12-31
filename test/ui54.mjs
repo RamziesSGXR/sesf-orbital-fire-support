@@ -17,9 +17,9 @@ await click('btn-play'); await wait(300); await ev(()=>{document.getElementById(
 await click('shop-go'); await page.waitForFunction(()=>!document.getElementById('b-continue').disabled,null,{timeout:30000}); await click('b-continue');
 await page.waitForFunction(()=>{const m=window.__game.mission;return m&&m.hdAlive.length&&m.bases.length;},null,{timeout:60000}); await wait(800);
 // put a rocketeer in view
-await ev(()=>{const G=window.__game,m=G.mission,a=m.hdAlive[0]; const e=m.enemies.find(e=>!e.dead&&e.kind==='M')||m.enemies.find(e=>!e.dead); e.kind='M'; e.v='rkt'; e.hp=e.maxHp=1e6; e.x=a.x+25; e.y=a.y+10; e.vis=2; e.g.state='patrol'; e.g.pt={x:e.x,y:e.y}; e.g.patrolT=1e9; G.cam.follow=true; m.dirtyE=true;});
+await ev(()=>{const G=window.__game,m=G.mission,a=m.hdAlive[0]; const e=m.enemies.find(e=>!e.dead&&e.kind==='M')||m.enemies.find(e=>!e.dead); e.kind='M'; e.n=''; e.nd=null; e.sub=''; e.v='rkt'; e.hp=e.maxHp=1e6; e.x=a.x+25; e.y=a.y+10; e.vis=2; e.g.state='patrol'; e.g.pt={x:e.x,y:e.y}; e.g.patrolT=1e9; G.cam.follow=true; m.dirtyE=true;});
 const grab = async () => { await ev(() => { window.__txt.length = 0; }); await wait(400); return ev(() => [...new Set(window.__txt)]); };
-const has = (t) => t.includes('ROCKETEER');
+const has = (t) => t.includes('ROCKET DEVASTATOR');
 check('names off by default: an enemy\'s name is not on the map', !has(await grab()));
 await ev(() => window.__game.setSetting('showNames', true));
 check('Settings > Show names puts it back', has(await grab()));
