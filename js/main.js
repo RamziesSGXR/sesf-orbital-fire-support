@@ -15,6 +15,7 @@ import { ChatPlay } from './chatplay.js';
 import { CHAT_HELP } from './sim/chat.js';
 import { soundSources, resetScape } from './soundscape.js';
 import { Music } from './music.js';
+import { musicCredits } from './data/tracks.js';
 import * as S from './session.js';
 import { startTitleBg } from './render/titlebg.js';
 import { STORY, CAST, chapterFor } from './data/story.js';
@@ -40,7 +41,6 @@ import { Cinema } from './render/cinema.js';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-if (qs.has('music')) C.musicOn = true;     // (0.62.8) the score is off for now (config.musicOn); ?music brings it back, for its tests and for a listen
 const DEBUG = qs.has('debug');
 const FAST = Math.max(1, Math.min(20, Number(qs.get('fast')) || 1));
 const BOT = qs.has('bot');
@@ -50,7 +50,7 @@ const STEP = 1 / C.world.tickHz;
 const canvas = $('view');
 const renderer = new Renderer(canvas);
 const audio = new Audio();
-const music = new Music(audio);     // (0.29) the score: follows the fight in a mission, calm in the menus
+const music = new Music(audio);     // the soundtrack: follows the fight in a mission, calm in the menus
 // Browsers only let sound start from a click, a tap or a key: the first one anywhere unlocks it, so the title's music begins then.
 // (0.62.28) Safari on an iPhone ignores user-scalable=no: a pinch on a menu would zoom the whole page. Pinches stay the map's.
 for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, (e) => e.preventDefault(), { passive: false });
@@ -60,6 +60,7 @@ for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, 
   const KS = ['pointerdown', 'keydown', 'touchend', 'click'];
   const go = () => { audio.unlock(); if (audio.ctx && audio.ctx.state === 'running') for (const k of KS) window.removeEventListener(k, go, true); };
   const arm = () => { for (const k of KS) window.addEventListener(k, go, true); };
+  for (const k of KS) window.addEventListener(k, () => { if (C.musicOn) music.unlock(); }, true);     // (does nothing once the music may play)
   arm();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && audio.ctx && audio.ctx.state !== 'running') { try { audio.ctx.resume(); } catch { /* */ } arm(); } });
 }
@@ -166,7 +167,7 @@ function applySettings() {
   renderer.setSettings(settings);
   renderer.quality = settings.quality === 'low' ? 'low' : 'high'; renderer.qset = settings.quality;     // (0.42: AUTO caps a phone's resolution; HIGH does not)
   audio.set(settings.volume, settings.muted, settings.music, settings.sfx);
-  music.setStyle(C.musicOn ? settings.musicStyle : 'off');     // (0.62.8) no score for now
+  music.setStyle(C.musicOn ? settings.musicStyle : 'off');
   document.body.classList.toggle('lefty', !!settings.lefty);
   if (settings.cards !== 'off') settings.cards = 'side';     // (0.17.2: tips over the button, on or off)
   document.body.classList.toggle('cards-off', settings.cards === 'off');
@@ -1512,7 +1513,7 @@ function finishMission() {
   endHandled = true; setPlacing(null); setDrawing(false); setTac(false); disarm(); setHideUi(false); deselect();
   soft = false; hud.setSoft(false);
   const res = lastRes = mission.result();
-  endMood = S.carriesOn(res.outcome) ? 'win' : 'lose';     // (0.30) the debrief's music: VICTORY or FALLEN
+  endMood = S.carriesOn(res.outcome) ? 'win' : 'lose';     // (0.30) the debrief's music: the win's or the loss's
   const t0 = tierNow();
   S.recordMission(session, info, res);
   // (0.24) a milestone reached: the level bonus, and what it opens in the armory (marked NEW there until bought)
@@ -1913,6 +1914,7 @@ $('sv-back').onclick = closeSaves; $('sv-x').onclick = closeSaves;
 function openCredits(from) {
   creditsFrom = from;
   if (from === 'pause') UI.overlay('s-pause', false);
+  for (const e of document.querySelectorAll('.cr-music')) e.innerHTML = musicCredits();
   UI.overlay('s-credits', true);
 }
 function closeCredits() {
@@ -2223,7 +2225,7 @@ function ambient(m, dt) {
 // (0.29, 0.30) What the music is playing under: the menus, the briefing (the loading screen), a mission (or its pause), a
 // cinematic, or the end of one (from the moment a mission is won or lost, through its debrief).
 let endMood = 'lose';
-// (0.53) the boss fight: from the moment the squad sets up the defence gun until the mothership comes down, the score is LAST LIGHT
+// (0.53) the boss fight: from the moment the squad sets up the defence gun until the mothership comes down, it has its own track
 const gunFight = () => !!mission && mission.objectives.some((o) => o.type === 'gun' && o.state !== 'travel' && !o.doneAt && !o.lost);
 function musicScene() {
   if (cinema.on) return 'cine';
@@ -2236,7 +2238,7 @@ function musicScene() {
 // (0.30) And how crowded the screen is, for the swarm music: the enemy in the camera's view that can be seen (weighted the same
 // way), scaled back when the view is zoomed out wider than the usual 400 m (so zooming out doesn't fill it on its own).
 let heatT = 0, heatV = 0, heatKick = 0, crowdV = 0, hypeT = 0;
-// (0.55) a super heavy or a mothership in the camera's view: the boss theme (LAST LIGHT) at full tilt, held 6 s after it leaves
+// (0.55) a super heavy or a mothership in the camera's view: the boss's track, held 6 s after it leaves
 const hype = () => state === 'play' && mission && !mission.over && hypeT > 0;
 function musicHeat(dt) {
   heatKick = Math.max(0, heatKick - dt * 0.05);
@@ -2302,7 +2304,7 @@ function onEvent(ev, now) {
     case 'reinf_spawn': audio.arrive(ev.src === 'hole' ? 'bugs' : ev.src, L, P); break;
     case 'drop_down': audio.dropDown(Math.max(0.6, L), P); break;
     case 'boss':
-      audio.siren(); music.hit('boss'); hud.message(t('msg.boss', { name: ev.name }), 3200);
+      audio.siren(); hud.message(t('msg.boss', { name: ev.name }), 3200);
       break;
     case 'boss_down': audio.baseDown(); audio.objective(); hud.message(t('msg.bossDown', { name: ev.name }), 3000); break;
     case 'boss_block': audio.deny(); break;

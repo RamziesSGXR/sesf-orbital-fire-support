@@ -1,0 +1,70 @@
+ORBITAL FURY - MUSIC CREDITS
+
+All music by Scott Buckley, www.scottbuckley.com.au
+Released under Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+The licence was read on each track's own page on 31 December 2026. Each page says the track is under CC BY 4.0, "free for use in any
+project (including commercial) as long as I'm credited".
+
+Every track was edited for the game: cut to the part given below, with short fades at the ends, evened out in loudness, and saved
+again as a 96 kbps MP3. Scott Buckley has not endorsed this game.
+
+Posting a video of the game on YouTube? Put this in the description, or the video may get a copyright claim:
+  Music by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+
+legionnaire.mp3
+  "Legionnaire (2022 Remaster)" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/legionnaire-2022/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2022/04/sb_legionnaire2022.mp3
+            SHA-256 1e18197d21268fe9467f4f31c8c35ebd3b73a97479ebff486e07ca0c2757d44f
+  Used:     0:00 to 3:06
+
+decoherence.mp3
+  "Decoherence" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/decoherence/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2022/03/sb_decoherence.mp3
+            SHA-256 9ce02e24e853265ea6dc2439e39af0905abdce806f242f57222c3a13712961aa
+  Used:     0:08 to 4:08
+
+juggernaut.mp3
+  "Juggernaut" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/juggernaut/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2022/07/Juggernaut.mp3
+            SHA-256 50be286d170f5a08791f1540b110fbbb4c0aa26e841084fceff0c908379e76f6
+  Used:     0:00 to 3:30
+
+ambush.mp3
+  "Ambush" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/ambush/
+  Original: https://www.scottbuckley.com.au/wp-content/audio/sb_ambush.mp3
+            SHA-256 f08f2137c94a9204bf2dfe3f097155b252791bc24b7c28cafd882142f0c6a435
+  Used:     0:22 to 4:00
+
+simulacra.mp3
+  "Simulacra" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/simulacra/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2025/03/Simulacra.mp3
+            SHA-256 f65439c7685594e63a9e1d586dc9487b5ac231b3e210e0f5c39c7ee7ddd1a794
+  Used:     0:00 to 3:50
+
+terminus.mp3
+  "Terminus" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/terminus/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2021/05/sb_terminus.mp3
+            SHA-256 33ca786940809d29171d559b9d3f0d4c62e6cd1b977fd6f92c4c8c75ac09913e
+  Used:     0:28 to 4:10
+
+hyperion.mp3
+  "Hyperion" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/hyperion/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2024/06/Hyperion.mp3
+            SHA-256 559961b869bb3ae223522a740ba25ff04cc2897299595a5afdca348f57edeb9a
+  Used:     0:08 to 3:56
+
+desperation.mp3
+  "Desperation" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/desperation/
+  Original: https://www.scottbuckley.com.au/wp-content/audio/iha/sb_iha_desperation.mp3
+            SHA-256 2d9d945f6b9a17263548832a543ae0b56e19626e1d0197125371ba87f31e0b9e
+  Used:     0:00 to 2:08

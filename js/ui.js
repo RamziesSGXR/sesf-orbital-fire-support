@@ -2248,7 +2248,7 @@ export function buildSettings(settings, onChange) {
   row(t('set.feed'), t('set.feedHint'), toggle('feed'));     // (0.43)
   sec('set.sec.audio');
   row(t('set.volume'), t('set.volumeHint'), range('volume', 0, 1, 0.05));
-  if (C.musicOn) row(t('set.music'), t('set.musicHint'), range('music', 0, 1, 0.05));     // (0.62.8) no score for now: its two settings go with it
+  if (C.musicOn) row(t('set.music'), t('set.musicHint'), range('music', 0, 1, 0.05));
   if (C.musicOn) row(t('set.style'), t('set.styleHint'), select('musicStyle', [['dynamic', t('set.st.dynamic')], ['ambient', t('set.st.ambient')], ['off', t('set.st.off')]]));
   row(t('set.sfx'), t('set.sfxHint'), range('sfx', 0, 1, 0.05));
   row(t('set.mute'), t('set.muteHint'), toggle('muted'));

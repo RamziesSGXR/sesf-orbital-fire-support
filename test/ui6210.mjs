@@ -1,5 +1,5 @@
 // 0.62.10 in the browser: the field's own sound plays from where things are, lines said have a voice, a pause silences the
-// field, and there is no music.
+// field.
 //   node test/ui6210.mjs
 import { createRequire } from 'module';
 import path from 'path';
@@ -54,7 +54,6 @@ check('a pause silences the field', p.n === 0, JSON.stringify(p.kinds));
 await page.keyboard.press('Escape');
 await page.waitForFunction(() => window.__game.audio.scapeInfo().n > 0, null, { timeout: 20000 }).catch(() => {});
 check('...and it comes back with the game', (await info()).n > 0);
-check('no music plays', (await ev(() => { const mu = window.__game.music; return !mu || mu.style === 'off' || !mu.on; })) === true);
 check('no page errors', errs.length === 0, errs.join(' | ').slice(0, 300));
 await browser.close();
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
