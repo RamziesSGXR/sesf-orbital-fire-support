@@ -68,10 +68,14 @@ for (const f of FACS) for (const s of STRAINS[f]) {
 }
 // the giants
 for (const [f, ids] of [['bugs', ['titan', 'dragon', 'hive', 'stitan']], ['bots', ['factory', 'vox']], ['squids', ['levi']]]) for (const id of ids) {
-  const { m } = solo(f, ['L'], 200, { difficulty: 12 }); m.enemies.forEach((e) => { e.dead = true; });
-  const e = spawnBoss(m, { giant: id }); let harm = 0, bad = false, under = false; const was = new Map();
-  e.x = m.hx + 90; e.y = m.hy;
-  run(m, 75, () => { e.hp = e.maxHp; if (e.under) { under = true; const h = e.hp; hurtEnemy(m, e, 500, 'player', e.x, e.y, 'at'); if (e.hp < h) bad = true; } for (const o of m.enemies) if (o !== e) o.dead = true; for (const a of m.alive) { harm += Math.max(0, (was.get(a) ?? a.hp) - a.hp); was.set(a, a.hp); } if (!Number.isFinite(e.x + e.y + e.hp)) bad = true; return bad; });
+  let harm = 0, bad = false, under = false;
+  for (const seed of [6600, 6601, 6602]) {     // (three fights: they dodge, so one can go either way)
+    const { m } = solo(f, ['L'], 200, { difficulty: 12, seed }); m.enemies.forEach((e) => { e.dead = true; });
+    const e = spawnBoss(m, { giant: id }); const was = new Map();
+    e.x = m.hx + 90; e.y = m.hy;
+    run(m, 75, () => { e.hp = e.maxHp; if (e.under) { under = true; const h = e.hp; hurtEnemy(m, e, 500, 'player', e.x, e.y, 'at'); if (e.hp < h) bad = true; } for (const o of m.enemies) if (o !== e) o.dead = true; for (const a of m.alive) { harm += Math.max(0, (was.get(a) ?? a.hp) - a.hp); was.set(a, a.hp); } if (!Number.isFinite(e.x + e.y + e.hp)) bad = true; return bad; });
+  }
+  harm /= 3;
   check(`${en['boss.' + id]}: comes for the squad and does harm`, !bad && harm > 100 && (id !== 'hive' || under), `${Math.round(harm)} in 75 s${under ? ', went under, safe there' : ''}`);
 }
 { // a drawing for each, and none of them the same

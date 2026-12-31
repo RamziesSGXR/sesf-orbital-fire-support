@@ -745,9 +745,9 @@ export const CONFIG = {
             bugs: {
               stitan: { strain: 'spore', hp: 18000, speed: 2.7, spore: true },
               // flies: round and round out of reach of nothing, then low across the squad in a line of fire
-              dragon: { from: 8, w: 0.6, hp: 13000, r: 10, speed: 5, fly: true, orbit: 62, run: { every: 11, first: 5, n: 10, gap: 5.5, warn: 0.75, splash: 6.5, dmg: 26, speed: 3.2, pool: { kind: 'fire', r: 4.5, sec: 6, dps: 12 } } },
+              dragon: { from: 8, w: 0.6, hp: 13000, r: 10, speed: 5, fly: true, orbit: 62, run: { every: 9, first: 5, n: 10, gap: 5.5, warn: 0.5, splash: 10, dmg: 28, speed: 3.2, pool: { kind: 'fire', r: 4.5, sec: 6, dps: 12 } } },
               // comes up, rains bile on them, goes under and comes up somewhere else
-              hive: { from: 11, w: 0.35, hp: 30000, r: 15, speed: 0, burrow: { up: 13, down: 4.5, near: [38, 55] },
+              hive: { from: 11, w: 0.35, hp: 30000, r: 15, speed: 0, burrow: { up: 13, down: 4.5, near: [34, 46] },
                       spray: { first: 2.5, every: 5.5, range: 80, n: 16, cone: 1.1, dmg: 18, splash: 5, flight: 1.4, pool: { r: 5, dps: 16, sec: 7 } }, slam: { range: 20, dmg: 60 } },
             },
             bots: {
