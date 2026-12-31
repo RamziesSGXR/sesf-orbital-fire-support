@@ -524,12 +524,12 @@ A colour-safe palette (yellow enemies, bright blue allies) is in Settings.
 |---|---|
 | [Legionnaire (2022 Remaster)](https://www.scottbuckley.com.au/library/legionnaire-2022/) | The title screen and the armory |
 | [Decoherence](https://www.scottbuckley.com.au/library/decoherence/) | The briefing, and a mission while it is quiet |
-| [Juggernaut](https://www.scottbuckley.com.au/library/juggernaut/) | A fight against Terminids |
-| [Ambush](https://www.scottbuckley.com.au/library/ambush/) | A fight against Automatons |
+| [Vanguard](https://www.scottbuckley.com.au/library/vanguard/) | A fight against Terminids |
+| [Uprising](https://www.scottbuckley.com.au/library/uprising/) | A fight against Automatons |
 | [Simulacra](https://www.scottbuckley.com.au/library/simulacra/) | A fight against the Illuminate |
 | [Terminus](https://www.scottbuckley.com.au/library/terminus/) | A super heavy or a mothership in view, and the defence gun |
 | [Hyperion](https://www.scottbuckley.com.au/library/hyperion/) | A win |
-| [Desperation](https://www.scottbuckley.com.au/library/desperation/) | A loss |
+| [Shadows and Dust](https://www.scottbuckley.com.au/library/shadows-and-dust/) | A loss |
 
 **How the music follows the fight:**
 

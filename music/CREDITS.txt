@@ -27,19 +27,19 @@ decoherence.mp3
             SHA-256 9ce02e24e853265ea6dc2439e39af0905abdce806f242f57222c3a13712961aa
   Used:     0:08 to 4:08
 
-juggernaut.mp3
-  "Juggernaut" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
-  Page:     https://www.scottbuckley.com.au/library/juggernaut/
-  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2022/07/Juggernaut.mp3
-            SHA-256 50be286d170f5a08791f1540b110fbbb4c0aa26e841084fceff0c908379e76f6
-  Used:     0:00 to 3:30
+vanguard.mp3
+  "Vanguard" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/vanguard/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2023/07/Vanguard.mp3
+            SHA-256 e3eaf7e0e8727f06db9ceb6b93324bee73cf37f44370a1228da516800bffadff
+  Used:     0:00 to 3:46
 
-ambush.mp3
-  "Ambush" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
-  Page:     https://www.scottbuckley.com.au/library/ambush/
-  Original: https://www.scottbuckley.com.au/wp-content/audio/sb_ambush.mp3
-            SHA-256 f08f2137c94a9204bf2dfe3f097155b252791bc24b7c28cafd882142f0c6a435
-  Used:     0:22 to 4:00
+uprising.mp3
+  "Uprising" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/uprising/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2024/07/Uprising.mp3
+            SHA-256 c9b82e7f836c37fdf02899e31c46163f6f20a0a965a7a49c695d2c78f2a60517
+  Used:     0:00 to 3:16
 
 simulacra.mp3
   "Simulacra" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
@@ -62,9 +62,9 @@ hyperion.mp3
             SHA-256 559961b869bb3ae223522a740ba25ff04cc2897299595a5afdca348f57edeb9a
   Used:     0:08 to 3:56
 
-desperation.mp3
-  "Desperation" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
-  Page:     https://www.scottbuckley.com.au/library/desperation/
-  Original: https://www.scottbuckley.com.au/wp-content/audio/iha/sb_iha_desperation.mp3
-            SHA-256 2d9d945f6b9a17263548832a543ae0b56e19626e1d0197125371ba87f31e0b9e
-  Used:     0:00 to 2:08
+shadows.mp3
+  "Shadows and Dust" by Scott Buckley - released under CC BY 4.0. www.scottbuckley.com.au
+  Page:     https://www.scottbuckley.com.au/library/shadows-and-dust/
+  Original: https://www.scottbuckley.com.au/library/wp-content/uploads/2023/11/ShadowsAndDust.mp3
+            SHA-256 5ea11efb8df8df8c97f944973dee2203a7b44fa1dbc21026a80035d4619a4ae5
+  Used:     0:08 to 4:08

@@ -7,12 +7,12 @@
 export const TRACKS = {
   menu:   { file: 'legionnaire.mp3', title: 'Legionnaire (2022 Remaster)', page: 'https://www.scottbuckley.com.au/library/legionnaire-2022/' },     // the title, the armory
   calm:   { file: 'decoherence.mp3', title: 'Decoherence', page: 'https://www.scottbuckley.com.au/library/decoherence/' },          // the briefing, and a mission while it is quiet
-  bugs:   { file: 'juggernaut.mp3',  title: 'Juggernaut',  page: 'https://www.scottbuckley.com.au/library/juggernaut/' },           // a fight, by enemy
-  bots:   { file: 'ambush.mp3',      title: 'Ambush',      page: 'https://www.scottbuckley.com.au/library/ambush/' },
+  bugs:   { file: 'vanguard.mp3',  title: 'Vanguard',  page: 'https://www.scottbuckley.com.au/library/vanguard/' },           // a fight, by enemy
+  bots:   { file: 'uprising.mp3',      title: 'Uprising',      page: 'https://www.scottbuckley.com.au/library/uprising/' },
   squids: { file: 'simulacra.mp3',   title: 'Simulacra',   page: 'https://www.scottbuckley.com.au/library/simulacra/' },
   gun:    { file: 'terminus.mp3',    title: 'Terminus',    page: 'https://www.scottbuckley.com.au/library/terminus/' },             // a super heavy or a mothership in view, and the defence gun
   win:    { file: 'hyperion.mp3',    title: 'Hyperion',    page: 'https://www.scottbuckley.com.au/library/hyperion/' },
-  lose:   { file: 'desperation.mp3', title: 'Desperation', page: 'https://www.scottbuckley.com.au/library/desperation/' },
+  lose:   { file: 'shadows.mp3', title: 'Shadows and Dust', page: 'https://www.scottbuckley.com.au/library/shadows-and-dust/' },
 };
 // Every track above is by this composer. (One by someone else carries its own by, licence, licenceUrl and site.)
 export const COMPOSER = { by: 'Scott Buckley', licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/', site: 'https://www.scottbuckley.com.au' };
