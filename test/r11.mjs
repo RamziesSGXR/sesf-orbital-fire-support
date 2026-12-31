@@ -67,6 +67,8 @@ const TUNED = snap();
     });
     return { peak, heavy, med };
   };
+  // (0.64) against the war as tuned: level 10 itself now fights at a level 7 of it (test/r66.mjs covers the levels' strengths)
+  const strength = C.difficulty.strength; C.difficulty.strength = null; applyDifficulty(9);
   for (const fac of ['bugs', 'bots', 'squids']) {
     // (0.49) the peaks of two maps added up: one map alone swings with how its fight happens to go (a base the squad can't finish
     // keeps calling)
@@ -75,7 +77,7 @@ const TUNED = snap();
     check(`${fac}: level 1 puts far fewer enemies on the field than level 10`, lo.peak < hi.peak * 0.75, `peak ${lo.peak} vs ${hi.peak}`);
     check(`${fac}: and fewer mediums and heavies`, lo.heavy <= hi.heavy && lo.med < hi.med, `heavies ${lo.heavy} vs ${hi.heavy}, mediums ${lo.med} vs ${hi.med}`);
   }
-  applyDifficulty(10);
+  C.difficulty.strength = strength; applyDifficulty(9); applyDifficulty(10);
 }
 
 // ---------------------------------------------------------------- credits and score

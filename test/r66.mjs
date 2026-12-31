@@ -1,5 +1,5 @@
 // 0.64 checks: the difficulty stays at the level picked (RISING DIFFICULTY is a choice), levels up to 15 can be picked, runs saved
-// before keep their level, and the strengths the levels fight at. Run: node test/r64.mjs
+// before keep their level, and the strengths the levels fight at. Run: node test/r66.mjs
 import { CONFIG as C } from '../js/config.js';
 import { strengthAt, advanceAt, levelAt, warAt, PICK, TOP } from '../js/difficulty.js';
 import { newSession, fixSession, levelNow, levelOf, levelReached, warClock, rollOffers, missionReport } from '../js/session.js';
