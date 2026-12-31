@@ -2886,7 +2886,7 @@ body {
 .item .it-name > span { margin: 0; } .item .it-name .newc { align-self: center; margin-top: 2px; border-radius: 0; }
 .item .pips { display: flex; gap: 3px; height: 5px; }
 .item .pips i { width: 11px; height: 5px; border: 1px solid var(--st-dim); } .item .pips i.on { background: var(--g); border-color: var(--g); }
-.item .pips.num { height: auto; font-size: 11px; line-height: 1; color: var(--g); margin-top: -3px; }
+.item .it-name .pips.num { display: block; height: auto; margin-top: 2px; font-size: 11px; letter-spacing: 0; color: var(--g); }
 .item .tagq { position: absolute; left: 0; top: 0; padding: 2px 5px; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; color: var(--st-ink); background: var(--st-pay); }
 /* the corner that says there is more */
 .item:not(.open) .it-main::after { content: ''; position: absolute; right: 4px; top: 4px; border: 4px solid transparent; border-top-color: var(--st-dim); border-right-color: var(--st-dim); }

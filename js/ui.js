@@ -1972,8 +1972,8 @@ export function renderShop(root, opts) {
       const main = el('div', 'it-main'), nm = it.orb ? shortName(it.orb) : it.name, slotN = inLoad ? kit.loadout.indexOf(it.orb) + 1 : 0;
       const top = el('div', 'it-top', black
         ? `${plateIcon('tab.classified')}<div class="it-name"><span class="bars" aria-label="${esc(t('arm.redactedAria'))}">${nm.replace(/\S/g, '█')}</span></div>`
-        : `${plateIcon(it.orb || it.id)}<div class="it-name"><span class="it-nm">${esc(nm)}</span>${isNew ? `<span class="newc">${esc(t('arm.new'))}</span>` : ''}</div>`
-          + (it.max > 1 && isFinite(it.max) ? `<span class="pips" role="img" aria-label="${esc(t('card.levelOf', { n: it.level, max: it.max }))}">${pips(it.level, it.max)}</span>` : it.endless ? `<span class="pips num">${t('arm.lv', { n: it.level })}</span>` : '<span class="pips"></span>')
+        : `${plateIcon(it.orb || it.id)}<div class="it-name"><span class="it-nm">${esc(nm)}</span>${isNew ? `<span class="newc">${esc(t('arm.new'))}</span>` : ''}${it.endless ? `<span class="pips num">${t('arm.lv', { n: it.level })}</span>` : ''}</div>`
+          + (it.max > 1 && isFinite(it.max) ? `<span class="pips" role="img" aria-label="${esc(t('card.levelOf', { n: it.level, max: it.max }))}">${pips(it.level, it.max)}</span>` : '<span class="pips"></span>')
           + (inLoad ? `<span class="tagq">${esc(t('arm.slot', { n: slotN }))}</span>` : ''));
       const setOpen = (c, on) => { c.classList.toggle('open', on); const h = c.querySelector('.it-top'); if (h) h.setAttribute('aria-expanded', String(on)); };
       top.setAttribute('role', 'button'); top.tabIndex = 0; top.setAttribute('aria-expanded', String(isOpen));
