@@ -2851,3 +2851,6 @@ body.touch #selpop .dr.w { min-height: 34px; font-size: 11px; }
 #fire-btn b, #fire-btn small { color: inherit; }
 #hud #selpanel .tsd.foe { border-color: #ff6a4a; color: #ff8a6a; }
 #fire-btn.wait b { white-space: normal; font-size: 0.82em; line-height: 1.05; overflow: visible; }
+/* before the mission's first troops: only SEAF DROP, no greyed-out orders */
+body #hud #tactical.no-troops #squads#squads, #hud #tactical.no-troops .tac-sq.tac-sq.tac-sq { display: none !important; }
+#hud #tactical.no-troops .tco:not(.seaf):not(.pause) { visibility: hidden; }

@@ -33,6 +33,6 @@ jobs:
           V=$(node -p "require('./package.json').version")
           if ! gh release view "v$V" >/dev/null 2>&1; then
             gh release create "v$V" --target "$GITHUB_SHA" --title "Orbital Fury $V" \
-              --notes "Play offline on a computer: download Orbital-Fury-PC.zip, unzip it, and open Orbital-Fury.html (or run the launcher for your system). On a phone, open orbitalfury.com once and add it to your home screen: it then plays offline. What changed: see the README."
+              --notes "Play offline on a computer: download Orbital-Fury-PC.zip, unzip it, and open Orbital-Fury.html (or run the launcher for your system). On a phone, open orbitalfury.com once and add it to your home screen: it then plays offline. What changed: see CHANGELOG.md."
           fi
           gh release upload "v$V" release/Orbital-Fury-PC.zip release/Orbital-Fury-Setup.exe --clobber

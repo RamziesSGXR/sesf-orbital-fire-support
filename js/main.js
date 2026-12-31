@@ -290,7 +290,7 @@ const input = new Input(canvas, $('minimap'), cam, {
   tac: () => act(),                                    // (0.20: the command panel is always up; a left drag boxes troopers; 0.22: paused too)
   ctx: (c) => { if (c === 'armory') { if (live() || UI.isOn('s-armory')) openArmory(); return; } if (!act()) return; audio.unlock(); hud.setTcTab(hud.tcTab === c ? 'units' : c); setTac(true); },
   boxing: () => boxArm && act(),     // (0.53.4: in the pause too)
-  boxBegin: (x, y) => { if (act()) box = { x0: x, y0: y, x1: x, y1: y }; },
+  boxBegin: (x, y) => { if (act()) cam.follow = false, box = { x0: x, y0: y, x1: x, y1: y }; },
   boxMove: (x, y) => { if (box) { box.x1 = x; box.y1 = y; } },
   boxEnd: () => boxEnd(),
   selectAll: () => {     // (0.31) Ctrl+A: every trooper on the map
@@ -533,7 +533,7 @@ function clickAt(sx, sy) {
   if (!o) { deselect(); return; }
   if (isFoe(o) || o.place) { if (sel) { sel = null; if (tac) hud.fillTactical(mission, null); } insp = o; audio.click(); placeInsp(true); return; }
   if (o.type === 'S') {
-    deselect(); audio.click();
+    cam.follow = false; deselect(); audio.click();     // (working with troops, the player wants the map to stay put)
     const now = performance.now(), again = clickAt.id === o.id && now - (clickAt.t || 0) < 450;
     clickAt.t = now; clickAt.id = o.id;
     // (0.63) on a touch screen one tap picks the trooper's whole squad (what players reached for first) and a second tap narrows it
@@ -603,6 +603,7 @@ function orderAt(w, o) {
 }
 function commandWorld(w, o) {
   if (mission.seaf.sel === -1 && !(mission.seaf.multi && mission.seaf.multi.length)) { if (mission.seafAlive.length) { audio.deny(); hud.toast(deny('picksquad'), 1600); } return null; }
+  cam.follow = false;
   const od = orderAt(w, o);
   const res = plan() ? queuePlan(od.kind === 'occupy' ? 'post' : od.kind, od.at.x, od.at.y, od.go) : od.go();
   if (res && res.ok === false) { audio.deny(); hud.toast(deny(res.reason)); return res; }
@@ -708,6 +709,7 @@ function cmdObj() {
   return o.dead ? null : o;
 }
 function cmdTap(x, y) {
+  cam.follow = false;
   const o = pickAt(x, y), w = renderer.screenToWorld(x, y, canvas);
   if (o && o.type === 'S') { cmdCur = null; clickAt(x, y); return; }     // a trooper: his squad (clickAt)
   if (!w) return;
@@ -1360,7 +1362,7 @@ function deploy() {
 }
 // Into the mission just made: the camera on the landing zone, the HUD, and (0.18) the tactical screen open for the countdown.
 function enterPlay() {
-  cam.x = mission.lz.x; cam.y = mission.lz.y; cam.follow = false; cam.ao = mission.ao; nukeCue = null;   // the camera is the player's: it only follows the squad when locked on
+  cam.x = mission.lz.x; cam.y = mission.lz.y; cam.follow = !mission.ls; cam.ao = mission.ao; nukeCue = null;   // it follows the squad until the player moves it (the last stand's cards aim it themselves)
   cam.view = window.innerWidth >= window.innerHeight ? C.world.viewWidth : 280;
   firePending = false; acc = 0; endHandled = false; overAt = 0; wantAbort = false;
   drawing = false; stroke = null; armed = false; tac = false; sel = null; box = null;
@@ -2508,14 +2510,14 @@ function frame(ts) {
       try { simulate(dt, now); ambient(mission, dt); twTick(mission, dt); if (castRadio && !mission.over) castRadio.tick(mission); } catch (err) { simBroke(err); }
     }
     else if (tut && tut.held && mission.events.length) { for (const ev of mission.events) onEvent(ev, now); mission.events.length = 0; }   // (an order given with a card up counts)
-    // The camera is the player's. It follows the squad only when locked on, and moves to a callout only when the player asks to
+    // The camera follows the squad from the drop until the player moves it or takes troops in hand, then stays put until locked on again. It moves to a callout only when the player asks to
     // look (J, a callout button, a double tap on a team). The map holds still under a play being drawn.
     let cp = camPan && mission.t < camPan.untilT ? camPan : null;
     if (cp && cp.track) { const z = cp.track(); if (z) { cp.x = z.x; cp.y = z.y; } else { camPan = cp = null; } }
     if (!cp) camPan = null;
-    const followNow = cam.follow && mission.alive.length;
-    if ((followNow || cp) && !stroke) {
-      let fx = followNow ? mission.cx : cam.x, fy = followNow ? mission.cy : cam.y;
+    const followNow = cam.follow && mission.hdAlive.length;     // (the Helldivers only: before the drop, or with all four down, it holds still rather than going off to SEAF)
+    if (((followNow && !placing) || cp) && !stroke) {     // (it waits while something is being placed)
+      let fx = followNow && !placing ? mission.cx : cam.x, fy = followNow && !placing ? mission.cy : cam.y;
       if (cp) { fx += (cp.x - fx) * cp.w; fy += (cp.y - fy) * cp.w; }
       const k = 1 - Math.exp(-3 * dt);
       cam.x += (fx - cam.x) * k; cam.y += (fy - cam.y) * k;
