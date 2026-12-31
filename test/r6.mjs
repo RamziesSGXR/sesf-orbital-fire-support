@@ -256,7 +256,7 @@ function stage(fac, seed) {
 {
   const { m, a } = stage('bugs', 21);
   const gs = [spawnGroup(m, a.x - 150, a.y - 25, 'hunt', { alertT: 99 }), spawnGroup(m, a.x - 150, a.y + 25, 'hunt', { alertT: 99 })];
-  const mine = () => gs.flatMap((g) => g.members.filter((e) => !e.dead));
+  const mine = () => gs.flatMap((g) => g.members.filter((e) => !e.dead && !e.n));     // (0.64: the swarm itself: the newer enemies each move their own way)
   let snap = null;
   for (let i = 0; i < 50 * 30 && !snap; i++) {
     m.squad.ax = HX; m.squad.ay = HY; a.x = HX; a.y = HY;
@@ -275,8 +275,8 @@ function stage(fac, seed) {
   for (let i = 0; i < 60 * 30 && !snap; i++) {
     m.squad.ax = HX; m.squad.ay = HY; a.x = HX; a.y = HY;
     m.step(dt);
-    const inR = g.members.filter((e) => !e.dead && e.tgt);
-    if (inR.length >= Math.max(3, g.members.filter((e) => !e.dead).length - 1)) snap = g.members.filter((e) => !e.dead);
+    const line = g.members.filter((e) => !e.dead && !e.n), inR = line.filter((e) => e.tgt);     // (0.64: the line itself, not the newer enemies)
+    if (inR.length >= Math.max(3, line.length - 1)) snap = line;
   }
   if (snap) run(m, 2);
   let lat = 0, dep = 0;

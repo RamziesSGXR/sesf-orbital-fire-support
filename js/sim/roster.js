@@ -20,7 +20,7 @@ export function rollRoster(m, fid, kind) {
   let s = 0;
   for (const d of ROSTER[fid]) {
     if (d.kind !== kind || (m.difficulty ?? 10) < d.from) continue;
-    s += d.share;
+    s += d.share * Math.min(1, 0.4 + 0.15 * ((m.difficulty ?? 10) - d.from));
     if (r < s) return d;
   }
   return null;
@@ -72,6 +72,7 @@ export function rosterMove(m, g, e, tgt, dt, size) {
   const d = e.nd, t = m.t;
   if (d.heal && e.hp < e.maxHp && t - e.hurtAt > d.healDelay) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * d.heal * dt);
   const p = nearestTarget(m, e.x, e.y, 70) || (tgt && !tgt.dead ? tgt : null);
+  if (p && !d.fly && !d.see && d.kind !== 'H' && dist(e, p) > 75) return false;     // (still far off: it comes on with the others)
   if (!p) { if (!d.fly) return false; const h = homeOf(g, e); flyTo(e, h.x, h.y, e.speed * 1.3, dt); return true; }
   switch (d.id) {
     case 'shriek': return shriekerMove(m, e, d, p, t, dt);
@@ -96,7 +97,7 @@ export function rosterMove(m, g, e, tgt, dt, size) {
       const a = p.face + Math.PI + (e.id % 2 ? 0.5 : -0.5), k = Math.min(d.flank, D * 0.7);     // round behind whoever it is after
       moveToward(e, p.x + Math.cos(a) * k * 0.5, p.y + Math.sin(a) * k * 0.5, e.speed * 1.2, dt, size); return true;
     }
-    case 'jet': return tryLeap(m, e, p, dist(e, p), d.leap);
+    case 'jet': if (tryLeap(m, e, p, dist(e, p), d.leap)) return true; chase(e, p, e.speed * 1.2, dt, size); return true;
     case 'wretch': if (!e.tgt && tryLeap(m, e, p, dist(e, p), d.leap)) return true; chase(e, p, e.speed * 1.3, dt, size); return true;
     case 'zerk': chase(e, p, e.speed * 1.2 * (e.hp < e.maxHp * d.angry ? d.angryMul : 1), dt, size); return true;
     case 'hulk': if (dist(e, p) <= d.atk.range * 0.6) { e.vx = 0; e.vy = 0; } else moveToward(e, p.x, p.y, e.speed, dt, size); return true;
