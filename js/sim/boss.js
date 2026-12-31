@@ -102,7 +102,7 @@ export function updateBoss(m, dt) {
     m.tGrid.near(s.x, s.y, s.splash, (o) => hurtTarget(m, o, s.dmg, 'enemy', sk));
     m.eGrid.near(s.x, s.y, s.splash, (o) => { if (!o.boss) hurtEnemy(m, o, s.dmg * C.ff.enemy.splashMul, 'enemy', s.x, s.y, ''); });     // (0.57) its own side too
     for (const cv of m.civs) if (!cv.dead && !cv.safe && (cv.x - s.x) ** 2 + (cv.y - s.y) ** 2 <= s.splash * s.splash) m.hurtCiv(cv, s.dmg, 'enemy');
-    m.emit('boom', { x: s.x, y: s.y, r: s.splash, dmg: s.dmg, by: 'enemy', acid: !s.rocket && !s.mortar, rocket: !!s.rocket, mortar: !!s.mortar });
+    m.emit('boom', { x: s.x, y: s.y, r: s.splash, dmg: s.dmg, by: 'enemy', acid: !s.rocket && !s.mortar && !s.spike, spike: !!s.spike, rocket: !!s.rocket, mortar: !!s.mortar });
     if (s.pool) { const P = C.boss.bugs.spray.pool; (m.acidPools = m.acidPools || []).push({ x: s.x, y: s.y, r: P.r, until: t + P.sec, born: t, tick: 0 }); }     // (0.55)
   }
   // (0.55) acid pools left by the titan's spray: they burn any ally standing in them

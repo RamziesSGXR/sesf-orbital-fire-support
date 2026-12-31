@@ -48,7 +48,7 @@ export class Launch {
       }
       if (!best) continue;
       const b = {
-        x: ev.x, y: ev.y, z: 0, vx: 0, vy: 0, vz: 0, rot: ev.face || 0, spin: 0, ally: p.ally, kind: ev.kind, sub: ev.sub || '', id: ev.id || 0,
+        x: ev.x, y: ev.y, z: 0, vx: 0, vy: 0, vz: 0, rot: ev.face || 0, spin: 0, ally: p.ally, kind: ev.kind, sub: ev.sub || '', n: ev.n || '', id: ev.id || 0,
         role: ev.role, type: ev.unit, team: ev.team, r0: ev.r, landed: false, bounces: 0, marked: false, age: 0, tl: 0, fade: 1,
         mass: p.ally ? (ev.type === 'H' ? 0.7 : 0.9) : (MASS[ev.kind] ?? 0.6),
       };
@@ -98,7 +98,7 @@ export class Launch {
     if (!this.bodies.length) return;
     this._step(dt, m);
     for (const b of this.bodies) {
-      const proxy = { x: 0, y: 0, face: b.rot, id: b.id, kind: b.kind, sub: b.sub, r: b.r0, role: b.role, type: b.type, down: false, braceUntil: 0 };
+      const proxy = { x: 0, y: 0, face: b.rot, id: b.id, kind: b.kind, sub: b.sub, n: b.n, r: b.r0, role: b.role, type: b.type, down: false, braceUntil: 0 };
       const lift = b.z * 0.45, s = 1 + Math.min(0.8, b.z * 0.025);
       const r = b.ally ? Math.max(b.type === 'H' ? 2.6 : 1.9, px(b.type === 'H' ? 7 : 5)) : enemyR(proxy, SUBTYPES[b.kind] || SUBTYPES.L, px);
       // the shadow stays on the ground and shrinks and fades as the body climbs

@@ -1364,7 +1364,7 @@ export class Hud {
     const key = ['e', e.id, hp, sh, getLang()].join('|');
     if (force || key !== this.selKey) {
       this.selKey = key;
-      const name = e.boss ? t('boss.' + m.faction.id) : e.sub ? t(`kind.${m.faction.id}.${e.sub}`) : t(`kind.${m.faction.id}.${e.kind}`);
+      const name = e.boss ? t('boss.' + m.faction.id) : e.n || e.v ? t(`kind.${m.faction.id}.${e.n || e.v}`) : e.sub ? t(`kind.${m.faction.id}.${e.sub}`) : t(`kind.${m.faction.id}.${e.kind}`);
       const arm = e.boss ? 'super' : e.kind === 'H' ? 'heavy' : e.kind === 'M' ? 'medium' : 'light';
       const sub = `${esc(t('sel.armor'))} ${esc(t('pen.' + arm))}${sh !== null ? ` · ${esc(t('sel.shield'))} ${sh}%` : ''}<br>${esc(t('sel.armorHint.' + arm))}`;
       c.innerHTML = `<div class="sp-t"><b>${esc(name.toUpperCase())}</b></div><i class="sp-hp${hp < 35 ? ' low' : ''}"><u style="width:${hp}%"></u></i><div class="sp-s">${sub}</div>`;
@@ -2553,6 +2553,7 @@ export function fillMissionInfo(m, info) {
   parts.push(`<h3>${t('info.ff')}</h3><p>${esc(t('info.ffV', { own: pctS(C.ff.own), react: C.ff.react, fuse: C.combat.grenadier.fuse }))}</p><p>${esc(t('info.penV', { g: penShort(C.combat.grenadier.mult), r: penShort(C.combat.rocketeer.mult), s: penShort(GUN_PEN(m && m.kit)) }))}</p><p>${esc(t('info.rocksV', { p: pctS(1 - C.scenery.coverMul) }))}</p>`);     // (0.58, 0.59)
   parts.push(`<h3>${t('info.range')}</h3><p>${esc(t('info.rangeV', { a: pctS(BD.short), b: pctS(BD.dmg[0]), c: pctS(BD.acc[1]), d: pctS(BD.dmg[1]), e: pctS(BD.acc[2]), f: pctS(BD.dmg[2]) }))}</p>`);
   parts.push(`<h3>${t('info.variants')}</h3><p>${esc(t('info.variantsV'))}</p>`);     // (0.54)
+  parts.push(`<h3>${t('info.roster')}</h3><p>${esc(t('info.roster.' + m.faction.id))}</p>`);     // (0.64)
   const Bm = m.boss;
   parts.push(`<h3>${t('info.boss')}</h3><p>${Bm && !Bm.dead ? t('info.bossOn', { name: esc(Bm.name) }) : Bm ? esc(t('info.bossDead', { name: Bm.name })) : ''}${esc(t('info.bossV', { lvl: C.boss.minLevel, fac: f.name.toLowerCase(), name: t('boss.' + m.faction.id), cr: fmtNum(C.boss.reward), how: t('info.boss.' + m.faction.id) }))}</p>`);
   parts.push(`<h3>${t('info.supply')}</h3><p>${esc(t('info.supplyV', { f: C.supply.fastSec, b: C.supply.boostSec }))}</p>`);

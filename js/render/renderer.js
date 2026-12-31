@@ -26,6 +26,7 @@ import { buildStats, uavStats, seafStats, buildLevel } from '../data/kit.js';
 import { todAt, skyTint } from './sky.js';
 import { Lighting, ambient, washKey, bakeWash } from './light.js';
 import { propCols } from './terrain.js';
+import { drawSpikes } from './roster.js';
 
 const SIZE = C.world.size;
 export const MINI_Q = 0.9;      // the share of the round minimap's width the (round) area of operations fills
@@ -182,6 +183,9 @@ export class Renderer {
         break;
       }
       case 'tracer': this._tracer(ev, now, m); break;
+      case 'burn': if (fx.length < 320) {      // (0.64) a hulk's flamethrower: tongues of fire down the cone
+        for (let i = 1; i <= 6; i++) { const k = i / 6, w = k * 4.5; fx.push({ k: 'flame', x: ev.x + (ev.tx - ev.x) * k + (Math.random() - 0.5) * w, y: ev.y + (ev.ty - ev.y) * k + (Math.random() - 0.5) * w, r: 1.4 + 2.2 * k, vy: -1.5, t0: now + i * 0.03, life: 0.4 }); }
+      } break;
       case 'rock_break': if (fx.length < 330) { fx.push({ k: 'smoke', x: ev.x, y: ev.y, r: ev.r * 2.2, t0: now, life: 3, drift: 1 }); fx.push({ k: 'shock', x: ev.x, y: ev.y, r: ev.r * 2.5, t0: now, life: 0.3, a: 0.5 }); } this.shake = Math.min(10, this.shake + 2); break;     // (0.59) a big rock breaks up
       case 'ricochet': if (fx.length < 340) fx.push({ k: 'ric', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, life: 0.34 }); break;     // (0.58; 0.59: a little longer)
       case 'gunhit': if (fx.length < 300) { const P = BURST[ev.fac] || BURST.bots, a = Math.random() * TAU; fx.push({ k: 'burst', x: ev.x, y: ev.y, ux: Math.cos(a), uy: Math.sin(a), c1: P[0], c2: P[1], n: ev.kind === 'H' || ev.boss ? 8 : 5, r: 1.6, t0: now, life: 0.4, seed: Math.random() * 100 }); } break;     // (0.59) a ship gun round into an enemy
@@ -479,6 +483,7 @@ export class Renderer {
     drawPresence(ctx, this, m, now, px, vb, true);      // (0.59) the bugs' scent
     this._prints(ctx, m, now, px, onScr);     // (0.58) craters and footprints, under everyone
     drawRadar(ctx, m, now, px, pal.enemy);
+    drawSpikes(ctx, m, now, px, pal.enemy);     // (0.64) the impaler's tentacles
     // (0.56) level of detail: an ordinary enemy can be drawn as a dot with a halo, all of them in four paths (seen and half-seen,
     // halo and body) instead of its full body; the hurt flash still shows. (0.58.2) Only when a crowd is on screen: at the normal
     // zoom every enemy is at its least size, so the old size test turned all of them into dots. Lights go to dots past a few
@@ -1176,7 +1181,7 @@ export class Renderer {
     };
     const P = this.prints, fp = this._fp, step = (o) => (o.type ? 1.1 : o.boss ? o.r * 0.9 : o.kind === 'H' ? 2.2 : o.kind === 'M' ? 1.5 : 1.1);
     const fac = m.faction.id, add = (o) => {
-      if (o.dead || o.mounted || o.inside || o.lp || !onScr(o.x, o.y, 4)) return;
+      if (o.dead || o.mounted || o.inside || o.lp || (o.nd && o.nd.fly) || !onScr(o.x, o.y, 4)) return;
       const q = fp.get(o.id);
       if (!q) { fp.set(o.id, { x: o.x, y: o.y, n: 0 }); return; }
       const dx = o.x - q.x, dy = o.y - q.y, d2 = dx * dx + dy * dy, st = step(o);

@@ -25,6 +25,13 @@ It runs in your browser on a computer, phone or tablet. There is nothing to inst
 
 Recent changes, by version. The guide sections after this cover everything in full.
 
+**Eleven enemies a side (0.64).** Bugs, bots and squids now field the same number of each size: three lights, five mediums, two heavies and a super heavy. That is five new enemies for each, and every one wants a different answer from you:
+- **Bugs:** the **Shrieker** dives on the squad from the air, the **Stalker** is invisible until it is close, the **Brood Commander** calls up young and runs on headless when it is shot, the **Bile Spewer** bursts on friend and foe alike, and the **Impaler** sends its tentacles up under the squad from 70 m away.
+- **Bots:** the **Cyborg Hound** runs round to bite from behind, the **Jet Trooper** leaps into the middle of the squad, the **Berserker** gets faster as it gets hurt, the **Gunship** circles with rockets, and the **Hulk** walks in with a flamethrower.
+- **Squids:** the **Voteless** grab and slow, the **Watcher** calls a warp ship if you let it look, the **Elevated Overseer** flies and slides aside when hit, the **Wretch** springs clear of the first blast, and the **Crusher** heals whenever you stop hitting it.
+
+There are no more enemies on the field than before: the new ones take the place of some of the old. They arrive a few at a time as the difficulty level goes up, from level 1 to level 5. The tutorial keeps the plain ones. **INFO** says how to deal with each. (Under the hood: `js/data/roster.js`, `js/sim/roster.js`, `js/render/roster.js`; test: `test/r64.mjs`.)
+
 **Troops by touch (0.63).** Players found calling in and handling troops on a touch screen nearly impossible: the controls had been a PC game's. With the **TROOPS** tab open on a touch screen it now works like a mouse:
 - **Tap a trooper** to pick his whole squad (tap him again for just him; hold a finger on others to add them).
 - **Tap anywhere else** to mark the spot. **CALL says what the squad will do there** (MOVE S1, ATTACK S1, GO IN S1, MAN S1, BUILD S1) and does it. A **double tap** does it straight away. With nothing picked CALL says PICK SQUAD; with a weapon armed it says CALL and the weapon's name.
@@ -758,8 +765,13 @@ Every enemy comes in three sizes, plus a special medium and a super heavy of its
 |---|---|---|---|
 | Swarmer (light) | 30 | 5 m | Comes in numbers |
 | Bruiser (medium) | 200 | 18 m | Spits from a distance |
+| Shrieker (light, from level 2) | 33 | dives | In the air: a blast does it about a third of the harm until it dives. Use the ship gun |
+| Bile Spewer (medium, from level 2) | 220 | 15 m | Bursts when it dies and takes its own side with it |
+| Stalker (medium, from level 3) | 180 | melee | Unseen until it is within 13 m, hit, or under a UAV. Slips away once when badly hurt |
+| Brood Commander (medium, from level 4) | 340 | melee | Calls up three young at a time. Shot dead it charges on for four seconds, unless the hit was far more than it needed |
 | Hive Guard (special medium) | about 340 | melee | Leads the swarm behind an armoured front |
 | Charger (heavy) | 1,000 | melee | Runs at you; its front takes only about 60% of a hit, so hit it from behind or from above |
+| Impaler (heavy, from level 5) | 1,300 | 78 m | Digs in and strikes from under the ground, with cracks a second before. Its head takes only 35% of a hit from the front |
 | Brood Titan (super heavy) | 4,500 | 50 m | Spits and stomps |
 
 **Bots (Automatons)** are slow, but they stand off and form a firing line. They see the farthest.
@@ -768,8 +780,13 @@ Every enemy comes in three sizes, plus a special medium and a super heavy of its
 |---|---|---|---|
 | Trooper (light) | 30 | 38 m | Fires from range |
 | Raider (medium) | 200 | 42 m | The best range of the mediums |
+| Cyborg Hound (light, from level 2) | 30 | melee | Fast; goes round to get behind |
+| Jet Trooper (light, from level 3) | 36 | 26 m | Leaps in over cover. Its pack goes up when it dies |
+| Berserker (medium, from level 3) | 230 | melee | Two saws. Nearly half as fast again once it is down to half its health |
+| Gunship (medium, from level 4) | 270 | 56 m | In the air, circling, four rockets at a time. Use the ship gun |
 | Commander (special medium) | about 280 | 44 m | Hangs back; nothing can be called down inside its wide red ring |
 | Tank (heavy) | 1,500 | 58 m | Splash cannon; its weak points crit more often |
+| Hulk (heavy, from level 4) | 1,200 | 17 m | Burns everyone in front of it. Its front takes half of a hit: strike from orbit or from behind |
 | Siege Walker (super heavy) | 5,500 | 62 m | Keeps dropping bots while it stands |
 
 **Squids (Illuminate)** spread out and surround whoever they hunt.
@@ -778,8 +795,13 @@ Every enemy comes in three sizes, plus a special medium and a super heavy of its
 |---|---|---|---|
 | Drone (light) | 30 | 30 m | Spreads out |
 | Warrior (medium) | 200 | 36 m | An overseer with a rifle: quick shots |
+| Voteless (light, from level 1) | 26 | melee | Unarmed crowds. Whoever they hold moves at about half speed |
+| Watcher (light, from level 2) | 48 | 48 m | In the air, unarmed. Seven seconds with the squad in view and it calls a warp ship: its ring shows how long is left |
+| Elevated Overseer (medium, from level 3) | 180 plus a shield | 40 m | In the air, lobbing charges; slides aside when hit |
+| Wretch (medium, from level 4) | 150 | melee | Springs clear of the first blast every six seconds. Follow up, or use the ship gun |
 | Fleshmob (special medium) | about 600 | melee | Slow; soaks about 60% of every hit |
 | Harvester (heavy) | 1,000 plus a shield | 62 m | A charged beam; its shield is a bubble that comes back if you leave it alone |
+| Crusher (heavy, from level 5) | 1,700 | melee | Cannot be stunned, and heals 5% a second when nothing hits it |
 | Warp Colossus (super heavy) | 3,800 plus a shield | 78 m | The longest reach in the game |
 
 Most of what comes at you is light; mediums, heavies and super heavies are rarer, and only so many can be on the field at once. Every enemy attack can miss, the melee ones and the beams included. Specials pay three times as much for a kill. A super heavy has to die before the pelican will land.

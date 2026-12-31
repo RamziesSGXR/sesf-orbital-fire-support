@@ -1,6 +1,7 @@
 // World-space drawing: stratagem markers, zones, placed assets, objectives, heavy-enemy telegraphs, points of interest,
 // enemy breaches, UAV circles and Helldiver pings. (SEAF squads and the pelican are in squads.js.)
 // Every function draws in world space (meters). px(n) converts screen pixels to meters at the current zoom.
+import { drawRosterExtras } from './roster.js';
 import { jellyModel, drawJelly, drawJellyShadow, jellyFoot } from './jelly.js';
 import { VIEW } from './view.js';
 import { raise } from './relief.js';
@@ -491,6 +492,7 @@ export function drawEnemyExtras(ctx, m, now, px, labels, scale, pal, vb = null) 
       ctx.strokeStyle = 'rgba(200,230,255,0.55)'; ctx.lineWidth = px(1); ctx.setLineDash([px(2), px(2.5)]);
       ring(ctx, e.x, e.y, Math.max(e.r, px(4)) + px(2.5)); ctx.stroke(); ctx.setLineDash([]);
     }
+    if (e.nd) { drawRosterExtras(ctx, m, e, now, px, labels, scale, col); continue; }     // (0.64)
     if (e.v) drawVariantExtras(ctx, m, e, now, px, labels, scale, col);
     if (e.boss) { drawBossExtras(ctx, m, e, now, px, labels, scale, col); continue; }
     if (e.sub) { drawSpecialExtras(ctx, m, e, now, px, labels, scale, col); continue; }

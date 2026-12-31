@@ -6,6 +6,7 @@ import { uavBuff } from '../data/kit.js';
 import { coverMul } from './cover.js';
 import { alertGroup, noise } from './enemies.js';
 import { medicNear, goDown } from './seaf.js';
+import { blastShare, onHurt, lastGasp } from './roster.js';     // (0.64)
 
 // ---------- hits from behind and critical hits ----------
 // The multiplier for one hit on tgt coming from (fx, fy): more from behind (the back of every unit is its weak side, and a heavy's
@@ -120,17 +121,18 @@ export function hurtEnemy(m, e, dmg, by, fx, fy, cs, pierce = false, armor = 1) 
     const soak = Math.min(e.shield, dmg);
     e.shield -= soak; e.shieldAt = m.t; dmg -= soak;
     const bd = m.stats.bossDmg || (m.stats.bossDmg = {}); bd.shield = (bd.shield || 0) + soak;
-    if (dmg <= 0) { e.hurtAt = m.t; return 0; }
+    if (dmg <= 0) { if (e.nd) onHurt(m, e); e.hurtAt = m.t; return 0; }
   }
   dmg *= armor;                          // what gets through meets the armour
   if (m.hitFlags && (by === 'player' || dmg >= 60)) m.emit('crit', { x: e.x, y: e.y, f: m.hitFlags, by });
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg; e.hurtAt = m.t;
+  if (e.nd) onHurt(m, e);
   m.stats.dmg[by] += dealt;
   if (e.boss) { const bd = m.stats.bossDmg || (m.stats.bossDmg = {}); bd[by] = (bd[by] || 0) + dealt; }
   if (m.hitFlags & 1) m.stats.backHits = (m.stats.backHits || 0) + 1;
   if (m.hitFlags & 2) m.stats.crits = (m.stats.crits || 0) + 1;
-  if (e.hp <= 0) m.killEnemy(e, by);
+  if (e.hp <= 0) { if (!(e.nd && lastGasp(m, e, by))) m.killEnemy(e, by); }
   else if (e.g && e.g.state === 'patrol') e.g.hitAt = m.t;      // a patrol that is shot at may call for help (see reinforce.js)
   return dealt;
 }
@@ -143,7 +145,7 @@ export function damageArea(m, x, y, rad, dmg, mult, by = 'player', friendly = tr
   ABOVE = (fx === x && fy === y) || cs === 'gun';      // a strike or a Ship Gun round, not a rocket fired along the ground
   // (0.26) a Ship Gun round that lands on a medium's or a heavy's body hits it (the gun is heavy-penetrating: see GUN_MULT), not
   // only one that lands within its blast of the centre; light enemies are small enough that the centre is what counts
-  const body = cs === 'gun';
+  const body = cs === 'gun', above0 = ABOVE;
   m.eGrid.near(x, y, body ? rad + C.gun.bodyMax : rad, (e, d2) => {
     if (body && d2 > rad * rad && (e.kind === 'L' || d2 > (rad + (e.r || 0) * C.gun.body) ** 2)) return;
     alertGroup(m, e.g);
@@ -160,7 +162,8 @@ export function damageArea(m, x, y, rad, dmg, mult, by = 'player', friendly = tr
       }
       if (m.t - (m._gunHitT || -9) > 0.03) { m._gunHitT = m.t; m.emit('gunhit', { x: e.x, y: e.y, fac: m.faction.id, kind: e.kind, boss: !!e.boss }); }
     }
-    hurtEnemy(m, e, dmg, by, fx, fy, cs, false, k0);   // (a few blasts set their own share for a super heavy)
+    const sh = e.nd && !body ? blastShare(m, e, dmg, above0) : 1;     // (0.64) one in the air is over most of a blast on the ground
+    if (sh > 0) hurtEnemy(m, e, dmg * sh, by, fx, fy, cs, false, k0);   // (a few blasts set their own share for a super heavy)
   });
   const above = ABOVE; ABOVE = false;
   if (rad >= 2.5) damageRock(m, x, y, rad, dmg * Math.max(mult.B ?? 0.3, 0.3));     // (0.59) a big rock in it takes the hit, and may break up
@@ -313,6 +316,7 @@ const PICK_TRIES = 5, candE = [], candD = [];
 export function pickClear(m, a, range, accept) {
   candE.length = 0; candD.length = 0;
   m.eGrid.near(a.x, a.y, range, (e, d2) => {
+    if (e.cloaked) return;                      // (0.64) a stalker nobody has seen
     if (e.cover && covered(e)) return;          // still under its ship: not worth a bullet yet
     if (accept && !accept(e)) return;
     // keep the PICK_TRIES nearest (insertion into a short sorted list)

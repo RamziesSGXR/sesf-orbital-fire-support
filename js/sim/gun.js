@@ -72,7 +72,7 @@ function drop(m, o, n) {
     const x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d;
     if (!m.terrain.isLand(x, y) || m.terrain.blocked(x, y) || !unseenSpot(m, x, y, 3)) continue;
     const kinds = Array.from({ length: n }, () => m.drawToken());
-    const g = spawnGroup(m, x, y, 'hunt', { kinds, alertT: 120 });
+    const g = spawnGroup(m, x, y, 'hunt', { kinds, mix: true, alertT: 120 });
     g.target = o.gun; g.tp = { x: o.x, y: o.y };
     m.emit('reinf_spawn', { x, y, kind: m.faction.id, src: 'gun' });
     return;

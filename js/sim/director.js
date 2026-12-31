@@ -10,6 +10,8 @@ import { alertGroup } from './enemies.js';
 import { damageArea } from './combat.js';
 import { bark } from './chatter.js';
 import { aoX, aoY, inAO } from './ao.js';
+import { rollRoster, rosterKit } from './roster.js';
+import { rosterOf } from '../data/roster.js';
 
 const POD_MULT = { L: 1, M: 1, H: 1, B: 0.2 };
 
@@ -53,9 +55,10 @@ export function spawnGroup(m, x, y, state = 'patrol', opts = {}) {
     home: { x, y }, pt: null, patrolT: 0, base: opts.base || null, garrison: !!opts.base, engaged: false, faceT: 0, ux: 1, uy: 0,
     form: formOf(m, fac.id), hx: 1, hy: 0, formT: 0,       // (0.54) how it marches, and the way it is heading
   };
-  // opts.kinds: exactly these (the last stand's scripted groups), not drawn from the bag
+  // opts.kinds: exactly these (the last stand's scripted groups), not drawn from the bag: 'L', 'M', 'H', 'S' (a special), or one
+  // of the roster by its id. opts.mix: they were drawn from the bag, so any of them may be one of the roster (0.64)
   for (let i = 0, n = opts.kinds ? opts.kinds.length : opts.size || m.groupSize; i < n; i++) {     // (opts.size: a smaller pack, 0.31)
-    const tok = opts.kinds ? opts.kinds[i] : m.drawToken(), special = tok === 'S', kind = special ? 'M' : tok, st = SUBTYPES[kind];
+    const tok = opts.kinds ? opts.kinds[i] : m.drawToken(), named = tok.length > 1 ? rosterOf(fac.id, tok) : null, special = tok === 'S', kind = named ? named.kind : special ? 'M' : tok, st = SUBTYPES[kind];
     // (0.62.2) spread evenly over the spawn disc (a turn of the golden angle each, a little jitter on top) instead of dropped at
     // random in it, where a pack of ten could start as a heap and take seconds to untangle
     const [jx, jy] = rng.inDisc(1.2);
@@ -80,10 +83,13 @@ export function spawnGroup(m, x, y, state = 'patrol', opts = {}) {
       ang: rng.angle(), lane: 0, slot: undefined, ra: 0, pt: null, ptT: rng.next() * 0.25,
       face: rng.angle(), aimA: 0, aimUntil: 0,
     };
+    // (0.64) one of the newer enemies? (the last stand's are the plain ones: the tutorial teaches those first)
+    const nd = named || (special || m.ls || (opts.kinds && !opts.mix) ? null : rollRoster(m, fac.id, kind));
     // Heavies have their own pace: the charger sprints, the tank rolls, the harvester stalks.
-    if (kind === 'H') { e.speed = attackProfile(fac.id, 'H').speed * m.biome.speed; heavyKit(fac.id, e); }
+    if (nd && nd.kind === 'H') rosterKit(m, fac.id, e, nd);
+    else if (kind === 'H') { e.speed = attackProfile(fac.id, 'H').speed * m.biome.speed; heavyKit(fac.id, e); }
     else if (special) specialKit(fac.id, e);
-    else variantKit(m, fac.id, e);
+    else { if (!named) variantKit(m, fac.id, e); if (nd && !e.v) rosterKit(m, fac.id, e, nd); }
     g.members.push(e); m.enemies.push(e);
   }
   // (0.62.23) Room at the start. The spawn disc was one size whatever came out of it, so a group that is mostly heavies began

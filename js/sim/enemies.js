@@ -11,6 +11,7 @@ import { bark } from './chatter.js';
 import { dropNear } from './reinforce.js';
 import { turretStep } from './eturret.js';
 import { claim, claimedBy } from './helldiver.js';
+import { rosterMove, rosterAttack } from './roster.js';     // (0.64)
 
 const DIRS = ['e', 'ne', 'n', 'nw', 'w', 'sw', 's', 'se'];
 // Compass word for a vector on the map (north is up, so -y).
@@ -175,7 +176,10 @@ function shared(m, a, q) {
   return false;
 }
 // An enemy's attack: its kind's for the faction, or a special medium's own (CONFIG.special).
-export const profileOf = (fid, e) => (e.sub ? C.special[fid].atk : e.v && C.variants[fid].atk ? C.variants[fid].atk : C.combat.atk[fid][e.kind]);   // (0.54: a variant's own, if it has one)
+export const profileOf = (fid, e) => (e.nd ? e.nd.atk : e.sub ? C.special[fid].atk : e.v && C.variants[fid].atk ? C.variants[fid].atk : C.combat.atk[fid][e.kind]);   // (0.54: a variant's own, if it has one)
+
+// Hand to hand, or with a gun?
+export const isMelee = (fid, e) => (e.nd ? !!e.nd.melee : (fid === 'bugs' && e.kind !== 'M') || e.sub === 'guard' || e.sub === 'soak');
 
 // Ground movement goes round deep water: NAV is the mission's terrain for this tick, and steer() picks the point to walk to.
 // AOB is the mission's area of operations: every goal is pulled inside it, and nobody walks out of it (a route can only be found
@@ -211,7 +215,7 @@ export function shoreToward(tr, tx, ty, x, y) {
   for (let k = 3; k < d; k += 3) { const px = tx + (dx / d) * k, py = ty + (dy / d) * k; if (!tr.blocked(px, py)) return { x: px, y: py }; }
   return tr.nearestLand(tx, ty);
 }
-function moveToward(o, tx, ty, speed, dt, size) {
+export function moveToward(o, tx, ty, speed, dt, size) {
   if (WIRES.length) { const k = wireMul(o, dt); if (k <= 0) { o.vx = 0; o.vy = 0; return; } speed *= k; }
   if (AOB) {      // (the round area: nobody goes out of it; done in place, this runs for every enemy every tick)
     const R = (AOB.R || AOB.size / 2) - 3, dx = tx - AOB.cx, dy = ty - AOB.cy, d2 = dx * dx + dy * dy;
@@ -444,16 +448,16 @@ function leapStep(m, e) {
   e.vx = (L.x1 - L.x0) / L.dur; e.vy = (L.y1 - L.y0) / L.dur; e.face = L.face; e.air = Math.sin(u * Math.PI);
   if (u >= 1) {
     e.lp = null; e.air = 0; e.vx = 0; e.vy = 0;
-    e.leapCd = m.t + C.variants.bugs.cool * (0.8 + ((e.id * 0.37) % 1) * 0.4);
+    e.leapCd = m.t + (L.cool ?? C.variants.bugs.cool) * (0.8 + ((e.id * 0.37) % 1) * 0.4);
     m.emit('leap_land', { x: e.x, y: e.y });
   }
 }
-function tryLeap(m, e, p, d) {
-  const V = C.variants.bugs, t = m.t;
+export function tryLeap(m, e, p, d, V = C.variants.bugs) {     // (0.64: V, how far and how often: others jump too)
+  const t = m.t;
   if (e.lp || (e.leapCd || 0) > t || d < V.minD || d > V.maxD) return false;
   const k = (d - 3) / d, lx = e.x + (p.x - e.x) * k, ly = e.y + (p.y - e.y) * k;
   if (m.terrain.blocked(lx, ly) || (AOB && ((lx - AOB.cx) ** 2 + (ly - AOB.cy) ** 2 > ((AOB.R || AOB.size / 2) - 2) ** 2))) { e.leapCd = t + 1; return false; }
-  e.lp = { t0: t, dur: Math.max(0.3, d / (V.maxD / V.sec)), x0: e.x, y0: e.y, x1: lx, y1: ly, face: Math.atan2(ly - e.y, lx - e.x) };
+  e.lp = { t0: t, dur: Math.max(0.3, d / (V.maxD / V.sec)), x0: e.x, y0: e.y, x1: lx, y1: ly, face: Math.atan2(ly - e.y, lx - e.x), cool: V.cool };
   e.air = 0;
   m.emit('leap', { x: e.x, y: e.y, tx: lx, ty: ly, id: e.id });
   return true;
@@ -485,7 +489,7 @@ function rocketeer(m, e, dt, t, p) {
 }
 // Where a blast does the most: the middle of the biggest bunch of allies (within `splash` of each other) near the target, so a pile of
 // troopers is what gets hit. Falls back to the target itself.
-function densest(m, a, splash) {
+export function densest(m, a, splash) {
   let best = a, bn = 0;
   m.aGrid.near(a.x, a.y, splash * 3, (c) => { let n = 0; m.aGrid.near(c.x, c.y, splash, () => { n++; }); if (n > bn) { bn = n; best = c; } });
   let sx = 0, sy = 0, n = 0;
@@ -508,7 +512,7 @@ function bombardier(m, e, dt, t, p) {
 // ---------------------------------------------------------------- (0.54) formations
 // Where an enemy walks to while it keeps up with its group: its slot (g.cx + ox, g.cy + oy), or, in an ant trail, a spot `gap` metres
 // behind the one ahead of it on the line from that one to itself (so the trail follows the leader's path).
-function homeOf(g, e) {
+export function homeOf(g, e) {
   const f = e.fol;
   if (f && !f.dead) {
     const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy), gap = C.formations.bugs.gap;
@@ -714,7 +718,7 @@ function lineMove(m, g, e, tgt, dt, size) {
 // Squids: encirclement. Everything hunting one target spreads evenly round it (assignRings, twice a second); each one walks the
 // ring toward its own slot while it closes to its firing distance, shooting as it goes, and stops once it is in place.
 // (0.54) a squid leader (a medium that is not the fleshmob) keeps inside the ring instead of on it
-const midOf = (e) => e.kind === 'M' && !e.sub && !e.boss;
+const midOf = (e) => e.kind === 'M' && !e.sub && !e.boss && !e.nd;
 // (0.62.2) The leaders get their own evenly spaced slots on the inner ring, as the lights do on the outer one. Before this they
 // only held their current bearing, so every leader hunting one target could end up on the same side of it, in a heap.
 function assignRings(m) {
@@ -723,7 +727,7 @@ function assignRings(m) {
     if (g.state !== 'hunt' || !g.target || g.target.dead) continue;
     let l = byT.get(g.target);
     if (!l) byT.set(g.target, (l = [[], []]));
-    for (const e of g.members) { if (e.dead || e.kind === 'H') continue; l[midOf(e) ? 1 : 0].push(e); }
+    for (const e of g.members) { if (e.dead || e.kind === 'H' || e.nd) continue; l[midOf(e) ? 1 : 0].push(e); }
   }
   const ring = (tg, l) => {
     if (!l.length) return;
@@ -938,7 +942,9 @@ export function updateEnemies(m, dt) {
       if (e.dead) continue;
       if (e.boss) { if (t < (e.arriveUntil || 0)) { e.vx = 0; e.vy = 0; continue; } bossMove(m, e, dt, size); continue; }
       if (e.lp) { leapStep(m, e); continue; }                   // (0.54) in the air
+      if (e.nd && e.nd.steady) e.stunUntil = 0;                 // (0.64) nothing stops a crusher
       if (e.stunUntil > t || e.ch || e.vol) { e.vx = 0; e.vy = 0; continue; }
+      if (e.nd && rosterMove(m, g, e, tgt, dt, size)) continue;
       if (fac.id === 'bugs') { swarmMove(m, g, e, tgt, dt, size, sightE); continue; }
       if (fac.id === 'bots') { lineMove(m, g, e, tgt, dt, size); continue; }
       ringMove(m, g, e, tgt, dt, size, atk, engaged);
@@ -954,16 +960,17 @@ export function updateEnemies(m, dt) {
       if (e.lp) continue;
       const p = prof(e);
       if (e.boss) { if (t < (e.arriveUntil || 0)) continue; bossAttack(m, e, dt, t); continue; }     // (0.55.1: not while it arrives)
+      if (e.nd && rosterAttack(m, g, e, p, dt, t)) continue;     // (0.64)
       if (e.v === 'rkt') { rocketeer(m, e, dt, t, p); continue; }
       if (e.v === 'mort') { bombardier(m, e, dt, t, p); continue; }
-      if (e.kind === 'H' && fac.id === 'squids') { e.atk -= dt; squidHeavy(m, e, p, t); continue; }
+      if (e.kind === 'H' && fac.id === 'squids' && !e.nd) { e.atk -= dt; squidHeavy(m, e, p, t); continue; }
       if (!e.tgt) continue;
       e.atk -= dt;
       if (e.atk > 0) continue;
       const a = e.tgt;
       if (a.dead) { e.atk += p.every; continue; }
       // (0.57) trigger discipline: another of theirs in the line of fire, it holds (now and then it fires anyway, and hits it)
-      const melee0 = (fac.id === 'bugs' && e.kind !== 'M') || e.sub === 'guard' || e.sub === 'soak', FE = C.ff.enemy;
+      const melee0 = isMelee(fac.id, e), FE = C.ff.enemy;
       const blk = !melee0 && p.range > 8 ? eBlocker(m, e, a.x, a.y) : null;
       if (blk && rng.next() >= FE.collateral) { e.atk = 0.3; continue; }
       e.atk += p.every;
@@ -974,7 +981,7 @@ export function updateEnemies(m, dt) {
       const hit = rng.next() < p.acc * smoke * bandAcc(band);
       let tx = a.x, ty = a.y;
       if (!hit) { const [ox, oy] = rng.inDisc(3.5); tx += ox; ty += oy; }
-      const melee = (fac.id === 'bugs' && e.kind !== 'M') || e.sub === 'guard' || e.sub === 'soak';
+      const melee = melee0;
       m.emit('tracer', { x: e.x, y: e.y, tx, ty, s: 'e', f: fac.id, k: e.kind, hit, melee, snd: fac.id + e.kind });
       if (blk) { m.stats.ffE = (m.stats.ffE || 0) + 1; hurtEnemy(m, blk, p.dmg * m.dmgMul * FE.ffMul, 'enemy', e.x, e.y, ''); }
       if (!hit) { if (!melee) { const sb = eBlocker(m, e, tx, ty); if (sb) hurtEnemy(m, sb, p.dmg * m.dmgMul * C.ff.strayMul, 'enemy', e.x, e.y, ''); } continue; }

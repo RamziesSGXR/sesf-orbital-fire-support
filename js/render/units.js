@@ -4,17 +4,18 @@
 // back, where hits do the most. All sizes are in metres with a floor in screen pixels (px), so a unit reads at any zoom.
 import { CONFIG as C } from '../config.js';
 import { elevK } from './relief.js';
+import { drawRosterBody } from './roster.js';     // (0.64)
 const TAU = Math.PI * 2;
 
-function rgba(hex, a) {
+export function rgba(hex, a) {
   if (hex.startsWith('rgb')) return hex;
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
-function ell(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), 0, 0, TAU); }
-function circ(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); }
-function rect(ctx, x0, y0, x1, y1) { ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); }
-function line(ctx, x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+export function ell(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), 0, 0, TAU); }
+export function circ(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); }
+export function rect(ctx, x0, y0, x1, y1) { ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); }
+export function line(ctx, x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
 
 // ---------------------------------------------------------------- allies
 // strobe: whether the IR strobe on the backpack is lit this frame. team: the Helldiver's group colour (null for SEAF).
@@ -124,7 +125,7 @@ function drawSeafBody(ctx, a, r, col, strobe, now, px, mt) {
     ctx.restore();
   }
 }
-function shade(hex, k) {
+export function shade(hex, k) {
   if (!hex || hex[0] !== '#') return hex;
   const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(c + (k > 0 ? (255 - c) * k : c * k))));
   return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
@@ -153,6 +154,7 @@ export function drawEnemyBody(ctx, e, fac, r, col, now, px, hot) {
   if (RELIEF === 2) { /* raised whole */ } else if (RELIEF) { ctx.fillStyle = 'rgba(0,0,0,0.36)'; ell(ctx, -0.1 * r, 0, r * 1.0, r * 0.9); ctx.fill(); }
   else { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ell(ctx, -0.1 * r, 0, r * 1.25, r * 1.1); ctx.fill(); }
   const pulse = 0.6 + 0.4 * Math.sin(now * 6 + e.id);
+  if (e.n) { drawRosterBody(ctx, e, r, col, body, lw, now, px, pulse); ctx.restore(); return; }
   if (e.sub) { drawSpecial(ctx, e, r, col, body, dark, lw, now, px, pulse); ctx.restore(); return; }
   if (fac === 'bugs') {
     // six legs
@@ -459,7 +461,7 @@ function drawSpecial(ctx, e, r, col, body, dark, lw, now, px, pulse) {
 export function enemyR(e, st, px) {
   const k = elevK(e.x, e.y);     // (0.62.10) a little bigger on high ground, smaller in a hollow
   if (e.sub) return Math.max(e.r, px(8)) * k;
-  return Math.max(st.r * (e.kind === 'L' ? 1.15 : 1), px(e.kind === 'L' ? 4.2 : e.kind === 'M' ? 6.5 : 10)) * k;
+  return Math.max((e.n ? Math.max(st.r, e.r || 0) : st.r) * (e.kind === 'L' ? 1.15 : 1), px(e.kind === 'L' ? 4.2 : e.kind === 'M' ? 6.5 : 10)) * k;
 }
 
 // ---------------------------------------------------------------- super heavies
