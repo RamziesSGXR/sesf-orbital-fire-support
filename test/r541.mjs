@@ -21,7 +21,8 @@ run(m, 40);
 check('it hovers and sends waves', d.state === 'hover' && m.enemies.length > 0, `${d.state} enemies=${m.enemies.length}`);
 // SAM hits are weak, the heal beats a few sites, many sites win
 const hp0 = d.hp + d.shield;
-const sam = (n, sec) => { for (let i = 0; i < sec * 30; i++) { if (i % Math.round(2.4 * 30) === 0) for (let k = 0; k < n; k++) damageDrop(m, d, 320, 'strat', true); m.step(1 / 30); } };
+const sam = (n, sec) => { for (let i = 0; i < sec * 30; i++) { for (const a of m.hdAlive) { a.sw = null; a.ultAt = 1e9; a.gren = 0; }     // (0.64: the sites alone: the squad's own rockets are put away)
+  if (i % Math.round(2.4 * 30) === 0) for (let k = 0; k < n; k++) damageDrop(m, d, 320, 'strat', true); m.step(1 / 30); } };
 d.shield = 0; d.hp = d.maxHp; sam(8, 60);
 check('8 SAM sites cannot wear it down', d.hp >= d.maxHp - 1, d.hp.toFixed(0));
 sam(30, 40);     // (0.58: 40 s, so it is hurt but still up for the strike check; at 60 the squad's own fire can finish it)

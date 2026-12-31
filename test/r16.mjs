@@ -237,9 +237,10 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
   const sh0 = m.shells.length; m.fire(); run(m, 0.1);
   const cdSolo = gun.nextIn;
   check('(0.18) with nobody on it, it fires, and reloads slowly', m.shells.length > sh0 && gun.crew === 0, `${Math.round(cdSolo)} s`);
-  const t3 = m.addAlly('S', gun.x + 2, gun.y, { role: 'rifle' }); const t4 = m.addAlly('S', gun.x + 3, gun.y, { role: 'rifle' }); t3.sq = t4.sq = 4; m._refreshAlive(); m.selectSquad(4); m.garrisonGo(gun); run(m, 3);
-  gun.loaded = 1; run(m, 0.7); const sh1 = m.shells.length; m.fire(); run(m, 0.1);
-  check('manned, it fires and reloads faster', m.shells.length > sh1 && gun.nextIn < cdSolo - 5, `crew ${gun.crew}, ${Math.round(gun.nextIn)} s`);
+  const t3 = m.addAlly('S', gun.x + 2, gun.y, { role: 'rifle' }); const t4 = m.addAlly('S', gun.x + 3, gun.y, { role: 'rifle' }); t3.sq = t4.sq = 4; for (const e of m.enemies) e.dead = true; m.bossShells.length = 0;     // (0.64: nobody shooting at them: they step out from under a shell)
+  m._refreshAlive(); m.selectSquad(4); m.garrisonGo(gun); run(m, 3);
+  gun.loaded = 1; run(m, 0.7); const sh1 = m.stats.artyShots; m.fire(); run(m, 0.1);     // (0.64: counted by its own shots: another shell can land in the same moment)
+  check('manned, it fires and reloads faster', m.stats.artyShots > sh1 && gun.nextIn < cdSolo - 5, `crew ${gun.crew}, ${Math.round(gun.nextIn)} s`);
 }
 
 // ---------------------------------------------------------------- bastions: a full ring; SEAF hold walls without leaving cover

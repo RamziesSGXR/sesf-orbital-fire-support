@@ -774,13 +774,13 @@ Every enemy comes in three sizes, plus a special medium and a super heavy of its
 |---|---|---|---|
 | Swarmer (light) | 30 | 5 m | Comes in numbers |
 | Bruiser (medium) | 200 | 18 m | Spits from a distance |
-| Shrieker (light, from level 2) | 33 | dives | In the air: a blast does it about a third of the harm until it dives. Use the ship gun |
-| Bile Spewer (medium, from level 2) | 220 | 15 m | Bursts when it dies and takes its own side with it |
-| Stalker (medium, from level 3) | 180 | melee | Unseen until it is within 13 m, hit, or under a UAV. Slips away once when badly hurt |
-| Brood Commander (medium, from level 4) | 340 | melee | Calls up three young at a time. Shot dead it charges on for four seconds, unless the hit was far more than it needed |
+| Shrieker (light, from level 2) | 27 | dives | In the air: a blast does it about a third of the harm until it dives. Use the ship gun |
+| Bile Spewer (medium, from level 2) | 200 | 15 m | Bursts when it dies and takes its own side with it |
+| Stalker (medium, from level 3) | 160 | melee | Unseen until it is within 13 m, hit, or under a UAV. Slips away once when badly hurt |
+| Brood Commander (medium, from level 4) | 270 | melee | Calls up two young at a time. Shot dead it charges on for four seconds, unless the hit was far more than it needed |
 | Hive Guard (special medium) | about 340 | melee | Leads the swarm behind an armoured front |
 | Charger (heavy) | 1,000 | melee | Runs at you; its front takes only about 60% of a hit, so hit it from behind or from above |
-| Impaler (heavy, from level 5) | 1,300 | 78 m | Digs in and strikes from under the ground, with cracks a second before. Its head takes only 35% of a hit from the front |
+| Impaler (heavy, from level 5) | 1,100 | 78 m | Digs in and strikes from under the ground, with cracks a second before. Its head takes only 35% of a hit from the front |
 | Brood Titan (super heavy) | 4,500 | 50 m | Spits and stomps |
 
 **Bots (Automatons)** are slow, but they stand off and form a firing line. They see the farthest.
@@ -789,13 +789,13 @@ Every enemy comes in three sizes, plus a special medium and a super heavy of its
 |---|---|---|---|
 | Trooper (light) | 30 | 38 m | Fires from range |
 | Raider (medium) | 200 | 42 m | The best range of the mediums |
-| Cyborg Hound (light, from level 2) | 30 | melee | Fast; goes round to get behind |
-| Jet Trooper (light, from level 3) | 36 | 26 m | Leaps in over cover. Its pack goes up when it dies |
-| Berserker (medium, from level 3) | 230 | melee | Two saws. Nearly half as fast again once it is down to half its health |
-| Gunship (medium, from level 4) | 270 | 56 m | In the air, circling, four rockets at a time. Use the ship gun |
+| Cyborg Hound (light, from level 2) | 27 | melee | Fast; goes round to get behind |
+| Jet Trooper (light, from level 3) | 30 | 26 m | Leaps in over cover. Its pack goes up when it dies |
+| Berserker (medium, from level 3) | 190 | melee | Two saws. Nearly half as fast again once it is down to half its health |
+| Gunship (medium, from level 4) | 220 | 56 m | In the air, circling, four rockets at a time. Use the ship gun |
 | Commander (special medium) | about 280 | 44 m | Hangs back; nothing can be called down inside its wide red ring |
 | Tank (heavy) | 1,500 | 58 m | Splash cannon; its weak points crit more often |
-| Hulk (heavy, from level 4) | 1,200 | 17 m | Burns everyone in front of it. Its front takes half of a hit: strike from orbit or from behind |
+| Hulk (heavy, from level 4) | 1,000 | 17 m | Burns everyone in front of it. Its front takes half of a hit: strike from orbit or from behind |
 | Siege Walker (super heavy) | 5,500 | 62 m | Keeps dropping bots while it stands |
 
 **Squids (Illuminate)** spread out and surround whoever they hunt.
@@ -810,7 +810,7 @@ Every enemy comes in three sizes, plus a special medium and a super heavy of its
 | Wretch (medium, from level 4) | 150 | melee | Springs clear of the first blast every six seconds. Follow up, or use the ship gun |
 | Fleshmob (special medium) | about 600 | melee | Slow; soaks about 60% of every hit |
 | Harvester (heavy) | 1,000 plus a shield | 62 m | A charged beam; its shield is a bubble that comes back if you leave it alone |
-| Crusher (heavy, from level 5) | 1,700 | melee | Cannot be stunned, and heals 5% a second when nothing hits it |
+| Crusher (heavy, from level 5) | 1,400 | melee | Cannot be stunned, and heals 5% a second when nothing hits it |
 | Warp Colossus (super heavy) | 3,800 plus a shield | 78 m | The longest reach in the game |
 
 Most of what comes at you is light; mediums, heavies and super heavies are rarer, and only so many can be on the field at once. Every enemy attack can miss, the melee ones and the beams included. Specials pay three times as much for a kill. A super heavy has to die before the pelican will land.

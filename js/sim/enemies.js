@@ -521,10 +521,14 @@ export function homeOf(g, e) {
   return { x: g.cx + e.ox, y: g.cy + e.oy };
 }
 const isLeader = (e) => e.kind !== 'L';
+// (0.64) Who the formation is made of: everyone while it marches; once it hunts, not those of the roster that go their own way
+// (nobody follows a shrieker about, and a line does not wait for its hounds).
+const inForm = (g, q) => !q.dead && !q.boss && !(q.nd && !q.nd.pack && g.state === 'hunt');
 // Bots and bugs: slots in the group's own frame (forward = the way it is heading, or at its target once it hunts). Twice a second.
 function arrangeForm(g, t) {
   const F = C.formations, hunt = g.state === 'hunt', hx = hunt ? g.ux : g.hx, hy = hunt ? g.uy : g.hy;
-  const live = g.members.filter((q) => !q.dead && !q.boss);
+  const live = g.members.filter((q) => inForm(g, q));
+  if (live.length < g.members.length) for (const q of g.members) if (q.nd) q.fol = null;
   const open = formOpen(live);     // (0.62.23) wider with heavies in it
   if (g.form === 'trail') {
     const sx = -hy, sy = hx, put = (q, fwd, side) => { q.ox = hx * fwd + sx * side; q.oy = hy * fwd + sy * side; };
@@ -591,7 +595,7 @@ function formLag(g, live) {
 function formOpen(live) { let hv = 0; for (const q of live) if (q.kind === 'H') hv++; return 1 + (C.formations.heavyOpen || 0) * (live.length ? hv / live.length : 0); }
 const startled = (g, t) => ((g.startle ?? -99) > t ? C.formations.squids.startle.speed : 1);
 function arrangeSchool(g, t) {
-  const S = C.formations.squids, live = g.members.filter((q) => !q.dead && !q.boss);
+  const S = C.formations.squids, live = g.members.filter((q) => inForm(g, q));
   const lead = live.filter((q) => q.kind !== 'L'), rest = live.filter((q) => q.kind === 'L');
   // startled: one of it hurt this moment, or fewer of it than a moment ago
   // (not again until it has closed up and swum on a while: under steady fire it scatters, re-forms, scatters)
@@ -698,7 +702,7 @@ export function holdHere(e) {
   return (tg.x - e.x) ** 2 + (tg.y - e.y) ** 2 <= (gr * C.enemies.tactics.closeIn) ** 2;
 }
 function arrangeLine(g, L) {
-  const lights = g.members.filter((q) => !q.dead && q.kind !== 'H'), n = lights.length;
+  const lights = g.members.filter((q) => inForm(g, q) && q.kind !== 'H'), n = lights.length;
   g.members.forEach((q) => {
     if (q.dead) return;
     const i = q.kind === 'H' ? 0 : lights.indexOf(q), lane = q.kind === 'H' ? 0 : (i - (n - 1) / 2) * L.spacing;

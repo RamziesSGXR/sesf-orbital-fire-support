@@ -61,7 +61,7 @@ for (const f of FACS) for (const d of ROSTER[f]) {
   m.step(dt); const far = e.cloaked && !e.vis;
   hurtEnemy(m, e, 5, 'player', e.x, e.y, ''); m.step(dt);
   check('a stalker is unseen until it is hit', far && !e.cloaked);
-  const near = run(m, 20, () => m.alive.some((a) => Math.hypot(a.x - e.x, a.y - e.y) < 12.5) && !e.cloaked);
+  const near = run(m, 20, () => (e.hp = e.maxHp) && m.alive.some((a) => Math.hypot(a.x - e.x, a.y - e.y) < 12.5) && !e.cloaked);
   check('...or close', near);
   hurtEnemy(m, e, e.maxHp * 0.55, 'player', e.x, e.y, '');
   check('...and slips off once when badly hurt', e.dead || e.fleeUntil > m.t);
@@ -69,7 +69,7 @@ for (const f of FACS) for (const d of ROSTER[f]) {
 { // brood commander
   const { m, e } = solo('bugs', 'brood', 40); hold(m);
   let n = 0; run(m, 12, () => { n = Math.max(n, m.enemies.length); });
-  check('a brood commander brings up young', n >= 4, `1 → ${n}`);
+  check('a brood commander brings up young', n >= 3, `1 → ${n}`);
   if (!e.dead && !e.rageUntil) { e.hp = 10; hurtEnemy(m, e, 20, 'player', e.x, e.y, ''); }
   const on = !e.dead && e.rageUntil > m.t; run(m, 5);
   check('...and runs on headless for a few seconds, then drops', on && e.dead);
