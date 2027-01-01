@@ -14,7 +14,8 @@ if (mode === 'laptop') await page.addInitScript(() => { const mm = window.matchM
 if (mode === 'tablet') await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' }).catch(() => {});
 const ev = (f, a) => page.evaluate(f, a);
 const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
-const tapXY = async (x, y) => { await T('touchStart', [[x, y]]); await page.waitForTimeout(40); await T('touchEnd', []); await page.waitForTimeout(160); };
+// (sent together: on a busy machine a pause in between can outlast the 350 ms that still count as a tap)
+const tapXY = async (x, y) => { await Promise.all([T('touchStart', [[x, y]]), T('touchEnd', [])]); await page.waitForTimeout(160); };
 const box = (sel) => ev((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width && cs.visibility !== 'hidden' && cs.display !== 'none' ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.round(r.width), h: Math.round(r.height) } : null; }, sel);
 const tap = async (sel) => { const q = await box(sel); if (!q) { console.log('   (not visible:', sel + ')'); return false; } const hit = await ev(([x, y, sel]) => { const t = document.elementFromPoint(x, y); return !!t && !!t.closest(sel); }, [q.x, q.y, sel]); if (!hit) console.log('   (covered:', sel + ')'); await tapXY(q.x, q.y); return hit; };
 const log = []; const ok = (c, m, d) => { log.push((c ? 'ok   ' : 'FAIL ') + m + (d !== undefined ? '  ' + JSON.stringify(d) : '')); };
