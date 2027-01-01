@@ -182,7 +182,6 @@ export const COMMS = {
   sideNext: (k) => t('c.sideNext.' + (['radio', 'propaganda', 'rescue', 'arty', 'jammer', 'spore'].includes(k) ? k : 'base')),
   get artyUp() { return t('c.artyUp'); },
   get artyStart() { return t('c.artyStart'); },
-  get jammed() { return t('c.jammed'); },
   get seafMan() { return t('c.seafMan'); },
   postDown: (what) => t('c.postDown', { what }),
   get artyFire() { return t('c.artyFire'); },

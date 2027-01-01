@@ -1,6 +1,7 @@
 // Points of interest (random targets SEAF can take out for credits) and enemy breaches (temporary spawn points
 // the enemy opens when it calls for support). Both are soft targets that anyone can shoot and any real explosion hurts.
 import { t as tr } from '../i18n.js';
+import { weaponSound } from './weapons.js';
 import { CONFIG as C } from '../config.js';
 import { aoClamp } from './ao.js';
 import { COMMS } from '../data/data.js';
@@ -11,13 +12,14 @@ import { RNG } from '../util/rng.js';
 import { STRATS } from '../data/strat.js';
 import { inAO } from './ao.js';
 import { reinfHeavy } from './boss.js';
+import { kindsOf, updateStructures } from './structures.js';
 
 const P = C.poi;
 
 // Names: poi.<faction>.<kind> in the language tables.
 
 export function setupPois(m) {
-  const rng = m.rng, A = m.ao, kinds = Object.keys(P.kinds);
+  const rng = m.rng, A = m.ao, kinds = kindsOf(m.faction.id, m.difficulty ?? 10);
   const n = Math.max(2, Math.round((P.min + rng.int(P.max - P.min + 1)) * Math.min(1, (A.size / C.world.size) * 1.2)));   // fewer on the small maps
   const avoid = [{ x: m.lz.x, y: m.lz.y, r: aoScale(m, P.minFromLz) }, { x: m.extraction.x, y: m.extraction.y, r: 120 },
     ...m.bases.map((b) => ({ x: b.x, y: b.y, r: 110 })), ...m.objectives.map((o) => ({ x: o.x, y: o.y, r: 140 }))];
@@ -33,9 +35,10 @@ export function setupPois(m) {
     }
     if (!m.terrain.isLand(x, y)) { const l = m.terrain.nearestLand(x, y); x = l.x; y = l.y; }
     { const c = aoClamp(A, x, y, 30); x = c.x; y = c.y; }
-    const kind = kinds[rng.int(kinds.length)], def = P.kinds[kind];
+    const open = kinds.filter((q) => m.pois.filter((p) => p.kind === q).length < (P.kinds[m.faction.id][q].max || 2)), of = open.length ? open : kinds;
+    const kind = of[rng.int(of.length)], def = P.kinds[m.faction.id][kind];
     const fac = m.faction.id;
-    m.pois.push({ id: m.nextId++, isPoi: true, kind, get name() { return tr(`poi.${fac}.${kind}`); }, x, y, r: P.r, hp: def.hp, maxHp: def.hp, reward: def.reward, guards: def.guards, woke: false, done: false, hurtAt: -9, by: null });
+    m.pois.push({ id: m.nextId++, isPoi: true, kind, get name() { return tr(`poi.${fac}.${kind}`); }, x, y, r: def.r || P.r, hp: def.hp, maxHp: def.hp, reward: def.reward, guards: def.guards, woke: false, done: false, hurtAt: -9, by: null });
   }
   m.breaches = [];
   setupLoot(m);
@@ -92,7 +95,7 @@ export function takeLoot(m, q, by) {
     const d = STRATS[q.w];
     let h = by.type === 'H' && !by.sw && !(by.mech && by.mech.hp > 0) ? by : null;
     if (!h) { let bd = Infinity; for (const a of m.hdAlive) { if (a.sw || a.mounted || (a.mech && a.mech.hp > 0)) continue; const dd = (a.x - q.x) ** 2 + (a.y - q.y) ** 2; if (dd < bd) { bd = dd; h = a; } } }
-    if (h && d && d.sw) { h.sw = { id: q.w, ...d.sw, left: d.sw.ammo, t: 0.8, snd: 'ac', lockE: null, lockT: 0 }; m.emit('asset_new', { kind: 'weapon', sid: q.w, x: h.x, y: h.y }); }
+    if (h && d && d.sw) { h.sw = { id: q.w, ...d.sw, left: d.sw.ammo, t: 0.8, snd: weaponSound(q.w), lockE: null, lockT: 0 }; m.emit('asset_new', { kind: 'weapon', sid: q.w, x: h.x, y: h.y }); }
     what = tr('loot.got.pod', { w: d ? d.name : '' });
   } else if (q.kind === 'cache') {
     for (const a of m.alive) if ((a.x - q.x) ** 2 + (a.y - q.y) ** 2 <= K.heal * K.heal) a.hp = a.maxHp;
@@ -108,6 +111,7 @@ export function takeLoot(m, q, by) {
 export function updatePois(m, dt) {
   const t = m.t, rng = m.rng;
   updateLoot(m);
+  updateStructures(m, dt);
   for (const p of m.pois) {
     if (p.done || p.woke) continue;
     let near = false;

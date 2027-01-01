@@ -10,7 +10,6 @@ let fails = 0;
 const check = (name, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? `  (${info})` : ''}`); };
 const dt = 1 / C.world.tickHz;
 
-check('no score for now: the music is off', C.musicOn === false);
 for (const fac of ['bugs', 'bots', 'squids']) {
   resetScape();
   const m = new Mission({ seed: 41, faction: fac, biome: 'grass', difficulty: 5, missionN: 2, events: false });

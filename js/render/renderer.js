@@ -26,6 +26,8 @@ import { buildStats, uavStats, seafStats, buildLevel } from '../data/kit.js';
 import { todAt, skyTint } from './sky.js';
 import { Lighting, ambient, washKey, bakeWash } from './light.js';
 import { propCols } from './terrain.js';
+const fx_laser = (fx, ev, now) => { fx.push({ k: 'line', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, life: 0.16, col: '#ff5a4a' }); };
+import { drawSpikes } from './roster.js';
 
 const SIZE = C.world.size;
 export const MINI_Q = 0.9;      // the share of the round minimap's width the (round) area of operations fills
@@ -182,6 +184,9 @@ export class Renderer {
         break;
       }
       case 'tracer': this._tracer(ev, now, m); break;
+      case 'burn': if (fx.length < 320) {      // (0.64) a hulk's flamethrower: tongues of fire down the cone (0.64: or a spewer's bile)
+        for (let i = 1; i <= 6; i++) { const k = i / 6, w = k * 4.5; fx.push({ k: 'flame', x: ev.x + (ev.tx - ev.x) * k + (Math.random() - 0.5) * w, y: ev.y + (ev.ty - ev.y) * k + (Math.random() - 0.5) * w, r: 1.4 + 2.2 * k, vy: ev.acid ? 0 : -1.5, acid: ev.acid || ev.gas, t0: now + i * 0.03, life: 0.4 }); }
+      } break;
       case 'rock_break': if (fx.length < 330) { fx.push({ k: 'smoke', x: ev.x, y: ev.y, r: ev.r * 2.2, t0: now, life: 3, drift: 1 }); fx.push({ k: 'shock', x: ev.x, y: ev.y, r: ev.r * 2.5, t0: now, life: 0.3, a: 0.5 }); } this.shake = Math.min(10, this.shake + 2); break;     // (0.59) a big rock breaks up
       case 'ricochet': if (fx.length < 340) fx.push({ k: 'ric', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, life: 0.34 }); break;     // (0.58; 0.59: a little longer)
       case 'gunhit': if (fx.length < 300) { const P = BURST[ev.fac] || BURST.bots, a = Math.random() * TAU; fx.push({ k: 'burst', x: ev.x, y: ev.y, ux: Math.cos(a), uy: Math.sin(a), c1: P[0], c2: P[1], n: ev.kind === 'H' || ev.boss ? 8 : 5, r: 1.6, t0: now, life: 0.4, seed: Math.random() * 100 }); } break;     // (0.59) a ship gun round into an enemy
@@ -200,7 +205,7 @@ export class Renderer {
         this.shake = Math.min(14, this.shake + 1.2);
         break;
       }
-      case 'flyby': fx.push({ k: 'fly', x: ev.x1, y: ev.y1, x2: ev.x2, y2: ev.y2, t0: now + Math.max(0, ev.at - m.t), life: ev.dur }); break;
+      case 'flyby': fx.push({ k: 'fly', x: ev.x1, y: ev.y1, x2: ev.x2, y2: ev.y2, buz: !!ev.buz, t0: now + Math.max(0, ev.at - m.t), life: ev.dur }); break;
       case 'strat_call': fx.push({ k: 'ring', x: ev.x, y: ev.y, r: 26, t0: now, life: 0.8, a: 1, col: '#ffe600' }); break;
       case 'strike_call':
         // the destroyer paints the target: a targeting laser from the sky, brackets closing in, and a ring
@@ -246,7 +251,14 @@ export class Renderer {
         }
         break;
       }
+      case 'pack_break': fx.push({ k: 'ring', x: ev.x, y: ev.y, r: 7, t0: now, life: 0.4, a: 1, col: '#8fd0ff' }); break;     // (0.64) a shield pack gives out
+      case 'pack_warp': for (const [x, y] of [[ev.x, ev.y], [ev.tx, ev.ty]]) { fx.push({ k: 'ring', x, y, r: 9, t0: now, life: 0.5, a: 1, col: '#c79bff' }); fx.push({ k: 'flash', x, y, r: 6, t0: now, life: 0.3, a: flash }); } fx.push({ k: 'line', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, life: 0.3, col: '#c79bff' }); break;
       case 'util_land': {
+        if (ev.util === 'cheer') {     // (0.64) confetti, or the colours an Eagle trails
+          const P = ev.gold ? ['#ffe600', '#ffffff', '#3da9ff', '#ff5a8a', '#7dff9b'] : ['#ffe600', '#cfe9ff'];
+          for (let i = 0; i < 46; i++) { const q = Math.random() * TAU, d = Math.sqrt(Math.random()) * ev.r * 0.9; fx.push({ k: 'spark', x: ev.x + Math.cos(q) * d, y: ev.y + Math.sin(q) * d, r: 0.5 + Math.random() * 0.7, t0: now + Math.random() * 0.9, life: 0.6 + Math.random() * 1.2, col: P[i % P.length] }); }
+          fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, t0: now, life: 0.9, a: 1, col: '#ffe600' }); break;
+        }
         const col = ev.util === 'med' ? '#7dff9b' : ev.util === 'smoke' ? '#c8d2cc' : '#7fd8ff';
         fx.push({ k: 'ring', x: ev.x, y: ev.y, r: Math.max(8, ev.r || 8), t0: now, life: 0.9, a: 1, col });
         fx.push({ k: 'flash', x: ev.x, y: ev.y, r: 6, t0: now, life: 0.3, a: flash, col });
@@ -304,6 +316,9 @@ export class Renderer {
       col = ev.s === 't' ? '#a8f0ff' : '#cfe9ff';
       w = ev.big ? 2.6 : ev.s === 't' ? 1.5 : 1.1; len = ev.big ? 11 : 7;
       flight = cl(d / 170, 0.05, 0.35);
+      if (ev.mute) return;     // (0.64: heard, not seen)
+      if (ev.slash) { this.fx.push({ k: 'trc', kind: 'slash', x: ev.x, y: ev.y, x2: ev.tx, y2: ev.ty, t0: now, fl: 0.001, life: 0.2, col: '#ffffff', w: ev.big ? 2.8 : 1.6, len, hit: ev.hit, big: ev.big, side: ev.s, imp: false, d, fac: m.faction.id }); return; }
+      if (ev.laser) { fx_laser(this.fx, ev, now); return; }     // (0.65)
       if (ev.zap) { kind = 'zap'; flight = 0.001; w = 1.6; col = '#d6ecff'; }
       else if (ev.fl > 0) { kind = 'shell'; flight = ev.fl; }
     }
@@ -479,6 +494,7 @@ export class Renderer {
     drawPresence(ctx, this, m, now, px, vb, true);      // (0.59) the bugs' scent
     this._prints(ctx, m, now, px, onScr);     // (0.58) craters and footprints, under everyone
     drawRadar(ctx, m, now, px, pal.enemy);
+    drawSpikes(ctx, m, now, px, pal.enemy);     // (0.64) the impaler's tentacles
     // (0.56) level of detail: an ordinary enemy can be drawn as a dot with a halo, all of them in four paths (seen and half-seen,
     // halo and body) instead of its full body; the hurt flash still shows. (0.58.2) Only when a crowd is on screen: at the normal
     // zoom every enemy is at its least size, so the old size test turned all of them into dots. Lights go to dots past a few
@@ -508,7 +524,7 @@ export class Renderer {
         const sr = enemyR(e, SUBTYPES[e.kind], px), eh = sr * (e.kind === 'H' ? 0.62 : e.kind === 'M' ? 0.5 : 0.4);
         if (fine) {     // few enough on screen: true sides, whatever its shape
           unitShadow(ctx, e.x, e.y, sr, eh, e.vis >= 2 ? 1 : 0.6);
-          raiseUnit(ctx, eh, wallE, (c) => drawEnemyBody(c, e, fid, sr, pal.enemy, now, px, t - e.hurtAt < 0.06));
+          raiseUnit(ctx, eh, wallE, (c) => drawEnemyBody(c, e, fid, sr, pal.enemy, now, px, t - e.hurtAt < 0.06, t));
           ctx.globalAlpha = 1; continue;
         }
         up = liftUnit(ctx, e.x, e.y, sr, eh, wallE, e.vis >= 2 ? 1 : 0.6);
@@ -521,7 +537,7 @@ export class Renderer {
         else if (flat || !sides) body(e);
         else raiseUnit(ctx, br * 0.34, wallE, (c) => drawBossBody(c, e, fid, br, pal.enemy, now, px, t - e.hurtAt < 0.06, t));
       }
-      else drawEnemyBody(ctx, e, fid, enemyR(e, SUBTYPES[e.kind], px), pal.enemy, now, px, t - e.hurtAt < 0.06);
+      else drawEnemyBody(ctx, e, fid, enemyR(e, SUBTYPES[e.kind], px), pal.enemy, now, px, t - e.hurtAt < 0.06, t);
       if (up) dropUnit(ctx, up);
       ctx.globalAlpha = 1;
     }
@@ -544,6 +560,7 @@ export class Renderer {
     for (const s of m.bossShells || []) {
       if ((!s.mortar && !s.rocket) || !(this.settings && this.settings.showBlasts)) continue;     // (0.58: only with Show blast areas)
       const f = Math.max(0, Math.min(1, 1 - (s.at - m.t) / (s.mortar ? C.variants.squids.flight : C.variants.bots.flight)));
+      if (s.strafe) continue;     // (0.64: its line is drawn instead)
       ctx.fillStyle = `rgba(255,120,60,${0.05 + 0.18 * f})`; ctx.strokeStyle = `rgba(255,150,70,${0.45 + 0.4 * f})`; ctx.lineWidth = px(s.mortar ? 1.5 : 1);
       ctx.beginPath(); ctx.arc(s.x, s.y, s.splash, 0, TAU); ctx.fill(); ctx.stroke();
     }
@@ -1111,7 +1128,7 @@ export class Renderer {
   _strikeFx(ev, now, flash) {
     if (this.fx.length > 300) return;
     const fx = this.fx, id = ev.sid || '', r = Math.max(2, ev.r), x = ev.x, y = ev.y, rnd = Math.random;
-    const kind = /napalm|mine_inc/.test(id) ? 'fire' : /gas/.test(id) ? 'gas' : /ems/.test(id) ? 'ems' : /500|380|storm|squad|final/.test(id) ? 'big' : /rail/.test(id) ? 'rail'
+    const kind = /napalm|inc$|_fire|cremator/.test(id) ? 'fire' : /gas/.test(id) ? 'gas' : /ems/.test(id) ? 'ems' : /500|380|storm|squad|final|nuke|burner|silo|hellbomb/.test(id) ? 'big' : /rail/.test(id) ? 'rail'
       : /precision/.test(id) ? 'prec' : /airburst/.test(id) ? 'air' : /cluster/.test(id) ? 'cluster' : /strafe/.test(id) ? 'strafe' : /rocket/.test(id) ? 'rocket' : ev.mine ? 'mine' : 'he';
     switch (kind) {
       case 'fire':
@@ -1176,7 +1193,7 @@ export class Renderer {
     };
     const P = this.prints, fp = this._fp, step = (o) => (o.type ? 1.1 : o.boss ? o.r * 0.9 : o.kind === 'H' ? 2.2 : o.kind === 'M' ? 1.5 : 1.1);
     const fac = m.faction.id, add = (o) => {
-      if (o.dead || o.mounted || o.inside || o.lp || !onScr(o.x, o.y, 4)) return;
+      if (o.dead || o.mounted || o.inside || o.lp || (o.nd && o.nd.fly) || !onScr(o.x, o.y, 4)) return;
       const q = fp.get(o.id);
       if (!q) { fp.set(o.id, { x: o.x, y: o.y, n: 0 }); return; }
       const dx = o.x - q.x, dy = o.y - q.y, d2 = dx * dx + dy * dy, st = step(o);
@@ -1302,6 +1319,12 @@ export class Renderer {
         const x = f.x + (f.x2 - f.x) * p, y = f.y + (f.y2 - f.y) * p, ang = Math.atan2(f.y2 - f.y, f.x2 - f.x), s = Math.max(5, px(13));
         const jet = (fill, line) => {
           ctx.beginPath();
+          if (f.buz) {     // (0.64) a Buzzard: a fat body between two turning rotors, slower and wider than an Eagle
+            ctx.rect(-s * 0.9, -s * 0.16, s * 1.5, s * 0.32); ctx.rect(-s * 0.05, -s * 1.1, s * 0.26, s * 2.2); ctx.rect(-s * 0.95, -s * 0.42, s * 0.2, s * 0.84); ctx.moveTo(s * 0.85, 0); ctx.arc(s * 0.6, 0, s * 0.17, 0, TAU);
+            ctx.fillStyle = fill; ctx.fill();
+            for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.1, k * s * 1.1, s * 0.42, 0, TAU); ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1; if (line) { ctx.strokeStyle = line; ctx.lineWidth = px(1); ctx.stroke(); } }
+            return;
+          }
           ctx.moveTo(s, 0); ctx.lineTo(s * 0.55, -s * 0.09); ctx.lineTo(s * 0.12, -s * 0.12);
           ctx.lineTo(-s * 0.32, -s * 0.82); ctx.lineTo(-s * 0.5, -s * 0.82); ctx.lineTo(-s * 0.3, -s * 0.12);
           ctx.lineTo(-s * 0.68, -s * 0.13); ctx.lineTo(-s * 0.86, -s * 0.38); ctx.lineTo(-s * 0.96, -s * 0.38); ctx.lineTo(-s * 0.9, -s * 0.08); ctx.lineTo(-s * 0.94, 0);
@@ -1650,7 +1673,8 @@ export class Renderer {
     else if (s.uses <= 0) { status = tr('ret.noUses'); bad = true; }
     else if (!info.inZone) { status = tr('ret.noCover'); bad = true; }
     else status = tr(isUav ? 'ret.scanReady' : info.lock ? 'ret.locked' : 'ret.ready');
-    if (info.jammed) { status = tr(info.jamSite ? 'ret.jamSite' : 'ret.jammed'); bad = true; }     // a commander's jammer covers the aim point
+    if (info.jammed) { status = tr('ret.jamSite'); bad = true; }     // a jammer site covers the aim point
+    if (info.aa) { status = tr('ret.aaSite'); bad = true; }     // (0.64) so does an anti-air emplacement, for Eagles
     const danger = info.danger && !isUav && !isGun;
     if (danger && !bad) status = tr('ret.danger');
     const col = danger ? '#ff4040' : bad ? '#ffb020' : isUav ? '#9dffb8' : '#7dff9b';

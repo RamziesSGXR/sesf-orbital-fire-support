@@ -1,10 +1,10 @@
-// (0.55) Enemy turrets: a bot base's guns (one or two among its spawners) and the guns on a Siege Walker's back. Each swings round
+// (0.55) Enemy turrets: a bot base's guns (one or two among its spawners) and the guns on a Factory Strider's back. Each swings round
 // to the nearest ally in reach (C.eturret) and fires every `every` seconds; a hit does dmg, a miss lands a few metres off.
 import { CONFIG as C } from '../config.js';
 import { hurtTarget } from './combat.js';
 
-export function turretStep(m, T, x, y, dt, mul = 1, range = 0) {
-  const K = C.eturret, RG = range || K.range;
+export function turretStep(m, T, x, y, dt, mul = 1, range = 0, own = null) {
+  const K = own || C.eturret, RG = range || K.range;
   T.cool = (T.cool ?? K.every * 0.5) - dt;
   let best = null, bd = RG * RG;
   for (const a of m.alive) { if (a.dead || a.mounted || a.inside) continue; const d2 = (a.x - x) ** 2 + (a.y - y) ** 2; if (d2 < bd) { bd = d2; best = a; } }

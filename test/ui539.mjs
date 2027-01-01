@@ -18,7 +18,7 @@ async function armory(W, H, touch) {
   const ctx = await b.newContext(touch ? { viewport: { width: W, height: H }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: W, height: H } });
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e)));
   await page.goto(BASE);
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); localStorage.setItem('ofs.coins', JSON.stringify({ n: 1, vals: [825] })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); localStorage.setItem('ofs.coins', JSON.stringify({ n: 1, vals: [825] })); });
   await page.goto(BASE); await page.waitForTimeout(900);
   await page.evaluate(() => document.getElementById('btn-play').click()); await page.waitForTimeout(300);
   await page.evaluate(() => { document.getElementById('callsign').value = 'ARM'; document.getElementById('btn-lock').click(); }); await page.waitForTimeout(600);
@@ -74,7 +74,7 @@ for (const [name, W, H] of [['phone 375x667', 375, 667], ['phone 412x800', 412, 
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e)));
   const ev = (f, a) => page.evaluate(f, a);
-  await page.goto(BASE); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+  await page.goto(BASE); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
   await page.goto(BASE); await page.waitForTimeout(900);
   await ev(() => document.getElementById('btn-play').click()); await page.waitForTimeout(300);
   await ev(() => { document.getElementById('callsign').value = 'fx'; document.getElementById('btn-lock').click(); }); await page.waitForTimeout(300);

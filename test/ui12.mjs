@@ -1,4 +1,4 @@
-// Revision 12 in the browser: the camera starts free and nothing pulls it (a supply drop, a free-fire zone); the Helldiver bar beside
+// Revision 12 in the browser: the camera follows the squad until the player moves it, then nothing pulls it (a supply drop, a free-fire zone); the Helldiver bar beside
 // the SEAF squads, and a double tap on either moving the camera there; orders without timers; the BUILD menu and placing a build;
 // the time request callout. Screenshots go to test/shots. Run: node test/ui12.mjs desktop|phone   (needs: npm run bundle)
 import { createRequire } from 'node:module';
@@ -29,9 +29,11 @@ await page.waitForTimeout(300); await tap('#shop-go'); await page.waitForTimeout
 await page.waitForFunction(() => !document.getElementById('b-continue').disabled, null, { timeout: 30000 });
 await tap('#b-continue'); await page.waitForTimeout(1500);
 
-// the camera is the player's
+// the camera follows the squad at the start; moved, it is the player's
+check('the camera starts on the squad', await ev(() => window.__game.cam.follow));
+await page.keyboard.down('d'); await page.waitForTimeout(250); await page.keyboard.up('d'); await page.waitForTimeout(600);
 const c0 = await ev(() => ({ f: window.__game.cam.follow, x: window.__game.cam.x, y: window.__game.cam.y }));
-check('the camera starts free, at the landing zone', !c0.f);
+check('moving it sets it free', !c0.f);
 await ev(() => { const m = window.__game.mission; for (let i = 0; i < 30 * 50; i++) m.step(1 / 30); });
 await page.waitForTimeout(400);
 const c1 = await ev(() => ({ x: window.__game.cam.x, y: window.__game.cam.y }));

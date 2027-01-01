@@ -1,6 +1,7 @@
 // World-space drawing: stratagem markers, zones, placed assets, objectives, heavy-enemy telegraphs, points of interest,
 // enemy breaches, UAV circles and Helldiver pings. (SEAF squads and the pelican are in squads.js.)
 // Every function draws in world space (meters). px(n) converts screen pixels to meters at the current zoom.
+import { drawRosterExtras, drawRun } from './roster.js';
 import { jellyModel, drawJelly, drawJellyShadow, jellyFoot } from './jelly.js';
 import { VIEW } from './view.js';
 import { raise } from './relief.js';
@@ -12,6 +13,8 @@ import { TEAM_COLOR } from '../data/names.js';
 import { drawPoiArt, drawNukeSite, drawCrash, drawPad, drawLootArt, drawOilSite, drawDome, drawDomeHit, drawHellbomb } from './sites.js';
 import { pelicanBody, pelicanDetail } from './squads.js';
 import { sentryArt } from './posts.js';
+import { drawCarrier, carrierShadow, underCarrier } from './carrier.js';
+import { drawVehicle, drawSuit, drawPack, drawDog } from './gear.js';
 import { drawDamage, drawWreckCrater } from './sideart.js';
 
 const TAU = Math.PI * 2;
@@ -35,9 +38,13 @@ function rgba(hex, a) {
 // (render/jelly.js), tipped toward the camera, its shadow across the city; it is drawn over everything else (drawGunSky), its
 // shadow here on the ground. Every shot cracks it; it burns and falls when the last one lands.
 let jellyAt = -1, jellyM = null;
+function carrierView(m, o, now) {
+  const sh = o.ship, fall = o.done ? Math.min(1, (m.t - (o.doneAt ?? m.t)) / 7) : 0;
+  return fall >= 1 ? null : { x: sh.x + Math.sin(now * 0.07) * 6 - fall * 60, y: sh.y + fall * 46, ang: -0.16 + Math.sin(now * 0.05) * 0.02 - fall * 0.35, s: 0.8 * (1 - fall * 0.18), hits: o.shots, of: o.need, burn: o.done ? 0.5 + fall * 0.5 : 0, fall };
+}
 function shipView(m, o, now) {
   const sh = o.ship;
-  if (!sh) return null;
+  if (!sh || sh.kind === 'carrier') return null;
   const fall = o.done ? Math.min(1, (m.t - (o.doneAt ?? m.t)) / 6) : 0;
   if (fall >= 1) return null;
   if (jellyAt !== now) { jellyAt = now; jellyM = jellyModel(now); }
@@ -50,6 +57,15 @@ const RAISE_L = { wall: 0.56, live: true };     // (0.62.1) for what moves: its 
 export function drawGunSky(ctx, m, now, px) {
   for (const o of m.objectives) {
     if (o.type !== 'gun') continue;
+    if (o.ship && o.ship.kind === 'carrier') {     // (0.64)
+      const v = carrierView(m, o, now), sh = o.ship; if (!v) continue;
+      const busy = m.alive.some((a) => !a.dead && underCarrier(v, a.x, a.y)) || m.enemies.some((e) => !e.dead && e.vis > 0 && underCarrier(v, e.x, e.y));
+      const dt = Math.min(0.1, Math.max(0, now - (sh._fadeAt ?? now))); sh._fadeAt = now;
+      sh._fade = (sh._fade ?? 1) + ((busy ? 0.4 : 0.96) - (sh._fade ?? 1)) * Math.min(1, dt * 4);
+      drawCarrier(ctx, { ...v, alpha: sh._fade * (1 - v.fall * 0.9) }, now);
+      if (m.t - o.gun.firedAt < 1.2) gunBolt(ctx, o.gun, [v.x, v.y], 1 - (m.t - o.gun.firedAt) / 1.2, px);
+      continue;
+    }
     const v = shipView(m, o, now);
     if (!v) continue;
     const sh = o.ship, f = jellyFoot(v.o);
@@ -60,21 +76,25 @@ export function drawGunSky(ctx, m, now, px) {
     drawJelly(ctx, v.M, { ...v.o, alpha: sh._fade * (1 - v.fall * 0.85) });
     const g = o.gun, since = m.t - g.firedAt;
     if (since < 1.2) {
-      const a = 1 - since / 1.2, tip = f.tip;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = `rgba(160,230,255,${a})`; ctx.lineWidth = px(10) * a + 2; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
-      ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = px(3) * a + 1; ctx.stroke();
-      const fr = 14 + 40 * a, gr = ctx.createRadialGradient(tip[0], tip[1], 0, tip[0], tip[1], fr);
-      gr.addColorStop(0, `rgba(255,240,255,${a})`); gr.addColorStop(1, 'rgba(200,150,255,0)');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tip[0], tip[1], fr, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(200,240,255,${0.5 * a})`; ctx.beginPath(); ctx.arc(g.x, g.y, g.r + 10 * (1 - a), 0, TAU); ctx.fill();
-      ctx.lineCap = 'butt';
+      gunBolt(ctx, g, f.tip, 1 - since / 1.2, px);
     }
   }
+}
+// one shot of the gun: a column of light from it to where it strikes (a: 1 fading to 0)
+function gunBolt(ctx, g, tip, a, px) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(160,230,255,${a})`; ctx.lineWidth = px(10) * a + 2; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = px(3) * a + 1; ctx.stroke();
+  const fr = 14 + 40 * a, gr = ctx.createRadialGradient(tip[0], tip[1], 0, tip[0], tip[1], fr);
+  gr.addColorStop(0, `rgba(255,240,255,${a})`); gr.addColorStop(1, 'rgba(200,150,255,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tip[0], tip[1], fr, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(200,240,255,${0.5 * a})`; ctx.beginPath(); ctx.arc(g.x, g.y, g.r + 10 * (1 - a), 0, TAU); ctx.fill();
+  ctx.lineCap = 'butt';
 }
 function drawGun(ctx, m, o, now, px) {
   const g = o.gun;
   const v = shipView(m, o, now);
+  if (o.ship && o.ship.kind === 'carrier') { const c = carrierView(m, o, now); if (c) carrierShadow(ctx, { ...c, x: c.x + 60 * (1 - c.fall), y: c.y + 120 * (1 - c.fall), alpha: 0.34 * (1 - c.fall) }); }
   if (v) drawJellyShadow(ctx, v.M, v.shadow);     // (the shadow on the ground, under everything)
   // the gun
   ctx.save(); ctx.translate(g.x, g.y);
@@ -92,13 +112,14 @@ export function drawZones(ctx, m, now, px) {
   for (const z of m.zones) {
     const left = z.until - t, fade = Math.min(1, left / 2.5), age = Math.min(1, (t - z.born) / 0.6);
     const a = fade * age;
-    if (z.kind === 'fire') {
+    if (z.kind === 'fire' || z.kind === 'burner') {     // (0.64: a stone burner's is blue)
+      const B = z.kind === 'burner', c0 = B ? '215,240,255' : '255,245,210', c1 = B ? '70,150,255' : '255,170,60', c2 = B ? '30,60,255' : '255,90,0', c3 = B ? '190,225,255' : '255,235,170';
       const g = ctx.createRadialGradient(z.x, z.y, 0, z.x, z.y, z.r);
-      g.addColorStop(0, `rgba(255,245,210,${0.55 * a})`); g.addColorStop(0.6, `rgba(255,170,60,${0.32 * a})`); g.addColorStop(1, 'rgba(255,90,0,0)');
+      g.addColorStop(0, `rgba(${c0},${0.55 * a})`); g.addColorStop(0.6, `rgba(${c1},${0.32 * a})`); g.addColorStop(1, `rgba(${c2},0)`);
       ctx.fillStyle = g; ring(ctx, z.x, z.y, z.r); ctx.fill();
       for (let i = 0; i < 7; i++) {
         const ang = i * 2.4 + z.x, d = (0.2 + 0.7 * ((i * 0.37 + 0.13) % 1)) * z.r, fl = 0.5 + 0.5 * Math.sin(now * 11 + i * 3);
-        ctx.fillStyle = `rgba(255,235,170,${0.5 * a * fl})`;
+        ctx.fillStyle = `rgba(${c3},${0.5 * a * fl})`;
         ring(ctx, z.x + Math.cos(ang) * d, z.y + Math.sin(ang) * d, Math.max(1, z.r * 0.1 * (0.6 + fl))); ctx.fill();
       }
     } else if (z.kind === 'gas') {
@@ -380,12 +401,12 @@ export function drawAssets(ctx, m, now, px, labels, scale, pal) {
     if (s.dead) continue;
     const hit = t - s.hurtAt < 0.12;
     if (s.kind === 'turret') {
-      let r = 0; raise(ctx, s, s.x, s.y, Math.max(5, px(22)), 1.1, (c) => { r = sentryArt(c, s, now, px, hit, ac); s._r = r; }, { wall: 0.56, live: true, sig: Math.round((s.face || 0) * 12) * 2 + (hit ? 1 : 0) }); r = r || s._r || Math.max(2, px(8));
+      let r = 0; raise(ctx, s, s.x, s.y, Math.max(5, px(22)), 1.1, (c) => { r = sentryArt(c, s, now, px, hit, ac); s._r = r; }, { wall: 0.56, live: true, sig: Math.round((s.face || 0) * 12) * 2 + (hit ? 1 : 0) + (s.manned ? 1000 : 0) + (s.p.heat ? Math.round((s.hot ? 1 : s.heat || 0) * 8) * 2000 : 0) }); r = r || s._r || Math.max(2, px(8));
       const f = s.hp / s.maxHp;
       if (f < 0.999) hpBar(ctx, s.x, s.y + r * 2 + px(2), r * 2.6, px(2.4), f, f > 0.35 ? '#7dff9b' : '#ff4a4a');
       labels.push({ x: s.x, y: s.y, dy: -r * 1.8 * scale - 8, text: tr(`strat.${s.sid}.tag`), col: ac , pri: 0 });
     } else if (s.kind === 'mines') {
-      ctx.strokeStyle = 'rgba(61,169,255,0.55)'; ctx.lineWidth = px(1);
+      ctx.strokeStyle = s.d && s.d.gas ? 'rgba(190,255,120,0.75)' : s.d && s.d.fire ? 'rgba(255,160,70,0.75)' : s.d && s.d.heavyOnly ? 'rgba(255,230,0,0.75)' : 'rgba(61,169,255,0.55)'; ctx.lineWidth = px(1);     // (0.65: its colour says which mine)
       for (const mn of s.mines) {
         if (mn.dead) continue;
         const r = Math.max(0.9, px(2));
@@ -398,17 +419,11 @@ export function drawAssets(ctx, m, now, px, labels, scale, pal) {
       const r = Math.max(2.4, px(4)); ctx.fillStyle = '#bfe4ff'; ring(ctx, s.x, s.y, r); ctx.fill();
       hpBar(ctx, s.x, s.y + s.r + px(3), s.r * 1.2, px(3), f, '#8fd0ff');
     } else if (s.kind === 'dog') {
-      const r = Math.max(2.2, px(4));
-      ctx.fillStyle = hit ? '#fff' : ac; ctx.beginPath(); ctx.moveTo(s.x, s.y - r); ctx.lineTo(s.x + r, s.y + r); ctx.lineTo(s.x - r, s.y + r); ctx.closePath(); ctx.fill();
+      drawDog(ctx, s, now, px, hit, ac);
     } else if (s.kind === 'vehicle') {
-      const L = 8, Wd = 4.2;
-      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.face);
-      ctx.fillStyle = s.wreck ? 'rgba(255,120,60,0.8)' : 'rgba(61,169,255,0.9)'; ctx.strokeStyle = hit ? '#fff' : '#e8f6ff'; ctx.lineWidth = px(1.4);
-      ctx.beginPath(); ctx.rect(-L / 2, -Wd / 2, L, Wd); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = px(2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.7, 0); ctx.stroke();
-      ctx.restore();
-      hpBar(ctx, s.x, s.y + 6, 10, px(3), s.hp / s.maxHp, s.hp > s.maxHp * 0.3 ? '#7dff9b' : '#ff4a4a');
-      labels.push({ x: s.x, y: s.y, dy: -L * 0.5 * scale - 12, text: s.wreck ? tr('lab.burning') : tr('lab.frv', { n: s.seats.length }), col: ac , pri: 0 });
+      const L = drawVehicle(ctx, s, now, px, hit, ac) * 2;
+      hpBar(ctx, s.x, s.y + L * 0.5 + 2, L * 1.2, px(3), s.hp / s.maxHp, s.hp > s.maxHp * 0.3 ? '#7dff9b' : '#ff4a4a');
+      labels.push({ x: s.x, y: s.y, dy: -L * 0.5 * scale - 12, text: s.wreck ? tr('lab.burning') : tr('lab.vehicle', { name: String(s.name).toUpperCase(), n: s.seats.length }), col: ac , pri: 0 });
     }
   }
   // Support weapons and exosuits on the Helldivers
@@ -416,20 +431,22 @@ export function drawAssets(ctx, m, now, px, labels, scale, pal) {
     if (a.mounted) continue;
     const r = Math.max(4, px(4.5));
     if (a.mech && a.mech.hp > 0) {
-      const mc = a.mech, c = C.strat.mech, R = Math.max(6.5, px(9));
-      ctx.strokeStyle = t - a.hurtAt < 0.12 ? '#fff' : '#ffb020'; ctx.lineWidth = px(2.2);
-      ctx.strokeRect(a.x - R, a.y - R, R * 2, R * 2);
-      ctx.fillStyle = 'rgba(255,176,32,0.18)'; ctx.fillRect(a.x - R, a.y - R, R * 2, R * 2);
+      const mc = a.mech, R = drawSuit(ctx, a, now, px, t - a.hurtAt < 0.12, '#ffb020');
       hpBar(ctx, a.x, a.y + R + px(2), R * 2.4, px(3), mc.hp / mc.maxHp, '#7dff9b');
-      hpBar(ctx, a.x, a.y + R + px(6), R * 2.4, px(2), mc.gat / c.gatAmmo, '#ffe600');
-      hpBar(ctx, a.x, a.y + R + px(9), R * 2.4, px(2), mc.rkt / c.rktAmmo, '#ff7a4a');
-      labels.push({ x: a.x, y: a.y, dy: -R * scale - 6, text: tr('lab.exosuit'), col: '#ffb020' , pri: 0 });
+      hpBar(ctx, a.x, a.y + R + px(6), R * 2.4, px(2), mc.gat / mc.gatMax, '#ffe600');
+      if (mc.rktMax) hpBar(ctx, a.x, a.y + R + px(9), R * 2.4, px(2), mc.rkt / mc.rktMax, '#ff7a4a');
+      labels.push({ x: a.x, y: a.y, dy: -R * scale - 6, text: (STRATS[mc.id]?.name || tr('lab.exosuit')).toUpperCase(), col: '#ffb020' , pri: 0 });
     } else if (a.sw) {
       ctx.strokeStyle = '#ffe600'; ctx.lineWidth = px(1.4);
       ctx.beginPath(); ctx.moveTo(a.x - r * 0.3, a.y + r * 0.4); ctx.lineTo(a.x + r * 2.2, a.y - r * 0.8); ctx.stroke();
-      const f = a.sw.left / a.sw.ammo;
-      ctx.strokeStyle = f > 0.25 ? '#ffe600' : '#ff4a4a'; ctx.lineWidth = px(2);
+      const hotW = !!a.sw.heat && (a.sw.hot || 0) > 0, f = a.sw.heat ? 1 - (a.sw.hot || 0) : a.sw.left / a.sw.ammo;     // (0.64: for a laser, how cool it is)
+      ctx.strokeStyle = hotW && a.sw.cooling ? '#ff4a4a' : f > 0.25 ? '#ffe600' : '#ff4a4a'; ctx.lineWidth = px(2);
       ctx.beginPath(); ctx.arc(a.x, a.y, r * 2.1, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, f)); ctx.stroke();
+    }
+    if (a.pack && !(a.mech && a.mech.hp > 0)) drawPack(ctx, m, a, now, px);     // (0.64)
+    if (a.sw && a.sw.flag) {     // (0.64) the flag, flying
+      const h = Math.max(4, px(11)); ctx.strokeStyle = '#d8e3dc'; ctx.lineWidth = px(1.4); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x, a.y - h); ctx.stroke();
+      ctx.fillStyle = '#ffe600'; ctx.beginPath(); ctx.moveTo(a.x, a.y - h); for (let k = 1; k <= 5; k++) ctx.lineTo(a.x + k * h * 0.17, a.y - h + Math.sin(now * 6 + k) * h * 0.05); for (let k = 5; k >= 0; k--) ctx.lineTo(a.x + k * h * 0.17, a.y - h * 0.55 + Math.sin(now * 6 + k) * h * 0.05); ctx.closePath(); ctx.fill();
     }
     if (a.hp < a.maxHp) hpBar(ctx, a.x, a.y - r * 2.4, r * 2.6, px(2.4), a.hp / a.maxHp, a.hp > a.maxHp * 0.35 ? '#7dff9b' : '#ff4a4a');
     // a stim: a green pulse while the speed boost lasts, and a rising plus while it heals
@@ -462,8 +479,8 @@ export function drawEnemyExtras(ctx, m, now, px, labels, scale, pal, vb = null) 
   const t = m.t, fac = m.faction, col = pal.enemy;
   const shields = SH; shields.length = 0; const RK = C.rings || {};     // (0.62.23) the heavies' shields in view: x, y, r, how full
   for (const e of m.enemies) {
-    if (e.dead || e.vis <= 0) continue;
-    if (vb && !e.boss) { const R = (e.jamR || 0) + 20; if (e.x + R < vb.x0 || e.x - R > vb.x1 || e.y + R < vb.y0 || e.y - R > vb.y1) continue; }     // (0.56) off screen
+    if (e.dead || e.vis <= 0 || e.under) continue;     // (0.64: under the ground there is only the mound)
+    if (vb && !e.boss) { const R = 20; if (e.x + R < vb.x0 || e.x - R > vb.x1 || e.y + R < vb.y0 || e.y - R > vb.y1) continue; }     // (0.56) off screen
     if (t - e.hurtAt < 0.09) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = px(1.2);
       const r = Math.max(e.r, px(e.kind === 'L' ? 3.5 : e.kind === 'M' ? 5.5 : 8.5));
@@ -491,6 +508,7 @@ export function drawEnemyExtras(ctx, m, now, px, labels, scale, pal, vb = null) 
       ctx.strokeStyle = 'rgba(200,230,255,0.55)'; ctx.lineWidth = px(1); ctx.setLineDash([px(2), px(2.5)]);
       ring(ctx, e.x, e.y, Math.max(e.r, px(4)) + px(2.5)); ctx.stroke(); ctx.setLineDash([]);
     }
+    if (e.nd) { drawRosterExtras(ctx, m, e, now, px, labels, scale, col); continue; }     // (0.64)
     if (e.v) drawVariantExtras(ctx, m, e, now, px, labels, scale, col);
     if (e.boss) { drawBossExtras(ctx, m, e, now, px, labels, scale, col); continue; }
     if (e.sub) { drawSpecialExtras(ctx, m, e, now, px, labels, scale, col); continue; }
@@ -577,7 +595,7 @@ export function outerEdge(ctx, cs, step = 3) {
   ctx.stroke();
 }
 
-// A special medium: the commander's jammer bubble (shown wherever the commander is known), a ring and health bar, and its name.
+// A special medium: a ring and health bar, and its name.
 // (0.54) The three new enemies: the rocketeer's barrage and the bombardier's shell marked on the ground where they will land, the leaper's jump.
 function drawVariantExtras(ctx, m, e, now, px, labels, scale, col) {
   const r = Math.max(e.r, px(6.5));
@@ -596,20 +614,9 @@ function drawVariantExtras(ctx, m, e, now, px, labels, scale, col) {
 }
 function drawSpecialExtras(ctx, m, e, now, px, labels, scale, col) {
   const r = Math.max(e.r, px(8));
-  if (e.jamR && !e.jamming && e.jamLeft !== undefined && e.jamLeft < 3) {
-    // (0.40) cooling down: a thin ring closing in for the last seconds before it jams again
-    ctx.strokeStyle = 'rgba(255,110,120,0.45)'; ctx.lineWidth = px(1); ctx.setLineDash([px(2), px(5)]);
-    ring(ctx, e.x, e.y, e.jamR * (1 - e.jamLeft / 3 * 0.5)); ctx.stroke(); ctx.setLineDash([]);
-  }
-  if (e.jamR && (e.jamming || e.jamLeft === undefined)) {
-    const p = 0.5 + 0.5 * Math.sin(now * 5 + e.id);
-    ctx.fillStyle = `rgba(255,70,90,${0.06 + 0.05 * p})`; ring(ctx, e.x, e.y, e.jamR); ctx.fill();
-    ctx.strokeStyle = `rgba(255,110,120,${0.5 + 0.4 * p})`; ctx.lineWidth = px(1.6); ctx.setLineDash([px(3), px(3)]);
-    ctx.lineDashOffset = -now * px(10); ring(ctx, e.x, e.y, e.jamR); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
-  }
   ctx.strokeStyle = rgba(col, 0.8); ctx.lineWidth = px(1); ring(ctx, e.x, e.y, r * 1.3); ctx.stroke();
   if (e.vis >= 2) {
-    labels.push({ bars: e.hp < e.maxHp ? [{ f: e.hp / e.maxHp, col, h: 3 }] : null, x: e.x, y: e.y, dy: -r * scale * 1.4 - 8, text: tr(`kind.${m.faction.id}.${e.sub}`) + (e.jamR ? ' · ' + (e.jamming || e.jamLeft === undefined ? tr('lab.jammer') : tr('lab.jamIn', { n: Math.ceil(e.jamLeft) })) : ''), col, pri: 1 });
+    labels.push({ bars: e.hp < e.maxHp ? [{ f: e.hp / e.maxHp, col, h: 3 }] : null, x: e.x, y: e.y, dy: -r * scale * 1.4 - 8, text: tr(`kind.${m.faction.id}.${e.sub}`), col, pri: 1 });
   }
 }
 
@@ -621,8 +628,9 @@ function underShip(e) {
 
 // A super heavy: a slow warning ring, its beam charging (the colossus), its shield bubble, a wide health bar and its name.
 function drawBossExtras(ctx, m, e, now, px, labels, scale, col) {
-  const t = m.t, D = C.boss[e.boss], r = Math.max(e.r * 1.5, px(20));
+  const t = m.t, D = e.def, r = Math.max(e.r * 1.5, px(20));
   const p = 0.5 + 0.5 * Math.sin(now * 2.5);
+  drawRun(ctx, e, t, now, px);
   ctx.strokeStyle = `rgba(255,70,50,${0.45 + 0.35 * p})`; ctx.lineWidth = px(1.6);
   ctx.setLineDash([px(8), px(5)]); ring(ctx, e.x, e.y, r * (1.75 + 0.08 * p)); ctx.stroke(); ctx.setLineDash([]);
   if (e.ch && D.walk) {
@@ -678,12 +686,35 @@ export function drawPois(ctx, m, now, px, labels, scale, pal) {
     }
     const hit = t - p.hurtAt < 0.12, R = Math.max(p.r, px(9)), seen = m.visLevel(p.x, p.y) > 0;
     const col = hit ? '#ffffff' : seen ? '#ffb020' : 'rgba(255,176,32,0.65)';
-    raise(ctx, p, p.x, p.y, Math.max(p.r, px(9)) * 1.7, 1.6, (c) => drawPoiArt(c, p, m.faction.id, pal.enemy, seen, now, px), { wall: 0.56, live: true, sig: (seen ? 1 : 0) + (hit ? 2 : 0) });
+    p.age = t - (p.firedAt ?? -9);
+    if (!p.side) structureGround(ctx, p, t, now, px);
+    raise(ctx, p, p.x, p.y, Math.max(p.r, px(9)) * 1.7, 1.6, (c) => drawPoiArt(c, p, m.faction.id, pal.enemy, seen, now, px), { wall: 0.56, live: true, sig: (seen ? 1 : 0) + (hit ? 2 : 0) + (p.hatched ? 4 : 0) + (p.face !== undefined ? Math.round(p.face * 10) * 8 : 0) });
     // (0.62.25) no outline round it and no health bar under it: the building shows its own damage (drawDamage)
     drawDamage(ctx, p.x, p.y, R * 0.62, p.hp / p.maxHp, p.id || 1, now, px);
     void col;
     if (tgs.has(p)) bracket(ctx, p.x, p.y, R * 1.5, px(1.8), pal.ally);
     labels.push({ x: p.x, y: p.y, dy: -R * scale - 6, text: `${p.name}  +${p.reward}`, col: '#ffb020' , pri: 1 });
+  }
+}
+
+// (0.64) what a structure does to the ground round it: the anti-air's reach, the detector's cone, the eyes' beams.
+function structureGround(ctx, p, t, now, px) {
+  const K = C.poi.act[p.kind]; if (!K) return;
+  if (p.kind === 'aa') { ctx.strokeStyle = 'rgba(255,90,60,0.4)'; ctx.lineWidth = px(1.4); ctx.setLineDash([px(8), px(8)]); ring(ctx, p.x, p.y, K.R); ctx.stroke(); ctx.setLineDash([]); }
+  else if (p.kind === 'detector') {
+    const f = p.face ?? p.id, hot = (p.age ?? 9) < 3, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, K.R); g.addColorStop(0, `rgba(255,50,35,${hot ? 0.5 : 0.3})`); g.addColorStop(1, 'rgba(255,50,35,0.04)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(f) * K.blind, p.y + Math.sin(f) * K.blind); ctx.arc(p.x, p.y, K.R, f - K.half, f + K.half); ctx.closePath(); ctx.fill();
+  } else if (p.kind === 'lspire') { ctx.strokeStyle = `rgba(170,230,255,${0.18 + 0.5 * (p.chg || 0)})`; ctx.lineWidth = px(1.2); ring(ctx, p.x, p.y, K.R); ctx.stroke(); }
+  else if (p.beam) {
+    const B = p.beam, a = Math.atan2(B.y - p.y, B.x - p.x);
+    if (!B.on) {     // three thin lines closing on them
+      const w = (1 - Math.min(1, B.t / K.charge)) * 9; ctx.strokeStyle = 'rgba(255,150,225,0.75)'; ctx.lineWidth = px(1.2); ctx.beginPath();
+      for (const k of [-1, 0, 1]) { ctx.moveTo(p.x, p.y); ctx.lineTo(B.x - Math.sin(a) * w * k, B.y + Math.cos(a) * w * k); } ctx.stroke(); ring(ctx, B.x, B.y, K.w + w * 0.5); ctx.stroke();
+    } else {
+      const j = 0.85 + 0.15 * Math.sin(now * 40); ctx.lineCap = 'round';
+      for (const [w, c] of [[K.w * 1.5, 'rgba(255,110,210,0.28)'], [K.w * 0.7, 'rgba(255,170,235,0.7)'], [K.w * 0.26, 'rgba(255,255,255,0.95)']]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(px(1), w * j); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+      ctx.lineCap = 'butt'; const g = ctx.createRadialGradient(B.x, B.y, 0, B.x, B.y, K.w * 1.6); g.addColorStop(0, 'rgba(255,240,255,0.95)'); g.addColorStop(1, 'rgba(255,90,200,0)'); ctx.fillStyle = g; ring(ctx, B.x, B.y, K.w * 1.6); ctx.fill();
+    }
   }
 }
 

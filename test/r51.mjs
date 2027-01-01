@@ -49,15 +49,15 @@ const run = (m, s) => { for (let i = 0, n = Math.round(s / dt); i < n && !m.over
   let ok = true, grounds = true;
   for (let i = 0; i < 100; i++) {
     const o = rollOffers(s);
-    if (o.length !== C.offers.n || o.map((x) => x.bump).join() !== '1,2,3' || !o.every((x) => x.faction && x.biome && x.obj && Number.isFinite(x.seed))) ok = false;
+    if (o.length !== C.offers.n || o.map((x) => x.bump).join() !== '0,1,2' || !o.every((x) => x.faction && x.biome && x.obj && Number.isFinite(x.seed))) ok = false;
     if (new Set(o.map((x) => x.biome)).size < 3) grounds = false;
   }
-  check('three offers: an enemy, ground, objective and seed each, +1, +2 and +3', ok);
+  check('three offers: an enemy, ground, objective and seed each, at the operation\'s level, +1 and +2 (0.64)', ok);
   check('no two on the same ground', grounds);
   const fixed = rollOffers(s, Math.random, 'bugs');
   check('an enemy fixed in the settings: every offer is against it', fixed.every((x) => x.faction === 'bugs' && (x.obj === 'oil' || ['nuke', 'vip', 'fortress', 'evac'].includes(x.obj))));
   const st = rollOffers(s, Math.random, 'random', true);
-  check('a campaign\'s offers: its set mission at each bump', st.every((x) => x.story && !x.faction) && st.map((x) => x.bump).join() === '1,2,3');
+  check('a campaign\'s offers: its set mission at each bump', st.every((x) => x.story && !x.faction) && st.map((x) => x.bump).join() === '0,1,2');
   // pay: the same mission with a bump pays more for the same work
   const pay = (bump) => { const m = new Mission({ seed: 5102, faction: 'bots', biome: 'grass', difficulty: 4, events: false, bump }); m.earn('kills', 1000); return m.cr.total; };
   check('a bump pays more on every credit', pay(3) > pay(1) && pay(1) > pay(0) && Math.abs(pay(2) / pay(0) - (1 + 2 * C.offers.payPer)) < 0.01, `${pay(0)} / ${pay(1)} / ${pay(3)}`);

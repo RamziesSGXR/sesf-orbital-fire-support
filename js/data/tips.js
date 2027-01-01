@@ -9,7 +9,7 @@ const TIPS = new Proxy({}, { get: (_, k) => tl('tip.' + String(k)) });
 // What is going on this mission, in a few plain sentences.
 export function situation(info, objectives) {
   const f = FACTIONS[info.faction];
-  const job = objectives.map((o) => t('job.' + o));
+  const job = objectives.map((o) => t('job.' + o + (o === 'gun' && info.faction === 'bots' ? '.bots' : '')));     // (0.64: the bots' is a Fleet Carrier)
   const jobText = job.length > 1 ? t('job.then', { a: job[0], b: job[1] }) : job[0] || t('job.any');
   return [t('sit.1', { full: f.full, biome: t(`biome.${info.biome}.the`), job: jobText }), t('sit.2'), t('sit.3')];
 }

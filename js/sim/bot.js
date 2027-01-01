@@ -1,5 +1,6 @@
 // A simple bot that plays the destroyer through the same input API as a human: UAV scans, orbital strikes, SEAF drops,
 // the nuke, and shopping between missions. Used by the headless balance test and the ?bot=1 demo.
+import { canTake } from './strat.js';
 import { CONFIG as C } from '../config.js';
 import { buy, shopItems, seafStats } from '../data/kit.js';
 import { touchSquad } from './seaf.js';
@@ -76,7 +77,7 @@ export function botShop(kit, wallet) {
 
 // Put what the bot owns to use: empty slots first take the best unequipped orbital, then a newer orbital pushes out a bench one.
 const RANK = ['orb_rail', 'orb_laser', 'orb_380', 'util_med', 'orb_precision', 'orb_120', 'orb_napalm', 'orb_walk', 'orb_airburst', 'orb_gas', 'orb_ems',
-  'util_shield', 'util_smoke', 'util_sentry'];
+  'util_shield', 'util_smoke'];
 function equip(kit) {
   const ld = kit.loadout, on = () => ld.slice(0, kit.slots);
   for (const id of RANK) {
@@ -220,16 +221,14 @@ function utilTarget(m, st) {
   const n = near(m.hx, m.hy, 55);
   if (st.util === 'shield') return n >= 14 && m.squad.engaged ? { x: m.hx, y: m.hy } : null;
   if (st.util === 'smoke') return n >= 18 && m.squad.engaged ? { x: m.hx, y: m.hy } : null;
-  if (st.util === 'sentry') {
-    if (n < 8 && !(m.squad.state === 'hold')) return null;
-    const a = m.squad.dir || 0;
-    return { x: m.hx + Math.cos(a) * 8, y: m.hy + Math.sin(a) * 8 };
-  }
   return null;
 }
 
 function targetFor(m, st) {
   if (st.k === 'util') return utilTarget(m, st);
+  // (0.64) what it sends the squad: a sentry or a dome beside them in a fight, anything to carry or ride as soon as it is ready
+  if (st.k === 'turret' || st.k === 'shield') return m.squad.engaged || (m.squad.base && !m.squad.base.destroyed && m.squad.state === 'hold') ? { x: m.hx + 5, y: m.hy + 5 } : null;
+  if (['weapon', 'pack', 'dog', 'mech', 'frv', 'jump'].includes(st.k)) return m.hdAlive.some((a) => canTake(m, a, st)) ? { x: m.hx, y: m.hy } : null;
   const g = aimGeom(m, st), danger = g.danger;
   const hold = m.squad.state === 'hold' ? m.squad.base : null;
   const base = hold && !hold.destroyed && m.inZone(hold.x, hold.y, -6) && clearOfAllies(m, hold.x, hold.y, danger + hold.r) ? hold : null;

@@ -25,7 +25,7 @@ try {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
   const URL0 = `http://127.0.0.1:${PORT}/?skipstart`;
-  await page.goto(URL0); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+  await page.goto(URL0); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
   await page.goto(URL0);
   // the copy is kept within a few seconds of the first visit (a page served fresh, with no worker yet)
   const n = await page.evaluate(async () => { const t0 = Date.now(); let k = 0; while (Date.now() - t0 < 15000) { k = (await (await caches.open('orbital-fury-offline-v1')).keys()).length; if (k > 60 && (await caches.match(location.origin + '/js/main.js'))) break; await new Promise((r) => setTimeout(r, 250)); } return k; });
@@ -47,7 +47,7 @@ try {
   p2.on('pageerror', (e) => e2.push(String(e).slice(0, 160)));
   const F = 'file://' + root + 'dist/orbital-fury.html?skipstart';
   ok(fs.existsSync(root + 'dist/orbital-fury.html'), 'the one-file game is built');
-  await p2.goto(F); await p2.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+  await p2.goto(F); await p2.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
   await p2.goto(F); await p2.waitForTimeout(800);
   ok(await p2.evaluate(() => document.getElementById('btn-offline-t').classList.contains('hidden')), 'opened from the file, PLAY OFFLINE is hidden (it already is offline)');
   const r2 = await play(p2); ok(r2.t > 9 && r2.enemies > 0 && r2.squad > 0, 'the one-file game plays a mission with no network', r2);

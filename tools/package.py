@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the two release zips into release/ (needs Node for the bundle step, Python 3 standard library only).
 
-  Orbital-Fury-PC.zip           one self-contained HTML file plus launchers for Windows, Mac and Linux
+  Orbital-Fury-PC.zip           the one-file game, its soundtrack (music/) and launchers for Windows, Mac and Linux
   orbital-fury-web.zip          the repository to push to GitHub and serve with GitHub Pages
 """
 import pathlib, subprocess, zipfile
@@ -27,6 +27,8 @@ pc = rel / 'Orbital-Fury-PC.zip'
 folder = 'Orbital-Fury'
 with zipfile.ZipFile(pc, 'w') as z:
     add(z, root / 'dist' / 'orbital-fury.html', f'{folder}/Orbital-Fury.html')
+    for m in sorted((root / 'dist' / 'music').iterdir()):
+        add(z, m, f'{folder}/music/{m.name}')
     add(z, root / 'tools/pc/Play-Windows.bat', f'{folder}/Play-Windows.bat', crlf=True)
     add(z, root / 'tools/pc/Play-Mac.command', f'{folder}/Play-Mac.command', 0o755)
     add(z, root / 'tools/pc/Play-Linux.sh', f'{folder}/Play-Linux.sh', 0o755)
@@ -40,6 +42,7 @@ if shutil.which('makensis'):
     with tempfile.TemporaryDirectory() as td:
         t = pathlib.Path(td)
         shutil.copy(root / 'dist' / 'orbital-fury.html', t / 'Orbital-Fury.html')
+        shutil.copytree(root / 'dist' / 'music', t / 'music')
         shutil.copy(root / 'tools/win/orbital-fury.ico', t / 'orbital-fury.ico')
         (t / 'README.txt').write_bytes((root / 'tools/win/README-WIN.txt').read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'))
         subprocess.run(['makensis', '-V2', f'-DVERSION={ver}', f'-DSRC={td}', f'-DOUT={exe}', str(root / 'tools/win/installer.nsi')], check=True)

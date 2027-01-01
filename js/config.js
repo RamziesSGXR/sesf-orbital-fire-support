@@ -39,9 +39,8 @@ export const CONFIG = {
   // pool: how many chatters are remembered. nameMax: letters of a name shown. ignore: bots that never get a trooper or a vote.
   twitch:   { voteEvery: 120, voteSec: 30, firstVote: 60, options: ['troops', 'supply', 'patrol', 'flare'], troops: 4, pool: 300, nameMax: 14,
               ignore: ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'soundalerts', 'sery_bot'] },
-  // (0.62.8) The score is switched off for now: the game is to be heard from the field (see audio.js, the sounds placed where
-  // they are made). Set to true and the music, its volume and its style come back as they were.
-  musicOn:  false,
+  // The soundtrack (js/music.js, js/data/tracks.js). False: no music, and its two settings go with it.
+  musicOn:  true,
   solids:   { on: true, rock: 0.82, rockMin: 1.5, trunk: 0.2, trunkMin: 0.45, trunkMax: 0.9, base: 0.5, baseBy: { bugs: 0.85, bots: 0.85, squids: 0.5 }, spawner: 1, cannon: 0.95, node: 0.9, turret: 1, poi: 0.5, poiBy: { propaganda: 0.55, spore: 0.6 }, side: 0.8, sideBy: { rescue: 0, arty: 0.6 }, loot: 0.3, lootBy: { vault: 0.36, wreck: 0.5 }, oil: 0.36, nuke: 0.38, crash: 6, sentry: 1.3, pad: 0.45, padMax: 1.1, giveTicks: 45, giveDist: 1.5, thruSec: 3 },
   // The area of operations: each mission is fought in a square of the map, start metres across on the first mission and perMission
   // more on each one after, up to max. The first maps are small enough to clear completely.
@@ -136,14 +135,14 @@ export const CONFIG = {
   // downSight (0.31): a downed trooper sees only this share of his sight (and none of the player's view past it), and adds no strike zone.
   medic:    { range: 20, heal: 24, every: 1.3, hp: 90, close: 4, closeMul: 2, reviveR: 20, downSec: 14, reviveSec: 2.5, reviveHp: 0.4, downSight: 0.25 },
   // (0.50) An SESF coin: credits paid toward an armory item, base + per mission that counted in the operation it came from, at
-  // most max; one earned before 0.50 is worth old.
+  // most max.
   // (0.51) Commendations (data/perks.js): at most max an operation, offer to pick from after each mission; per stack: orbital
   // recharge -cd (never under min of it), Eagle rearm and pelican turnaround -rearm, ship gun damage and regeneration +dmg, SEAF
   // health and damage +hp, build costs -cost (never under min of the price)
   perks:    { max: 10, offer: 3, orb: { cd: 0.06, min: 0.5 }, eagle: { rearm: 0.08, min: 0.5 }, ship: { dmg: 0.08 }, seaf: { hp: 0.06 }, build: { cost: 0.08, min: 0.4 } },
   // (0.51) Choosing the next mission: offers to pick from, each a bump of bump[0] to bump[1] levels for that mission only (it pays
   // more, as any higher level does: difficulty.js reward, and payPer a level more on top)
-  offers:   { n: 3, bump: [1, 3], payPer: 0.15 },     // (payPer: every credit of a bumped mission x (1 + payPer x bump), on top)
+  offers:   { n: 3, bump: [0, 2], payPer: 0.15 },     // (payPer: every credit of a bumped mission x (1 + payPer x bump), on top)
   // (0.52) Work sites (sim/sites.js): cap workers inside, hp (patched up like any post; worked again at retake of it), r across, the
   // two buildings span metres apart; placed minFromLz to maxFromLz from the landing zone and clear of bases and objectives. Pays
   // pay credits a worker every payEvery seconds (at the mission's pay). At a full crew: orbital recharge -buff.orb (refinery),
@@ -153,8 +152,8 @@ export const CONFIG = {
   sites:    { on: true, cap: 6, hp: 2600, r: 16, span: 20, minFromLz: 110, maxFromLz: 380, minFromBase: 170, minFromObj: 150, retake: 0.5, tellSec: 25,
               pay: 4, payEvery: 10, buff: { orb: 0.3, cost: 0.35, uav: 0.35 },
               probe: { every: 40, base: 0.12, perMin: 0.025, perStar: 0.1, max: 0.85, size: [2, 6], growMin: 30, from: [110, 170] } },
-  coin:     { base: 300, per: 150, max: 4500, old: 750 },
-  // (0.50) Leader Command: SEAF within r of a Squad Leader (the bot Commander's jamR, its mirror) fire faster (rof) and hit more
+  coin:     { base: 300, per: 150, max: 4500 },
+  // (0.50) Leader Command: SEAF within r of a Squad Leader (as the bots do near an Agitator) fire faster (rof) and hit more
   // often (acc); each level after the first adds rofUp and accUp.
   leader:   { r: 22, rof: 0.12, rofUp: 0.06, acc: 0.08, accUp: 0.04 },
   // (0.40) a squad wiped out drops again together, wipeD metres from where it fell (on the quietest side, never near the map's edge)
@@ -272,7 +271,7 @@ export const CONFIG = {
       // (0.53.8) bugs: lighter hits all round, and a charger that no longer outruns a Helldiver or takes him in two blows (they
       // made bugs the hardest enemy at every level by far: at level 6 the bot lost half its missions to them, none to bots)
       bugs:   { L: { range: 5,  dmg: 4,  every: 0.8, acc: 0.9 },
-                M: { range: 18, dmg: 13, every: 1.5, acc: 0.8 },
+                M: { range: 5.5, dmg: 15, every: 1.1, acc: 0.85 },     // (0.64: a warrior fights with its claws; it spat from 18 m)
                 H: { range: 5.5, dmg: 30, every: 1.3, acc: 0.75, speed: 6.0 } },       // heavy runs at allies
       bots:   { L: { range: 38, dmg: 5,  every: 0.7, acc: 0.55 },
                 M: { range: 42, dmg: 17, every: 1.0, acc: 0.65 },
@@ -319,32 +318,30 @@ export const CONFIG = {
   // Heavies by faction: a bug heavy's armoured front lets through only `front` of a hit from ahead (within the arc cos > frontCos);
   // a bot heavy has hp x the health but weak points that crit more often (crit, added to the attacker's chance); a squid heavy
   // carries a shield (shield x its health) that soaks hits first and comes back at regen a second once it has not been hit for
-  // regenDelay seconds. The harvester's shield is a bubble bubR metres round it, like the commander's jammer ring: any hit from
+  // regenDelay seconds. The harvester's shield is a bubble bubR metres round it: any hit from
   // outside on a squid inside it (strikes from above too) hits the shield first. The Ultimatum's round goes through plates and shields alike.
   heavies:  { bugs: { front: 0.62, frontCos: 0.6 }, bots: { hp: 1.5, crit: 0.14 }, squids: { shield: 0.8, regen: 70, regenDelay: 6, bubR: 17 } },
   // Special mediums, alongside the others: `share` of the medium draws come out as the faction's own, no more than cap alive
   // (plus perMin a session minute, up to max). hp, speed and r scale or set the medium's; atk is its own attack. reward: kill
   // credits and score times this.
   //   bugs: the Hive Guard, an armoured melee blocker that leads the swarm straight in (front: like the charger's plate).
-  //   bots: the Commander, who hangs back behind the line. Within jamR of it no stratagem, orbital, UAV, Ship Gun round or
-  //         artillery shot can be called.
+  //   bots: the Heavy Devastator, behind a shield as wide as it is, its machine gun over the top of it (front).
   //   squids: the Fleshmob, a slow melee mass that soaks damage (soak: the share of each hit it takes).
-  // (0.40) Specials (the hive guard, the bot commander, the fleshmob: medium-sized, and paid reward x a medium) are drawn from the
+  // (0.40) Specials (the hive guard, the heavy devastator, the fleshmob: medium-sized, and paid reward x a medium) are drawn from the
   // heavy draws: share of them come out special. They share the heavies' cap and scale with them.
   special:  { share: 0.34, reward: 3,
               bugs:   { id: 'guard', hp: 1.7, speed: 1.25, r: 4.8, front: 0.55, frontCos: 0.5, atk: { range: 5.5, dmg: 22, every: 1.2, acc: 0.85 } },
-              // (0.40) the commander jams in bursts: jamSec on, then jamCool off (it shows when the next burst is coming)
-              bots:   { id: 'cmd',   hp: 1.4, speed: 0.9,  r: 4.3, jamR: 22, jamSec: 10, jamCool: 20, atk: { range: 44, dmg: 14, every: 1.1, acc: 0.65 } },
+              bots:   { id: 'hdev', hp: 1.5, speed: 0.95, r: 4.6, front: 0.45, frontCos: 0.55, atk: { range: 44, dmg: 5, every: 0.3, acc: 0.52 } },
               squids: { id: 'soak',  hp: 3,   speed: 1.1,  r: 5.2, soak: 0.6, atk: { range: 5.5, dmg: 38, every: 1.5, acc: 0.85 } } },
   // (0.54) One new enemy for each faction, rolled when a light (bugs) or a medium (bots, squids) is drawn and kept in e.v (a stream of
   // its own, m.vrng, so the map and the specials do not change).
-  //   bugs   LEAPER: a light bug that jumps the last stretch to its prey (minD..maxD metres, `sec` in the air at most, `cool` between
+  //   bugs   HUNTER: a light bug that jumps the last stretch to its prey (minD..maxD metres, `sec` in the air at most, `cool` between
   //          jumps); nothing can hurt it while it is in the air.
-  //   bots   ROCKETEER: a medium that stands and fires a barrage (n light rockets, `gap` s apart, each `flight` s in the air and landing
+  //   bots   ROCKET DEVASTATOR: a medium that stands and fires a barrage (n light rockets, `gap` s apart, each `flight` s in the air and landing
   //          within `scatter` m of where the volley was aimed), then reloads (atk.every).
-  //   squids BOMBARDIER: a medium with a mortar: it lobs a shell (flight s in the air, landing within scatter m of its aim) with a big
+  //   squids CRESCENT OVERSEER: a medium with a mortar: it lobs a shell (flight s in the air, landing within scatter m of its aim) with a big
   //          blast (splash), aimed at the middle of the thickest bunch of allies near its target, so a pile of troopers is the target.
-  //   (the rocketeer and the bombardier both aim at the densest bunch: C.variants.*.atk.splash is the blast radius)
+  //   (the rocket devastator and the crescent overseer both aim at the densest bunch: C.variants.*.atk.splash is the blast radius)
   variants: {
     bugs:   { id: 'leap', share: 0.22, hp: 1.15, speed: 1.0, minD: 12, maxD: 38, sec: 0.55, cool: 3.2 },
     bots:   { id: 'rkt',  share: 0.3, hp: 1.15, speed: 0.8, n: 6, gap: 0.14, flight: 0.9, scatter: 4.5, atk: { range: 64, dmg: 7, splash: 4, every: 8, acc: 0.7 } },
@@ -456,7 +453,7 @@ export const CONFIG = {
                 // (0.55) by faction: the bugs' bases have 3 to 8 holes (smaller, closer); the squids' spawners a light shield (shield hp,
                 // regen a second once regenDelay s unhit); the bots' bases turrets[0] turret(s), turrets[1] in a big one, turretHp each
                 fac: { bugs: { min: 3, max: 8, hp: 360, gap: 17, size: [18, 40] }, squids: { shield: 240, regen: 50, regenDelay: 5 }, bots: { turrets: [1, 2], turretHp: 650 } } } },
-  // (0.55) enemy turrets (sim/eturret.js): a bot base's and those on a Siege Walker's back
+  // (0.55) enemy turrets (sim/eturret.js): a bot base's and those on a Factory Strider's back
   eturret:  { range: 58, every: 1.25, dmg: 10, acc: 0.55, r: 3.2, turn: 3 },
   // The big base for the destroy-the-citadel objective.
   // Objective sites under siege (objectives.js siege): while the squad works an objective the enemy calls backup every `every`
@@ -517,7 +514,14 @@ export const CONFIG = {
   // is a budget: a medium counts wM lights and a heavy wH, softened by `crowd` (1: the crowd shrinks as fast as it hardens; 0:
   // not at all), so there are still more of them as the levels climb, but hundreds fewer than a crowd of lights would be
   // (level 20: about 390 alive, it was about 680). Groups get smaller by the whole weight to the power groupPow.
-  difficulty: { mix: { from: 8, noLight: 20, noMedium: 30, toM: 0.75, wM: 5, wH: 20, crowd: 0.6, groupPow: 0.8, groupMin: 3 },
+  difficulty: { mix: { from: 8, noLight: 20, noMedium: 30, ease: 2.2, toM: 0.75, wM: 5, wH: 20, crowd: 0.6, groupPow: 0.8, groupMin: 3 },
+                // (0.64) strength: how hard each level fights (1 to 20), on the scale the rules in difficulty.js are written in, where 10 is
+                // this file as tuned. The numbers and the toughness of the enemy, its backup and its super heavies go by it; the
+                // level's pay and its mix go by the level. Up to 6 it is the level itself; it climbs gently to 15, the last level a player can pick, and steeply past it.
+                strength: [1, 2, 3, 4, 5, 6, 6.4, 6.7, 6.9, 7, 7.15, 7.3, 7.4, 7.5, 7.6, 9.5, 12, 14, 17, 20],
+                // (0.64) advance: the credits an operation starts with on top of the usual, `per` for every level it is picked above `from`:
+                // with nothing but a new kit the top levels were lost on the first drop
+                advance: { from: 6, per: 2500 },
                 start: 3, spawn: 0.55, medium: 0.6, heavy: 0.4, boss: 0.3, curve: 1, reward: [0.75, 1.2], opBonus: 0.2, opBonusMax: 1.6, ramp: 0.6, beyond: 1, beyondSpawn: 2, hardCapMax: 1000, liveBeyond: 0.08,     // (0.31: ramp 0.39 -> 0.6, a level nearly every mission)
                 // war minutes at each level (1 to 10), war minutes a level past 10, and the share of each real session minute that counts
                 // (0.53.8) the levels step evenly up to 9: 3 is easy, 6 hard, 9 very hard (it was 0, 15, 37, 38 ... 42: level 3 was
@@ -583,7 +587,23 @@ export const CONFIG = {
   // Points of interest: random spots SEAF can take out for credits. Guarded by an enemy group that wakes when allies come close.
   // (0.18: fewer of these; the finds below are the rest)
   poi:      { min: 2, max: 4, hp: 520, r: 18, minFromLz: 260, spacing: 160, guardR: 130, rifleMul: 0.8,
-              kinds: { relay: { hp: 520, reward: 110, guards: 1 }, cache: { hp: 380, reward: 90, guards: 1 }, battery: { hp: 900, reward: 220, guards: 2 } } },
+              // (0.64) as in Helldivers 2 (sim/structures.js): size, how many on a map (2 if it does not say), health, what it pays, who guards it, the level it is first met at
+              kinds: {
+                bugs:   { hatch: { r: 12, hp: 420, reward: 100, guards: 1 }, lair: { r: 14, hp: 800, reward: 200, guards: 1, from: 3 } },
+                bots:   { mg: { r: 7, hp: 420, reward: 100, guards: 1 }, mortar: { r: 10, hp: 620, reward: 170, guards: 1, from: 2 }, aa: { r: 11, max: 1, hp: 620, reward: 170, guards: 1, from: 2 }, detector: { r: 12, max: 1, hp: 1100, reward: 200, guards: 1, from: 4 }, gunfac: { r: 17, max: 1, hp: 1500, reward: 260, guards: 1, from: 5 } },
+                squids: { lspire: { r: 9, hp: 420, reward: 110, guards: 1 }, gazer: { r: 7, hp: 420, reward: 110, guards: 1 }, gateway: { r: 12, hp: 900, reward: 200, guards: 1, from: 3 }, monolith: { r: 11, max: 1, hp: 1100, reward: 200, guards: 2, from: 4 }, gspire: { r: 15, max: 1, hp: 1300, reward: 240, guards: 1, from: 6 } } },
+              // R: how near an ally has to be (or how far it reaches), every: seconds between, cap: how many of its own may live at once
+              act: {
+                hatch:    { R: 45, n: 6 },
+                lair:     { R: 120, every: 34, cap: 2, first: 4 }, gunfac: { R: 150, every: 45, cap: 2, first: 6 }, gateway: { R: 130, every: 26, cap: 6, first: 4 },
+                mortar:   { R: [45, 150], every: 7.5, dmg: 26, splash: 6, off: 9, flight: 2.4 },
+                aa:       { R: 150 },
+                mg:       { R: 60, every: 0.34, dmg: 3.4, acc: 0.5, r: 3.2, turn: 2.2 },
+                detector: { R: 150, blind: 14, half: 0.3, turn: 0.42, every: 80, groups: 2 },
+                lspire:   { R: 25, charge: 1, every: 3.2, dmg: 30, chain: 3 },
+                gazer:    { R: 65, charge: 1.6, sec: 3, every: 6, follow: 3.2, w: 2.4, dps: 16 },
+                monolith: { touch: 4, dps: 45 },
+                gspire:   { R: 190, charge: 2.3, sec: 4, every: 11, follow: 3.6, w: 3.4, dps: 34 } } },
   // Finds: places worth a look that pay out small things to whoever walks into them (within r), Helldiver or SEAF. Nobody goes out
   // of their way for them: they lie near the ways the squad walks (within offR of the line from the drop to an objective or the
   // pad) or anywhere. n: how many on a full-size map (fewer on the small ones). By kind:
@@ -670,7 +690,8 @@ export const CONFIG = {
     //   gun), shotPay credits a shot; drops at it every dropEvery seconds (dropFaster less a shot fired, never under dropMin) of
     //   dropSize[0] growing to dropSize[1] troops, dropDist metres out; the mothership drawn shipOff metres from the gun.
     gun:    { hp: 5000, r: 9, zone: 26, shots: 5, chargeSec: 72, slowRate: 0.35, shotPay: 120, dropFirst: 30, dropEvery: 42, dropFaster: 5, dropMin: 20,
-              dropSize: [5, 12], dropDist: [150, 220], repair: 30, shipOff: [0, -260] },
+              dropSize: [5, 12], dropDist: [150, 220], repair: 30, shipOff: [0, -260],
+              carrierN: 3, carrierDy: 95 },     // (0.64) the bots' Fleet Carrier: groups in the dropship each hit brings; it hangs this much nearer
     // dome (squids): a shield dome (R) over a couple of warp-ship bases (bases, baseR from the middle) and the generator tower at
     //   its middle, with nodes beside the tower (nodeR from it, nodeHp). The dome stops every hit from outside it (strikes, the ship
     //   gun, fire from outside); anyone inside can fight. Knock out every node and the dome falls; then destroy the bases.
@@ -699,12 +720,14 @@ export const CONFIG = {
   strat: {
     // callSec: every call takes this long on top of the stratagem's own delay (the beacon is thrown and the ship lines up), so the
     // marked ground shows for longer; the Helldivers aim where the enemy will be by then, and only inside their own strike zone.
-    slots: 16, groups: 4, perGroup: 4, dmgMul: 0.2, swMul: 0.37, cdMul: 1.5, callGapSec: 1.2, startDelaySec: [8, 30], callSec: 2.2, leadMax: 45,
-    // (0.26) heavy weapons in the draw: each Helldiver gets one this often, and in the rest of the draw one is this many times as
-    // likely as anything else (about 1.2 each on average)
-    heavyW: { each: 0.9, weight: 3 },
+    slots: 16, groups: 4, perGroup: 4, dmgMul: 0.2, swMul: 0.37, gasAcc: 0.5, cdMul: 1.5, callGapSec: 1.2, startDelaySec: [8, 30], callSec: 2.2, leadMax: 45,
+    // (0.26) heavy weapons in the draw: each Helldiver gets one this often
+    heavyW: { each: 0.9 },
+    draw: { strike: 7, defense: 5, weapon: 1.5, gear: 2.5, shared: 1.3 },     // (0.64) what the rest of the draw leans toward (data/strat.js rollLoadout)
     frv:   { hp: 800, speed: 14, life: 160, seats: 4, gunRange: 70, gunDmg: 62, gunEvery: 0.42, ejectAt: 0.25, dropSec: 4 },
-    mech:  { hp: 850, armor: 0.5, gatAmmo: 500, rktAmmo: 12, dropSec: 5 },
+    mech:  { hp: 850, armor: 0.5, gatAmmo: 500, rktAmmo: 12, dropSec: 5,     // (0.64) a and b: its two arms (data/arsenal.js has the other exosuits')
+             a: { every: 0.15, dmg: 6.5, splash: 0, range: 42, acc: 0.8, mult: { L: 1, M: 0.7, H: 0.25, B: 0.05 }, snd: 'mechgat' },
+             b: { every: 3.5, dmg: 260, splash: 5, range: 80, acc: 0.9, flight: 0.45, mult: { L: 1, M: 1, H: 0.7, B: 0.2 }, snd: 'mechrkt', prefer: 'HM' } },
     dog:   { hp: 140, life: 150, range: 38, every: 0.45, dmg: 9 },
     jump:  { sec: 40, speedMul: 1.7 },
   },
@@ -724,6 +747,7 @@ export const CONFIG = {
           // (0.55.1) arrivals: sec long, the impact at `hit` of the way (render/bossin.js draws them)
           arrive: { bugs: { sec: 3.2, hit: 0.45 }, bots: { sec: 2.8, hit: 0.55 }, squids: { sec: 3.4, hit: 0.7 } },
           reinf: { from: 10, perLevel: 0.012, max: 0.35, botsAfter: 4, perDown: 0.04, maxPer: 3, gapSec: 100, minT: 120 },
+          // (0.64: the Bile Titan, the Factory Strider and the Leviathan, which flies)
           // (0.59) all three about 20,000 to kill (3x what the old 600-round heavy-penetrating gun could do to one); the colossus's
           // shield counts toward it
           bugs:   { hp: 20000, r: 10, speed: 2.3, stop: 7,
@@ -735,10 +759,29 @@ export const CONFIG = {
                     cannon: { range: 62, dmg: 26, splash: 4, every: 1.6, acc: 0.7 }, deploy: { every: 30 },
                     // (0.55) turrets on its back (x, y in its radii, +x forward), as a bot base's (C.eturret), damage x turretMul
                     turrets: [[-0.45, -0.42], [-0.45, 0.42]], turretMul: 1.2 },
-          squids: { hp: 14000, shield: 6000, regen: 120, regenDelay: 7, r: 12, speed: 1.9, stop: 48,
+          squids: { hp: 14000, shield: 6000, regen: 120, regenDelay: 7, r: 12, speed: 1.9, stop: 48, fly: true,
                     // (0.55) walk: its beam walks the ground like the orbital laser (enemies.js colossusBeam): charge s, then dur s
                     // burning width across at dps, starting lead m short of the target and steering at follow m/s; every s between
-                    walk: { range: 78, charge: 2.2, lock: 0.6, dur: 5, dps: 60, width: 6, follow: 7, lead: 16, every: 7 } } },
+                    walk: { range: 78, charge: 2.2, lock: 0.6, dur: 5, dps: 60, width: 6, follow: 7, lead: 16, every: 7 } },
+          // (0.64) the other giants, by id (boss.js giantOf picks): what each has besides or instead of its faction's own. from: the
+          // lowest level it comes at; w: how often, against the faction's first; strain: only in that subfaction's missions, and always
+          // the one there
+          more: {
+            bugs: {
+              stitan: { strain: 'spore', hp: 18000, speed: 2.7, spore: true },
+              // flies: round and round out of reach of nothing, then low across the squad in a line of fire
+              dragon: { from: 8, w: 0.6, hp: 13000, r: 10, speed: 5, fly: true, orbit: 62, run: { every: 9, first: 5, n: 10, gap: 5.5, warn: 0.5, splash: 10, dmg: 28, speed: 3.2, pool: { kind: 'fire', r: 4.5, sec: 6, dps: 12 } } },
+              // comes up, rains bile on them, goes under and comes up somewhere else
+              hive: { from: 11, w: 0.35, hp: 30000, r: 15, speed: 0, burrow: { up: 13, down: 4.5, near: [34, 46] },
+                      spray: { first: 2.5, every: 5.5, range: 80, n: 16, cone: 1.1, dmg: 18, splash: 5, flight: 1.4, pool: { r: 5, dps: 16, sec: 7 } }, slam: { range: 20, dmg: 60 } },
+            },
+            bots: {
+              vox: { strain: 'cyb', hp: 19000, r: 11, speed: 1.6, tracks: true, deploy: null, turrets: null, blast: { r: 16, dmg: 90 },
+                     cannon: { range: 62, dmg: 22, splash: 4, every: 1.3, acc: 0.7 }, mini: { range: 30, dmg: 6, every: 0.14, acc: 0.55 },
+                     missiles: { first: 5, every: 10, n: 6, gap: 0.25, flight: 2.2, scatter: 12, dmg: 34, splash: 6 } },
+            },
+            squids: {},
+          } },
   // Resupply on request: the Helldivers ask, the player loads a pod in slow motion (cells per compartment, fillSec real seconds at
   // the most), and a load finished within fastSec real seconds boosts the Helldivers' damage and pace for boostSec.
   supply:   { firstSec: 60, need: 1.5, askSec: 30, cells: 4, fillSec: 13, slowmo: 0.25, fastSec: 5, dropSec: 3.5, cooldownSec: 75, declineCooldownSec: 60,
@@ -765,5 +808,5 @@ export const CONFIG = {
               // (0.62.26) PLAY OFFLINE on a computer: the newest PC download (.github/workflows/offline-download.yml builds it)
               offlineUrl: 'https://github.com/RamziesSGXR/sesf-orbital-fire-support/releases/latest/download/Orbital-Fury-PC.zip',
               offlineWin: 'https://github.com/RamziesSGXR/sesf-orbital-fire-support/releases/latest/download/Orbital-Fury-Setup.exe',     // (Windows: the installer)
-              version: '0.63.0' },
+              version: '0.64.0' },
 };

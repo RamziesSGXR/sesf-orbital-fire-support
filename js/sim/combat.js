@@ -6,6 +6,8 @@ import { uavBuff } from '../data/kit.js';
 import { coverMul } from './cover.js';
 import { alertGroup, noise } from './enemies.js';
 import { medicNear, goDown } from './seaf.js';
+import { packTakes } from './packs.js';     // (0.64)
+import { blastShare, onHurt, lastGasp } from './roster.js';     // (0.64)
 
 // ---------- hits from behind and critical hits ----------
 // The multiplier for one hit on tgt coming from (fx, fy): more from behind (the back of every unit is its weak side, and a heavy's
@@ -64,11 +66,10 @@ export function reveal(m, e) {
 export const revealed = (m, e) => e.revealUntil > m.t;
 export const locked = (m, e) => e.revealUntil > m.t && m.t - e.revealFrom >= C.reveal.lockSec;
 
-// A commander's jammer: the enemy jamming (x, y), if any. Nothing the destroyer or the squad calls down can land there.
-// (0.37) A jammer site (sides.js: the spore spewer, stratagem jammer or cognitive disruptor) does the same over its reach R, but the
+// (0.37) A jammer site (sides.js: the spore spewer, stratagem jammer or cognitive disruptor) jamming (x, y), if any: nothing the
+// destroyer or the squad calls down can land within its reach R, but the
 // ship gun's direct fire and SEAF's grenades still get through it (gun: true leaves the sites out).
 export function jammedAt(m, x, y, pad = 0, gun = false) {
-  for (const e of m.jammers || []) if (!e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= (e.jamR + pad) ** 2) return e;
   if (!gun) for (const s of m.sides || []) if (s.kind === 'jammer' && !s.done && !s.failed && (s.x - x) ** 2 + (s.y - y) ** 2 <= (s.R + pad) ** 2) return s;
   return null;
 }
@@ -108,6 +109,7 @@ export function soakBubble(m, b, dmg) {
 export function hurtEnemy(m, e, dmg, by, fx, fy, cs, pierce = false, armor = 1) {
   if (e.dead || !(dmg > 0)) return 0;
   if (e.lp) return 0;                          // (0.54) a leaper in mid-jump cannot be hit
+  if (e.boss && e.under) return 0;             // (0.64) a hive lord under the ground
   if (e.arriveUntil && m.t < e.arriveUntil) return 0;     // (0.55.1) a super heavy still arriving
   if (e.cover && covered(e)) return 0;
   if (!pierce && m.bubbles && m.bubbles.length) {
@@ -116,21 +118,22 @@ export function hurtEnemy(m, e, dmg, by, fx, fy, cs, pierce = false, armor = 1) 
   }
   const k = hitMul(m, e, fx, fy, cs === undefined ? (by === 'player' ? 'player' : 'ally') : cs, pierce);
   dmg *= k * (e.soak && !pierce ? e.soak : 1);     // the fleshmob takes only part of every hit
-  if (e.shield > 0 && !pierce) {         // a shield (a squid heavy, the Warp Colossus) soaks up damage first, at full strength
+  if (e.shield > 0 && !pierce) {         // a shield (a squid heavy, the Leviathan) soaks up damage first, at full strength
     const soak = Math.min(e.shield, dmg);
     e.shield -= soak; e.shieldAt = m.t; dmg -= soak;
     const bd = m.stats.bossDmg || (m.stats.bossDmg = {}); bd.shield = (bd.shield || 0) + soak;
-    if (dmg <= 0) { e.hurtAt = m.t; return 0; }
+    if (dmg <= 0) { if (e.nd) onHurt(m, e); e.hurtAt = m.t; return 0; }
   }
   dmg *= armor;                          // what gets through meets the armour
   if (m.hitFlags && (by === 'player' || dmg >= 60)) m.emit('crit', { x: e.x, y: e.y, f: m.hitFlags, by });
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg; e.hurtAt = m.t;
+  if (e.nd) onHurt(m, e);
   m.stats.dmg[by] += dealt;
   if (e.boss) { const bd = m.stats.bossDmg || (m.stats.bossDmg = {}); bd[by] = (bd[by] || 0) + dealt; }
   if (m.hitFlags & 1) m.stats.backHits = (m.stats.backHits || 0) + 1;
   if (m.hitFlags & 2) m.stats.crits = (m.stats.crits || 0) + 1;
-  if (e.hp <= 0) m.killEnemy(e, by);
+  if (e.hp <= 0) { if (!(e.nd && lastGasp(m, e, by))) m.killEnemy(e, by); }
   else if (e.g && e.g.state === 'patrol') e.g.hitAt = m.t;      // a patrol that is shot at may call for help (see reinforce.js)
   return dealt;
 }
@@ -143,7 +146,7 @@ export function damageArea(m, x, y, rad, dmg, mult, by = 'player', friendly = tr
   ABOVE = (fx === x && fy === y) || cs === 'gun';      // a strike or a Ship Gun round, not a rocket fired along the ground
   // (0.26) a Ship Gun round that lands on a medium's or a heavy's body hits it (the gun is heavy-penetrating: see GUN_MULT), not
   // only one that lands within its blast of the centre; light enemies are small enough that the centre is what counts
-  const body = cs === 'gun';
+  const body = cs === 'gun', above0 = ABOVE;
   m.eGrid.near(x, y, body ? rad + C.gun.bodyMax : rad, (e, d2) => {
     if (body && d2 > rad * rad && (e.kind === 'L' || d2 > (rad + (e.r || 0) * C.gun.body) ** 2)) return;
     alertGroup(m, e.g);
@@ -160,7 +163,8 @@ export function damageArea(m, x, y, rad, dmg, mult, by = 'player', friendly = tr
       }
       if (m.t - (m._gunHitT || -9) > 0.03) { m._gunHitT = m.t; m.emit('gunhit', { x: e.x, y: e.y, fac: m.faction.id, kind: e.kind, boss: !!e.boss }); }
     }
-    hurtEnemy(m, e, dmg, by, fx, fy, cs, false, k0);   // (a few blasts set their own share for a super heavy)
+    const sh = e.nd && !body ? blastShare(m, e, dmg, above0) : 1;     // (0.64) one in the air is over most of a blast on the ground
+    if (sh > 0) hurtEnemy(m, e, dmg * sh, by, fx, fy, cs, false, k0);   // (a few blasts set their own share for a super heavy)
   });
   const above = ABOVE; ABOVE = false;
   if (rad >= 2.5) damageRock(m, x, y, rad, dmg * Math.max(mult.B ?? 0.3, 0.3));     // (0.59) a big rock in it takes the hit, and may break up
@@ -218,6 +222,11 @@ function tryDodge(m, a, dmg) {
 
 // raw: true skips the armor (friendly fire from the destroyer is full strength). (fx, fy): where an enemy hit comes from, so a
 // shot in the back hurts more; enemy hits can crit too.
+// (0.64) near a Helldiver carrying the flag, everyone takes a little less
+function flagMul(m, a) {
+  for (const o of m.hdAlive) if (o.sw && o.sw.flag && (o.x - a.x) ** 2 + (o.y - a.y) ** 2 <= o.sw.flag.r ** 2) return o.sw.flag.take;
+  return 1;
+}
 export function hurtAlly(m, a, rawDmg, by, raw = false, src = null, fx, fy) {
   if (a.dead || !(rawDmg > 0)) return;
   // inside a building (posts.js): the building takes it
@@ -227,11 +236,13 @@ export function hurtAlly(m, a, rawDmg, by, raw = false, src = null, fx, fy) {
   a.hurtAt = m.t;
   a.lastSrc = src || (by === 'player' ? 'friendly' : 'enemy');
   if (a.mech && a.mech.hp > 0) {
-    a.mech.hp -= absorb(m, a.x, a.y, rawDmg) * (raw ? 1 : C.strat.mech.armor);
+    const sh = a.mech.shield, fa = sh && fx !== undefined && fx !== null ? Math.abs(Math.atan2(Math.sin(Math.atan2(fy - a.y, fx - a.x) - (a.aimA || 0)), Math.cos(Math.atan2(fy - a.y, fx - a.x) - (a.aimA || 0)))) : 9;
+    a.mech.hp -= absorb(m, a.x, a.y, rawDmg) * (raw ? 1 : C.strat.mech.armor) * (sh && fa <= sh.arc ? sh.take : 1);
     if (a.mech.hp <= 0) m.mechDown(a);
     return;
   }
   let dmg = absorb(m, a.x, a.y, rawDmg * (raw ? 1 : ALLY[a.type].armor * (a.armorMul || 1)));
+  if (dmg > 0 && by === 'enemy') { dmg = packTakes(m, a, dmg, fx, fy); dmg *= flagMul(m, a); }     // (0.64) a shield on his back or beside him, and the flag
   if (dmg <= 0) return;
   if (a.type === 'H' && by === 'enemy' && !raw) dmg = Math.min(dmg, a.maxHp * C.hd.maxHit);     // nothing kills a healthy Helldiver in one hit
   a.hp -= dmg;
@@ -252,6 +263,8 @@ export function hurtAsset(m, s, dmg) {
   if (s.hp <= 0) m.destroyAsset(s, 'killed');
 }
 
+// Who did it, for the report of a loss: the enemy's own id (roster, variant or special), or its size.
+export const whoIs = (e) => (e.boss ? 'boss.' + e.bk : e.n || e.v || e.sub || e.kind);
 export function hurtTarget(m, tgt, dmg, by, src = null, fx, fy) {
   if (tgt.civ) m.hurtCiv(tgt, dmg, by);
   else if (tgt.kind) hurtAsset(m, tgt, dmg); else hurtAlly(m, tgt, dmg, by, false, src, fx, fy);
@@ -313,6 +326,7 @@ const PICK_TRIES = 5, candE = [], candD = [];
 export function pickClear(m, a, range, accept) {
   candE.length = 0; candD.length = 0;
   m.eGrid.near(a.x, a.y, range, (e, d2) => {
+    if (e.cloaked) return;                      // (0.64) a stalker nobody has seen
     if (e.cover && covered(e)) return;          // still under its ship: not worth a bullet yet
     if (accept && !accept(e)) return;
     // keep the PICK_TRIES nearest (insertion into a short sorted list)
@@ -348,11 +362,12 @@ export function fireShot(m, src, e, prof, by, side = 'a', snd = '') {
     if (b) prof = { ...prof, acc: prof.acc * BANDS.acc[b], dmg: prof.dmg * BANDS.dmg[b] };
   }
   if (src.face !== undefined && !src.kind) { src.aimA = Math.atan2(e.y - src.y, e.x - src.x); src.aimUntil = m.t + 0.7; }   // turn to the target
+  else if (src.kind === 'vehicle') src.gunA = Math.atan2(e.y - src.y, e.x - src.x);     // (0.64: for its turret's picture)
   const rng = m.rng, hit = rng.next() < prof.acc;
   let tx = e.x, ty = e.y;
   if (!hit) { const [ox, oy] = rng.inDisc(4.5); tx += ox; ty += oy; }
   const big = (prof.splash || 0) > 0 || prof.dmg >= 60;
-  m.emit('tracer', { x: src.x, y: src.y, tx, ty, s: side, hit, big, fl: prof.flight || 0, snd });
+  m.emit('tracer', { x: src.x, y: src.y, tx, ty, s: side, hit, big, fl: prof.flight || 0, snd, laser: !!prof.laser });
   alertGroup(m, e.g);
   const mult = prof.mult || { L: 1, M: 1, H: 1, B: 0.1 };
   if (prof.flight > 0) {
@@ -374,6 +389,7 @@ export function fireShot(m, src, e, prof, by, side = 'a', snd = '') {
     // (0.58) a round that hits armour heavier than it can go through may glance off (the more it is outmatched, the likelier):
     // it still does a little (durability damage), and flies off somewhere else. Any hit does at least minPen of its damage.
     const R = C.ric, k = Math.max(R.minPen, e.boss && mult.boss !== undefined ? mult.boss : mult[e.kind] ?? 1);
+    if (prof.pierce) { hurtEnemy(m, e, prof.dmg, by, src.x, src.y, undefined, true, k); return true; }     // (0.64) through any shield, and never glancing off
     const ch = k >= 1 ? R.base : Math.min(R.max, R.base + (1 - k) * R.perGap);
     if ((m.vrng || m.rng).next() < ch) {
       m.stats.ricochets = (m.stats.ricochets || 0) + 1;

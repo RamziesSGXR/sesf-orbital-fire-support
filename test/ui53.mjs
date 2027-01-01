@@ -22,13 +22,13 @@ const shot = (n) => page.screenshot({ path: `/tmp/ui53-${n}.png` });
 
 // ---------------------------------------------------------------- the save reset
 await page.goto(BASE); await wait(300);
-await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.callsign', '"OLDTIMER"');
+await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); localStorage.setItem('ofs.callsign', '"OLDTIMER"');
   localStorage.setItem('ofs.session', JSON.stringify({ callsign: 'OLDTIMER', missions: [], n: 3 })); localStorage.setItem('ofs.campaign', '{"done":[1,2]}'); localStorage.setItem('ofs.coins', '7'); });
 await page.goto(BASE); await wait(900);
 const wipe = await ev(() => ({ on: !!document.getElementById('tt-wiped') && getComputedStyle(document.getElementById('tt-wiped')).display !== 'none' && !document.getElementById('tt-wiped').classList.contains('hidden'),
   t: (document.getElementById('tt-wiped') || {}).textContent || '', s: localStorage.getItem('ofs.session'), c: localStorage.getItem('ofs.campaign'), coins: localStorage.getItem('ofs.coins'), cs: localStorage.getItem('ofs.callsign') }));
 check('an old save: the title says the saves were reset for this update', wipe.on && wipe.t.length > 20, JSON.stringify(wipe).slice(0, 200));
-check('...the run and the campaign progress are gone; the callsign and SESF coins are kept', wipe.s === null && wipe.c === null && wipe.coins === '7' && wipe.cs === '"OLDTIMER"', JSON.stringify(wipe).slice(0, 200));
+check('...the run and the campaign progress are gone; so are the SESF coins; the callsign is kept', wipe.s === null && wipe.c === null && wipe.coins === null && wipe.cs === '"OLDTIMER"', JSON.stringify(wipe).slice(0, 200));
 await shot('wiped');
 await page.goto(BASE); await wait(700);
 check('...and only once', await ev(() => { const w = document.getElementById('tt-wiped'); return !w || w.classList.contains('hidden') || getComputedStyle(w).display === 'none'; }));
@@ -61,7 +61,7 @@ check('...and START begins chapter 1', into.ch === 1 || into.story, JSON.stringi
 
 // ---------------------------------------------------------------- the defence gun in the city
 await page.goto(`${BASE}?skipstart&seed=7611&faction=squids&biome=city&objective=gun&tod=18`); await wait(300);
-await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
 await page.goto(`${BASE}?skipstart&seed=7611&faction=squids&biome=city&objective=gun&tod=18`); await wait(900);
 await click('btn-play'); await wait(300);
 await ev(() => { document.getElementById('callsign').value = 'ui53'; }); await click('btn-lock'); await wait(300);

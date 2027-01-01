@@ -10,7 +10,9 @@ import { orbStats, uavStats, gunStats, buildStats, buildLevel, hangarStats } fro
 import { noise, alertGroup } from './enemies.js';
 import { ffBlast, damageArea, hurtEnemy, jammedAt } from './combat.js';
 import { domeAt } from './ops.js';
-import { strikeAt, queueZone, destroyAsset } from './strat.js';
+import { strikeAt, queueZone, destroyAsset, deliver, canTake } from './strat.js';
+import { GEAR_K } from '../data/strat.js';
+import { aaAt } from './structures.js';
 
 export const SLOT_ARTY = 8, ORB_SLOTS = 5;
 export const UAV_REACH = 70;       // a UAV can be dropped this far beyond the strike zone of the allies
@@ -128,7 +130,9 @@ function fireArty(m, s) {
 }
 
 // The footprint of an orbital for aiming: how big each blast is and how far the shells spread around the aim point.
+const isHelp = (st) => st.k === 'util' || st.k === 'turret' || st.k === 'shield' || GEAR_K.has(st.k);
 export function aimGeom(m, st) {
+  if (st.k !== 'util' && isHelp(st)) return { splash: st.k === 'shield' ? st.r : 3, spread: 0, danger: 0 };     // (0.64) something sent down, not a strike
   const splash = (st.zone ? st.zone.r : st.beam ? st.beam.width / 2 : st.splash || 0) * (st.zone ? 1 : m.biome.splash);
   const spread = st.pat === 'scatter' ? st.len : st.pat === 'line' || st.pat === 'walk' ? st.len / 2 : st.beam ? st.beam.leash : 0;
   return { splash, spread, danger: splash + spread + 5 };
@@ -136,7 +140,7 @@ export function aimGeom(m, st) {
 
 // A shell lands. by says who fired it; friendly = whether it hurts allies (only the player's strikes do).
 function explode(m, sh) {
-  const by = sh.by || 'player', friendly = sh.friendly !== false;
+  const by = sh.by || 'player', friendly = sh.friendly === 'none' ? 'none' : sh.friendly !== false;
   // (0.26) the Ultimatum: a blast that kills every enemy in it, through armour and shields; a super heavy loses a big piece
   if (sh.ultAoe) {
     if (sh.miss) { const [ox, oy] = m.rng.inDisc(sh.ultAoe * 0.8); sh.x += ox; sh.y += oy; }
@@ -190,6 +194,7 @@ function fireOrbital(m, idx) {
   if (!m.inZone(p.aimX, p.aimY) && !(st.k !== 'util' && m.nearLock(p.aimX, p.aimY))) return deny(m, 'nocoverage', COMMS.noCoverage);   // a locked enemy can be hit anywhere
   if (st.k === 'util') return callUtil(m, s, st);
   if (st.k === 'mines') return callMines(m, s, st);
+  if (st.k === 'turret' || st.k === 'shield' || GEAR_K.has(st.k)) return callGear(m, s, st);     // (0.64)
   // into a free-fire zone the Helldivers asked for: the destroyer recharges faster, so the gunner can saturate it
   s.readyAt = t + st.cd * orbCdMul(m.kit) * orbSiteMul(m);     // (0.51: the Orbital Efficiency commendation; 0.52: a worked refinery)
   if (st.cat === 'EAGLE') eagleUse(m, s);
@@ -272,12 +277,39 @@ function landMines(m, u) {
   m.emit('util_land', { util: 'mines', x: u.x, y: u.y, r: st.r });
 }
 
+// (0.64) What the Helldivers use themselves, sent down by the gunner. Sentries, emplacements and the relay stand where the gunner
+// aims; a weapon, a backpack, an exosuit or a vehicle goes to the Helldiver nearest that point who can take it.
+export function taker(m, st, x, y) {
+  let best = null, bd = Infinity;
+  for (const a of m.hdAlive) { if (a.dead || !canTake(m, a, st)) continue; const d = (a.x - x) ** 2 + (a.y - y) ** 2; if (d < bd) { bd = d; best = a; } }
+  return best;
+}
+function callGear(m, s, st) {
+  const p = m.player, t = m.t, who = GEAR_K.has(st.k) && st.k !== 'dog' ? taker(m, st, p.aimX, p.aimY) : null;
+  if (GEAR_K.has(st.k) && st.k !== 'dog' && !who) return deny(m, 'notaker', tr('c.noTaker'));
+  const x = p.aimX, y = p.aimY, delay = st.k === 'frv' ? C.strat.frv.dropSec : st.k === 'mech' ? C.strat.mech.dropSec : 3.5;
+  if (!m.terrain.isLand(x, y)) return deny(m, 'water', COMMS.noWater);
+  s.readyAt = t + st.cd * orbCdMul(m.kit) * orbSiteMul(m);
+  m.utilQ.push({ at: t + delay, st, x, y, id: s.id, gear: true });
+  m.markers.push({ type: 'pod', x, y, r: st.k === 'shield' ? st.r : 6, start: t, end: t + delay, id: s.id, util: 'gear' });
+  m.stats.utils = (m.stats.utils || 0) + 1; m.stats.shots++; m.stats.stratBy[s.id] = (m.stats.stratBy[s.id] || 0) + 1;
+  m.emit('util_call', { id: s.id, util: 'gear', name: st.name, x, y, delay });
+  m.radio(COMMS.utilCall(st.name), 'util', 2);
+  return true;
+}
+function landGear(m, u) {
+  if (u.st.k === 'turret' || u.st.k === 'shield') for (const a of m.assets) if (!a.dead && a.ship && a.sid === u.id) destroyAsset(m, a, 'replaced');
+  deliver(m, { type: u.st.k, sid: u.id, d: u.st, ship: true, team: -1, x: u.x, y: u.y, who: GEAR_K.has(u.st.k) ? taker(m, u.st, u.x, u.y) : null });
+  m.emit('util_land', { util: 'gear', x: u.x, y: u.y, r: 4 });
+}
+
 // ---------------------------------------------------------------- ship utilities
 // Help for the squad instead of firepower: a pod (or a canister of smoke, or medical nanites) comes down where the player aims.
 function callUtil(m, s, st) {
   const p = m.player, t = m.t, x = p.aimX, y = p.aimY;
-  if ((st.util === 'sentry' || st.util === 'shield') && !m.terrain.isLand(x, y)) return deny(m, 'water', COMMS.noWater);
+  if (st.util === 'shield' && !m.terrain.isLand(x, y)) return deny(m, 'water', COMMS.noWater);
   s.readyAt = t + st.cd * orbCdMul(m.kit) * orbSiteMul(m);     // (0.51: the Orbital Efficiency commendation; 0.52: a worked refinery)
+  if (st.cat === 'EAGLE') { eagleUse(m, s); const q = Math.atan2(y - m.hy, x - m.hx), L = 520, ux = Math.cos(q), uy = Math.sin(q); m.emit('flyby', { x1: x - ux * L, y1: y - uy * L, x2: x + ux * L, y2: y + uy * L, at: t + st.delay - 1.6, dur: 3.2 }); }
   m.utilQ.push({ at: t + st.delay, st, x, y, id: s.id });
   m.markers.push({ type: 'pod', x, y, r: st.r || (st.zone ? st.zone.r : 6), start: t, end: t + st.delay, id: s.id, util: st.util });
   m.stats.utils = (m.stats.utils || 0) + 1; m.stats.shots++;
@@ -289,7 +321,8 @@ function callUtil(m, s, st) {
 function landUtil(m, u) {
   const t = m.t, st = u.st;
   if (u.mines) { landMines(m, u); return; }
-  if (st.util === 'med') {
+  if (u.gear) { landGear(m, u); return; }
+  if (st.util === 'med' || st.util === 'cheer') {
     let n = 0;
     for (const a of m.alive) {
       if (a.dead || (a.x - u.x) ** 2 + (a.y - u.y) ** 2 > st.r * st.r) continue;
@@ -298,7 +331,7 @@ function landUtil(m, u) {
       n++;
       m.emit('heal', { x: u.x, y: u.y, tx: a.x, ty: a.y, id: a.id });
     }
-    m.emit('util_land', { util: 'med', x: u.x, y: u.y, r: st.r, n });
+    m.emit('util_land', { util: st.util, gold: u.id === 'orb_confetti', x: u.x, y: u.y, r: st.r, n });
     return;
   }
   if (st.util === 'smoke') {
@@ -307,12 +340,10 @@ function landUtil(m, u) {
     m.emit('util_land', { util: 'smoke', x: u.x, y: u.y, r: st.zone.r });
     return;
   }
-  // a shield dome or a sentry: one of each at a time from the ship, the new one replaces the old
-  for (const a of m.assets) if (!a.dead && a.sid === u.id) destroyAsset(m, a, 'replaced');
+  // a shield dome: one at a time from the ship, the new one replaces the old
+  for (const a of m.assets) if (!a.dead && a.ship && a.sid === u.id) destroyAsset(m, a, 'replaced');
   const base = { id: m.nextId++, sid: u.id, x: u.x, y: u.y, born: t, dead: false, hurtAt: -9, name: st.name, ship: true };
-  const a = st.util === 'shield'
-    ? { ...base, kind: 'shield', hp: 60, maxHp: 60, shield: st.shield, maxShield: st.shield, r: st.r, until: t + st.life, life: st.life }
-    : { ...base, kind: 'turret', hp: st.t.hp, maxHp: st.t.hp, ammo: st.t.ammo, maxAmmo: st.t.ammo, p: st.t, cool: 0.6, scan: 0, tgt: null, face: m.squad.dir || 0, focus: null, r: 3.5, snd: 'ac' };
+  const a = { ...base, kind: 'shield', hp: 60, maxHp: 60, shield: st.shield, maxShield: st.shield, r: st.r, until: t + st.life, life: st.life };
   m.assets.push(a);
   m.emit('asset_new', { kind: a.kind, sid: u.id, x: u.x, y: u.y });
   m.emit('util_land', { util: st.util, x: u.x, y: u.y, r: st.r || 4 });
@@ -321,9 +352,9 @@ function landUtil(m, u) {
 export function fireSlot(m, idx) {
   const p = m.player, s = p.slots[idx];
   if (!s || s.type === 'empty') return false;
-  { const j = s.type !== 'nuke' && s.type !== 'gun' ? jammedAt(m, p.aimX, p.aimY) : null;     // a commander jams the ground round it; (0.37) so does a jammer site
-    if (j) return j.side ? deny(m, 'jamsite', tr('c.jamSite', { name: j.name })) : deny(m, 'jammed', COMMS.jammed); }
-  if (s.type === 'gun' && jammedAt(m, p.aimX, p.aimY, 0, true)) return deny(m, 'jammed', COMMS.jammed);
+  { const j = s.type !== 'nuke' && s.type !== 'gun' ? jammedAt(m, p.aimX, p.aimY) : null;     // (0.37) a jammer site
+    if (j) return deny(m, 'jamsite', tr('c.jamSite', { name: j.name }));
+    if (s.type === 'orb' && (orbStats(s.id, s.level) || {}).cat === 'EAGLE' && aaAt(m, p.aimX, p.aimY)) return deny(m, 'aasite', tr('c.aaSite')); }     // (0.64) an anti-air emplacement
   if (s.type !== 'uav' && s.type !== 'nuke' && domeAt(m, p.aimX, p.aimY)) return deny(m, 'shielded', tr('c.shielded'));   // a shield dome (ops.js)
   if (s.type === 'uav') return fireUav(m, s);
   if (s.type === 'nuke') {   // works anywhere on the map, once the launch site is armed
@@ -345,9 +376,9 @@ export function refreshAim(m) {
   info.splash = 0; info.spread = 0; info.lock = false;
   if (s.type === 'orb') {
     const g = aimGeom(m, st);
-    info.lock = st.k !== 'util' && !m.inZone(p.aimX, p.aimY) ? !!m.nearLock(p.aimX, p.aimY) : false;
+    info.lock = !isHelp(st) && !m.inZone(p.aimX, p.aimY) ? !!m.nearLock(p.aimX, p.aimY) : false;
     info.inZone = m.inZone(p.aimX, p.aimY) || info.lock;
-    info.splash = g.splash; info.spread = g.spread + (m.evading && st.k !== 'util' ? C.objective.cannon.scatter : 0);     // (the ship dodging a cannon: wider)
+    info.splash = g.splash; info.spread = g.spread + (m.evading && !isHelp(st) ? C.objective.cannon.scatter : 0);     // (the ship dodging a cannon: wider)
     info.ready = info.inZone && t >= s.readyAt && s.uses > 0 && (st.cat !== 'EAGLE' || eagleReady(m, s));
   } else if (s.type === 'uav') {
     info.inZone = m.inAllyZone(p.aimX, p.aimY, UAV_REACH);
@@ -367,11 +398,12 @@ export function refreshAim(m) {
     info.splash = (gs.spread + gs.bloom * g.bloom) * (m.evading ? C.objective.cannon.gunMul : 1); info.ready = info.inZone && g.ammo >= 1 && !g.dry;
     info.gun = { ammo: g.ammo, max: g.max, dry: g.dry };
   } else { info.inZone = false; info.ready = false; }
-  { const j = s.type === 'nuke' ? null : jammedAt(m, p.aimX, p.aimY, 0, s.type === 'gun'); info.jammed = !!j; info.jamSite = !!(j && j.side); }     // (0.37: the ship gun still fires into a jammer site)
+  { const j = s.type === 'nuke' ? null : jammedAt(m, p.aimX, p.aimY, 0, s.type === 'gun'); info.jammed = !!j; }     // (0.37: the ship gun still fires into a jammer site)
   info.shielded = s.type !== 'nuke' && s.type !== 'uav' && !!domeAt(m, p.aimX, p.aimY);
-  if (info.jammed) info.ready = false;
+  info.aa = s.type === 'orb' && st.cat === 'EAGLE' && !!aaAt(m, p.aimX, p.aimY);     // (0.64)
+  if (info.jammed || info.aa) info.ready = false;
   info.ok = info.ready;
-  info.util = s.type === 'orb' && st.k === 'util' ? st.util : null;      // help for the squad: no danger-close warning
+  info.util = s.type !== 'orb' ? null : st.k === 'util' ? st.util : isHelp(st) ? 'gear' : null;      // help for the squad: no danger-close warning
   info.dangerR = s.type === 'uav' || s.type === 'gun' || info.util ? 0 : info.splash + info.spread + 5;
   info.danger = false;
   if (info.dangerR > 0) {
@@ -420,7 +452,12 @@ export function updatePlayer(m, dt) {
     const b = m.beams[i];
     if (t >= b.end) { m.beams.splice(i, 1); continue; }
     if (t < b.start) continue;
-    let dx = p.aimX - b.cx, dy = p.aimY - b.cy;
+    let ax = p.aimX, ay = p.aimY;
+    if (b.auto) {     // (0.64) one a Helldiver called: it goes after whatever is nearest to it, and keeps off our own
+      const e = m.eGrid.nearest(b.cx, b.cy, 45); ax = e ? e.x : b.lx; ay = e ? e.y : b.ly;
+      const f = m.aGrid.nearest(ax, ay, b.width / 2 + 7); if (f) { const d0 = Math.hypot(ax - f.x, ay - f.y) || 1, k = (b.width / 2 + 8) / d0; ax = f.x + (ax - f.x) * k; ay = f.y + (ay - f.y) * k; }
+    }
+    let dx = ax - b.cx, dy = ay - b.cy;
     const d = Math.hypot(dx, dy);
     if (d > 0.01) {
       const s2 = Math.min(b.follow * dt, d);
@@ -429,7 +466,7 @@ export function updatePlayer(m, dt) {
     dx = b.cx - b.lx; dy = b.cy - b.ly;
     const off = Math.hypot(dx, dy);
     if (off > b.leash) { b.cx = b.lx + (dx / off) * b.leash; b.cy = b.ly + (dy / off) * b.leash; }
-    damageArea(m, b.cx, b.cy, (b.width / 2) * m.biome.splash, b.dps * dt, ALL, 'player', true, '');
+    damageArea(m, b.cx, b.cy, (b.width / 2) * m.biome.splash, b.dps * dt, ALL, b.by || 'player', b.auto ? 'none' : true, '');
   }
 
   // UAV scans run out. Allies under one get its lift (a.uavAt: the last tick they were covered).
@@ -444,14 +481,14 @@ export function updatePlayer(m, dt) {
 function updateGun(m, dt, pressed) {
   const p = m.player, g = p.gun, G = C.gun, gs = gunStats(m.kit), t = m.t;
   const holding = p.slots[p.weapon].type === 'gun' && p.firing && t >= p.swapUntil;
-  const jam = holding && (!!jammedAt(m, p.aimX, p.aimY, 0, true) || !!domeAt(m, p.aimX, p.aimY));
+  const jam = holding && !!domeAt(m, p.aimX, p.aimY);
   const seen = holding && !jam && (m.visLevel(p.aimX, p.aimY) > 0 || !!m.nearLock(p.aimX, p.aimY));   // a locked enemy can be shot unseen
   // (0.62.7) The magazine, plainly. The gun fires at its full rate through whatever is in it. Empty, it stops and reloads,
   // and it reloads with the trigger still held. The next press fires whatever has come back, however little: no minimum to
   // wait for (0.62.5 and before locked it until 45 were back) and no slow fire off the loader (0.62.6).
   if (g.dry && (!holding || pressed)) g.dry = false;     // empty until the trigger is let go, or pressed again
   if (holding && pressed) {
-    if (jam) deny(m, 'jammed', COMMS.jammed);
+    if (jam) deny(m, 'shielded', tr('c.shielded'));
     else if (!seen) deny(m, 'novisual', COMMS.noVisual);
     else if (g.ammo < 1) deny(m, 'gundry', COMMS.gunDry);
   }

@@ -9,7 +9,7 @@ HOW TO PLAY
    Any system: just double-click Orbital-Fury.html and it opens in your browser.
 3. Press PLAY, wait for the loading bar, then click CONTINUE.
 
-It is one self-contained file. No install, no internet, no server.
+Keep the music folder beside Orbital-Fury.html: the soundtrack plays from it. No install, no internet, no server.
 
 NOTES
 - Use Chrome, Edge, Firefox or Safari from the last couple of years.

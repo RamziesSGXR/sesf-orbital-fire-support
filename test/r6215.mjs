@@ -92,7 +92,7 @@ function field(move = true) {
   // From the landing zone the map's propaganda tower is under 600 m away in a straight line and looks on the way to the dome, but the
   // walk there goes round the water by the map's edge, more than three times as far.
   const f = field(false), { m, M } = f;
-  const pt = m.sides.find((q) => q.kind === 'propaganda');
+  const pt = Object.assign(m.sides.find((q) => q.kind === 'radio'), { x: 982.8, y: 1401.06 });     // (0.64: the squids' beacon that stood here is gone; the radio tower is put in its place)
   const here = { x: m.squad.ax, y: m.squad.ay }, detour = aoScale(m, C.plan.detour);
   const straight = dist(here, pt), walked = walkDist(m, here, pt);
   const exS = straight + dist(pt, M) - dist(here, M), exW = walked + walkDist(m, pt, M) - walkDist(m, here, M);

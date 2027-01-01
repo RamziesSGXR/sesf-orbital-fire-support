@@ -31,6 +31,7 @@ const SD = () => C.sides;
 
 // Does a kind of side mission go with this mission's objectives?
 export function sideFits(m, kind) {
+  if (kind === 'propaganda' && m.faction && m.faction.id !== 'bots') return false;     // (0.64) only the bots broadcast, as in Helldivers 2
   const not = (SD().notWith || {})[kind];
   return !not || !(m.objectives || []).some((o) => not.includes(o.type));
 }

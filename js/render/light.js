@@ -95,6 +95,7 @@ export class Lighting {
     for (const z of m.zones) {
       const a = Math.min(1, (z.until - t) / 2.5) * Math.min(1, (t - z.born) / 0.6);
       if (z.kind === 'fire') this.add(z.x, z.y, z.r * 1.5, [255, 150, 60], a * fl(z.x), 0.4);
+      else if (z.kind === 'burner') this.add(z.x, z.y, z.r * 1.4, [90, 160, 255], a * fl(z.x), 0.5);
       else if (z.kind === 'gas') this.add(z.x, z.y, z.r * 1.1, [170, 255, 120], a * 0.35, 0.2);
       else if (z.kind === 'ems') this.add(z.x, z.y, z.r * 1.1, [150, 200, 255], a * 0.45, 0.25);
     }

@@ -8,7 +8,7 @@ const BASE = 'file://' + new URL('../dist', import.meta.url).pathname + '/orbita
 const page = await (await b.newContext({ viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
 page.on('pageerror', (e) => errs.push(String(e)));
 const ev = (f, a) => page.evaluate(f, a);
-await page.goto(BASE); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+await page.goto(BASE); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
 await page.goto(BASE); await page.waitForTimeout(800);
 await ev(() => document.getElementById('btn-play').click()); await page.waitForTimeout(300);
 await ev(() => { document.getElementById('callsign').value = 'fx'; document.getElementById('btn-lock').click(); }); await page.waitForTimeout(300);
@@ -38,6 +38,6 @@ await page.waitForTimeout(300);
 const tp = await ev((at) => { const g = window.__game, c = document.querySelector('canvas'); const q = g.renderer.worldToScreen(at.x, at.y, c); return q; }, tr);
 await page.touchscreen.tap(tp.x, tp.y); await page.waitForTimeout(400);
 const pk = await ev(() => ({ sel: window.__game.mission.seaf.sel, pick: (window.__game.mission.seaf.pick || []).length }));
-ok(pk.sel === -2 && pk.pick === 1, 'a trooper tapped after that is picked', pk);
+ok(pk.sel >= 0, 'a trooper tapped after that picks his squad (0.63)', pk);
 ok(!errs.length, 'no page errors', errs.slice(0, 3)); await b.close();
 console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

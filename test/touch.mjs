@@ -53,9 +53,12 @@ check('SEAF pelican called', await page.evaluate(() => window.__game.mission.pel
 // orders need SEAF on the ground: wait for the pod, then tap protect
 await page.waitForTimeout(12000);
 check('SEAF landed', await page.evaluate(() => window.__game.mission.seafAlive.length) > 0);
-check('(0.20) the command panel is up, on TROOPS', await page.isVisible('#tactical') && (await page.evaluate(() => window.__game.hud.tcTab)) === 'units' && await page.isVisible('#tactical .tco[data-o=protect]'));
-await tap('#tactical .tco[data-o=protect]'); await page.waitForTimeout(300); await tap('#po-go'); await page.waitForTimeout(300);     // (0.22: its ghost, then PLACE)
-check('SEAF protect order', await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind) === 'protect');
+check('(0.20) the command panel is up, on TROOPS', await page.isVisible('#tactical') && (await page.evaluate(() => window.__game.hud.tcTab)) === 'units' && await page.isVisible('#tactical .tco.pause') && !(await page.isVisible('#tactical .tco[data-o=protect]')));
+// (0.63) pick the squad, mark a spot, and CALL sends them
+await tap('#squads .sqb[data-sq="0"]'); await page.waitForTimeout(200);
+{ const v = page.viewportSize(); await page.touchscreen.tap(Math.round(v.width * 0.3), Math.round(v.height * 0.35)); await page.waitForTimeout(400); }
+await tap('#fire-btn'); await page.waitForTimeout(300);
+check('(0.63) a marked spot and CALL: the squad has its order', ['move', 'attack'].includes(await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind)), await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind));
 await tap('#tactical .tco[data-o=escort]'); await page.waitForTimeout(300);
 check('SEAF escort order', await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind) === 'escort');
 await tap('#tactical .tco[data-o=auto]'); await page.waitForTimeout(300);
@@ -72,8 +75,8 @@ await tap('#squads .sqa[data-a=draw]'); await page.waitForTimeout(250);
 check('draw mode off by tap', !(await page.evaluate(() => window.__game.drawing)));
 check('the command panel stays up', await page.isVisible('#tactical'));
 // the Helldivers live in the squad panel now (0.16), and panels fade back until touched
-// the camera is the player's: free from the start, with a re-center button that locks it on the squad (and then hides)
-check('the camera starts free, with a re-center button', await page.isVisible('#btn-follow') && !(await page.evaluate(() => window.__game.cam.follow)));
+// the camera is the player's once troops have been picked or it has been moved: free, with a re-center button that locks it on the squad (and then hides)
+check('troops picked, the camera is free, with a re-center button', await page.isVisible('#btn-follow') && !(await page.evaluate(() => window.__game.cam.follow)));
 await tap('#btn-follow'); await page.waitForTimeout(250);
 check('re-center locks the camera on the squad and the button steps aside', (await page.evaluate(() => window.__game.cam.follow)) && !(await page.isVisible('#btn-follow')));
 check('radio box is off on phones', !(await page.isVisible('#radio')));

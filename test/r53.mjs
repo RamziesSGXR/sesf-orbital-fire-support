@@ -115,12 +115,10 @@ function gunMission(seed = 7601) {
   globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
   const S = await import('../js/session.js');
   store.set('ofs.session', '{"n":3}'); store.set('ofs.slots', '[]'); store.set('ofs.campaign', '{}'); store.set('ofs.campRun', '{}'); store.set('ofs.history', '[]');
-  store.set('ofs.settings', '{"vol":1}'); store.set('ofs.names', '{}'); store.set('ofs.coins', '5'); store.set('ofs.keys', '{}'); store.set('ofs.callsign', '"X"');
-  store.set('undefined', 'true');
+  store.set('ofs.saveVer', '2'); store.set('ofs.settings', '{"vol":1}'); store.set('ofs.names', '{}'); store.set('ofs.coins', '5'); store.set('ofs.keys', '{}'); store.set('ofs.callsign', '"X"');
   const wiped = S.resetOldSaves();
-  check('an old browser: the runs, slots, campaign and history are wiped, once', wiped && ['ofs.session', 'ofs.slots', 'ofs.campaign', 'ofs.campRun', 'ofs.history'].every((k) => !store.has(k)) && store.get('ofs.saveVer') === String(S.SAVE_VER));
-  check('settings, names, keys, callsign and SESF coins are kept', ['ofs.settings', 'ofs.names', 'ofs.coins', 'ofs.keys', 'ofs.callsign'].every((k) => store.has(k)));
-  check('the tutorial flags saved under no name are moved to their own keys', !store.has('undefined') && store.get('ofs.tutSeen') === 'true' && store.get('ofs.tutDone') === 'true');
+  check('an old browser: the runs, slots, campaign, history and SESF coins are wiped, once', wiped && ['ofs.session', 'ofs.slots', 'ofs.campaign', 'ofs.campRun', 'ofs.history', 'ofs.coins'].every((k) => !store.has(k)) && store.get('ofs.saveVer') === String(S.SAVE_VER));
+  check('settings, names, keys and the callsign are kept', ['ofs.settings', 'ofs.names', 'ofs.keys', 'ofs.callsign'].every((k) => store.has(k)));
   store.set('ofs.session', '{"n":4}');
   check('and never again', !S.resetOldSaves() && store.has('ofs.session'));
   store.clear();

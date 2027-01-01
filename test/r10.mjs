@@ -215,7 +215,7 @@ function quiet(faction = 'bots', seed = 77, opts = {}) {
 {
   const m = quiet('bots', 7200);
   const g = spawnGroup(m, m.hx + 700, m.hy, 'patrol'); g.hold = 1e9;
-  for (const e of g.members) { e.speed = 0; e.hp = e.maxHp = 1e6; e.jamR = 0; }    // (no commander's jammer in the way: r16 checks that)
+  for (const e of g.members) { e.speed = 0; e.hp = e.maxHp = 1e6; }
   const e = g.members[0];
   check('an enemy far outside the strike zone cannot be struck at first', !m.inZone(e.x, e.y) && !m.nearLock(e.x, e.y));
   reveal(m, e);

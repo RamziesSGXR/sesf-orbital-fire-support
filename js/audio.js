@@ -1,4 +1,4 @@
-// Synthesised sound: no audio files. Everything is built from noise and oscillators.
+// The sound effects, synthesised: no audio files. Everything is built from noise and oscillators.
 // Every weapon has its own voice, including the enemy ones, so a firefight can be read by ear:
 //   squad rifles crack, SMGs tick, grenades thunk, rockets whoosh, sentries chug, tesla zaps,
 //   bugs skitter and spit, bots blast and boom, squids hum and pulse.
@@ -6,6 +6,16 @@
 // each faction's reinforcements arrive with their own sound. Sounds are placed where they happen: panned left or right by where
 // they are on screen and quieter the farther they are from the middle of the view (main.js works out pan and loudness).
 import { CONFIG as C } from './config.js';
+
+// Levelling (0.64): the effects go through a compressor, so a big blast is nearer the rest; and the music is held a set distance
+// under the effects, whatever track or fight is on, and dips for a moment under a loud one. All in dB. Both sides are measured
+// without the player's sliders, so those still say how much of each there is.
+//   under  the music's place below the effects at the sliders' defaults (quiet: the quiet track's, further down)
+//   ref    the effects' average it goes by: kept between the two, and `calm` where nothing is heard (the menus)
+//   trim   the least and the most it may turn the music; slew: dB a second. dip: from how far above their average, how much of it, the most
+export const LEVEL = { under: 5, quiet: 8, ref: [-33, -22], calm: -28, trim: [-8, 12], slew: 2, avg: 3, dip: { over: 2.5, by: 1, max: 9 },
+  comp: { threshold: -26, knee: 12, ratio: 3, attack: 0.004, release: 0.2 }, compOut: 0.43, song: -26, slider: 0.35 };
+const dB = (p) => 10 * Math.log10(p + 1e-10);
 export class Audio {
   constructor() {
     this.ctx = null; this.master = null; this.volume = 0.6; this.muted = false; this.voices = 0; this.hum = null; this.noiseBuf = null;
@@ -29,8 +39,15 @@ export class Audio {
         lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25;
         this.master.connect(lim); lim.connect(this.ctx.destination);
       } catch { this.master.connect(this.ctx.destination); }
-      this.sfxBus = this.ctx.createGain(); this.sfxBus.connect(this.master);
-      this.musBus = this.ctx.createGain(); this.musBus.connect(this.master);
+      const even = this.ctx.createDynamicsCompressor(), evenOut = this.ctx.createGain();
+      for (const [k, v] of Object.entries(LEVEL.comp)) even[k].value = v;
+      evenOut.gain.value = LEVEL.compOut;     // (the browser's compressor turns everything up; this takes that back)
+      even.connect(evenOut); evenOut.connect(this.master);
+      this.sfxBus = this.ctx.createGain(); this.sfxBus.connect(even);
+      this.musLev = this.ctx.createGain(); this.musLev.connect(this.master);
+      this.musBus = this.ctx.createGain(); this.musBus.connect(this.musLev);
+      const ear = (n) => { const a = this.ctx.createAnalyser(); a.fftSize = 2048; n.connect(a); return a; };
+      this.sfxEar = ear(evenOut); this.musEar = ear(this.musBus);
       // (0.62.10) under the effects: the field's standing sounds (packs, squads, fights, buildings) and the voices
       this.ambBus = this.ctx.createGain(); this.ambBus.gain.value = 0.9; this.ambBus.connect(this.sfxBus);
       this.voiceBus = this.ctx.createGain(); this.voiceBus.gain.value = 0.9; this.voiceBus.connect(this.sfxBus);
@@ -52,6 +69,35 @@ export class Audio {
     to(this.master, this.muted ? 0 : this.volume * 0.8);
     to(this.sfxBus, this.sfx);
     to(this.musBus, this.music * 0.7);
+  }
+
+  // Keep the music under the effects (LEVEL). Each frame, with how the music is playing: quiet, the quiet track; gain, its own fade
+  // (0 while tracks change over: nothing is learned from that); heard, whether it comes through here at all (not in the offline file).
+  level(dt, { quiet = false, gain = 1, heard = true } = {}) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const L = LEVEL, lv = this.lev || (this.lev = { t: 0, buf: new Float32Array(2048), sfx: null, fast: 0, song: null, trim: 0, dip: 0, mul: 1 });
+    lv.t += dt; if (lv.t < 0.05) return;
+    const h = Math.min(0.3, lv.t); lv.t = 0;
+    const power = (ear) => { ear.getFloatTimeDomainData(lv.buf); let s = 0; for (const v of lv.buf) s += v * v; return s / lv.buf.length; };
+    const slow = 1 - Math.exp(-h / L.avg);
+    let ref = L.calm;
+    if (this.sfx > 0.02) {
+      const p = power(this.sfxEar) / (this.sfx * this.sfx);
+      const now = Math.max(-50, dB(p)); lv.sfx = lv.sfx === null ? now : lv.sfx + (now - lv.sfx) * slow;     // (averaged in dB: one blast hardly moves it)
+      lv.fast = p > lv.fast ? p : lv.fast + (p - lv.fast) * (1 - Math.exp(-h / 0.35));
+      const avg = lv.sfx; if (avg > -48) ref = Math.max(L.ref[0], Math.min(L.ref[1], avg));
+      const over = Math.min(dB(lv.fast) - Math.max(avg, L.ref[0]) - L.dip.over, L.dip.max / L.dip.by);
+      lv.dip = Math.max(0, over) * L.dip.by;
+    } else { lv.sfx = null; lv.fast = 0; lv.dip = 0; }
+    if (heard && gain > 0.05 && this.music > 0.02) {
+      const p = power(this.musEar) / Math.pow(gain * this.music * 0.7, 2);
+      if (dB(p) > -50) lv.song = lv.song === null ? p : lv.song + (p - lv.song) * slow;
+    }
+    const song = heard && lv.song !== null ? dB(lv.song) : L.song;
+    const want = Math.max(L.trim[0], Math.min(L.trim[1], ref - (quiet ? L.quiet : L.under) - 20 * Math.log10(L.slider) - song));
+    lv.trim += Math.max(-L.slew * h, Math.min(L.slew * h, want - lv.trim));
+    lv.mul = Math.pow(10, (lv.trim - lv.dip) / 20);
+    this.musLev.gain.setTargetAtTime(lv.mul, this.ctx.currentTime, 0.06);
   }
 
   // True when this key may sound again (each sound has its own minimum gap, so a swarm doesn't turn into static).
@@ -357,6 +403,7 @@ const VOICES = {
   thud:    { gap: 0.12, vol: 0.7, f: (a, v) => { a._tone(110, 55, 0.09, 0.12 * v); a._noise(0.06, 700, 200, 0.07 * v); } },
   mortar:  { gap: 0.2,  vol: 1, f: (a, v) => { a._tone(100, 38, 0.22, 0.28 * v); a._noise(0.18, 500, 90, 0.18 * v); a._tone(1300, 450, 0.35, 0.03 * v, 'sine', 0.1); } },
   zap:     { gap: 0.08, vol: 1, f: (a, v) => { a._tone(1500, 260, 0.1, 0.07 * v, 'sawtooth'); a._noise(0.08, 5000, 1500, 0.06 * v, 'bandpass', 2); } },
+  beamy:   { gap: 0.12, vol: 1, f: (a, v) => a._tone(720, 690, 0.14, 0.05 * v, 'sawtooth') },     // (0.65) the laser sentry's hum
   flame:   { gap: 0.11, vol: 1, f: (a, v) => a._noise(0.26, 1000, 450, 0.1 * v, 'lowpass', 0.5) },
   rail:    { gap: 0.3,  vol: 1, f: (a, v) => { a._tone(2600, 280, 0.2, 0.16 * v, 'sawtooth'); a._noise(0.14, 3200, 200, 0.2 * v); } },
   missile: { gap: 0.2,  vol: 1, f: (a, v) => { a._noise(0.5, 900, 3400, 0.14 * v, 'highpass', 0.7); a._tone(380, 1100, 0.35, 0.07 * v, 'sawtooth'); } },

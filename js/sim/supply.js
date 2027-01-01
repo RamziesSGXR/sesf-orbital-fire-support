@@ -26,7 +26,7 @@ function needy(m) {
     if (a.stims <= 1) s += 2 - a.stims;
     if (a.gren <= 0) s += 1.5;
     if (a.sw && a.sw.ammo && a.sw.left < a.sw.ammo * 0.3) s += 1;
-    if (a.mech && a.mech.hp > 0 && (a.mech.gat < C.strat.mech.gatAmmo * 0.3 || a.mech.rkt <= 3)) s += 1;
+    if (a.mech && a.mech.hp > 0 && (a.mech.gat < a.mech.gatMax * 0.3 || a.mech.rkt < a.mech.rktMax * 0.28)) s += 1;
     if (s > bs) { bs = s; best = a; }
   }
   for (const s of m.assets) if (!s.dead && s.kind === 'turret' && s.ammo < s.maxAmmo * 0.35) bs += 0.5;
@@ -166,7 +166,7 @@ function land(m) {
     if (fr.ammo > 0) {
       a.ultAt = Math.min(a.ultAt, m.t + 1);
       if (a.sw && a.sw.ammo) a.sw.left = Math.min(a.sw.ammo, a.sw.left + Math.round(a.sw.ammo * fr.ammo));
-      if (a.mech) { a.mech.gat = Math.min(C.strat.mech.gatAmmo, a.mech.gat + C.strat.mech.gatAmmo * fr.ammo); a.mech.rkt = Math.min(C.strat.mech.rktAmmo, a.mech.rkt + Math.round(C.strat.mech.rktAmmo * fr.ammo)); a.mech.hp = Math.min(a.mech.maxHp, a.mech.hp + 250 * fr.ammo); }
+      if (a.mech) { a.mech.gat = Math.min(a.mech.gatMax, a.mech.gat + a.mech.gatMax * fr.ammo); a.mech.rkt = Math.min(a.mech.rktMax, a.mech.rkt + Math.round(a.mech.rktMax * fr.ammo)); a.mech.hp = Math.min(a.mech.maxHp, a.mech.hp + 250 * fr.ammo); }
     }
   }
   for (const s of m.assets) {

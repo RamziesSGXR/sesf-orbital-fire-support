@@ -15,10 +15,19 @@ export const price = (x) => Math.max(0, Math.round((x * C.econ.priceMul) / 25) *
 const ORB_BASE = {
   orb_airburst: 0, orb_120: 0, orb_precision: 0,
   orb_ems: 600, orb_gas: 650, orb_walk: 800, orb_napalm: 900, orb_380: 1300, orb_rail: 1600, orb_laser: 2100,
-  util_smoke: 550, util_med: 700, util_shield: 1000, util_sentry: 1200,
+  util_smoke: 550, util_med: 700, util_shield: 1000,
   // (0.23) Eagles (the Hangar has to be bought first) and the gunner's minefields
   eagle_smoke: 450, eagle_strafe: 550, eagle_air: 700, eagle_cluster: 750, eagle_napalm: 900, eagle_rockets: 950, eagle_500: 1250,
-  mine_ap: 600, mine_inc: 800, mine_at: 1000,
+  mine_ap: 600, mine_gas: 700, mine_inc: 800, mine_at: 1000,
+  // (0.64) the rest: what the Helldivers use, sent down by the gunner
+  orb_confetti: 100, eagle_flyby: 100, eagle_gas: 700, buz_napalm: 1400, buz_nuke: 1700,
+  mg_sentry: 500, gat_sentry: 700, flame_sentry: 700, tesla: 800, mortar: 800, ems_mortar: 800, gas_mortar: 800, ac_sentry: 900, laser_sentry: 950, rk_sentry: 1000,
+  hmg_nest: 750, gren_nest: 850, at_nest: 1100, shield_relay: 900, solo_silo: 1300, stone_burner: 1500,
+  mg43: 400, stalwart: 400, bullet_storm: 400, hmg: 600, maxigun: 750, amr: 600, apex: 850, laser_cannon: 700, quasar: 950, nova: 850, epoch: 900, meltagun: 850, arc_thrower: 750,
+  eat: 500, commando: 700, recoilless: 800, autocannon: 800, railgun: 850, spear: 950, leveller: 700, airburst_rl: 750, wasp: 850, shield_piercer: 850, eat_napalm: 600,
+  grenade_l: 600, belt_gl: 750, deescalator: 750, speargun: 700, flamethrower: 600, cremator: 850, sterilizer: 500, true_flag: 400, breach_hammer: 600, defoliator: 500, c4: 750,
+  jump: 500, supply_pack: 600, bal_shield: 500, dir_shield: 700, shield_pack: 800, hover: 600, warp: 700, hellbomb_pack: 1000, dog: 600, dog_rover: 650, dog_hot: 650, dog_gas: 600, dog_k9: 700,
+  frv: 800, frv_supply: 900, frv_fire: 950, mech: 1200, mech_eman: 1300, mech_lumb: 1300, mech_brk: 1300, maelstrom: 1700, bastion: 1900,
   // (0.25) classified: one level each, for the last ranks
   orb_storm: 2800, eagle_squad: 3000, orb_lance: 3400, orb_final: 4200,
 };
@@ -30,31 +39,23 @@ export function newKit() {
   for (const id of C.kit.startLoadout) owned[id] = 1;
   const loadout = Array(C.kit.slotsMax).fill('');
   C.kit.startLoadout.forEach((id, i) => { loadout[i] = id; });
-  return { slots: C.kit.slotsStart, loadout, owned, hangar: 1, pel: 1, uav: 1, uavb: { speed: 0, dodge: 0 }, seaf: { cap: 0, drop: 0, hp: 0, gren: 0, rocket: 0, medic: 0, spot: 0, build: 0 }, sup: { lives: 0, zone: 0 }, gun: { dmg: 0, ammo: 0, regen: 0, spread: 0, pen: 0 },
+  return { slots: C.kit.slotsStart, loadout, owned, hangar: 1, pel: 1, uav: 1, uavb: { speed: 0, dodge: 0 }, seaf: { cap: 0, drop: 0, hp: 0, gren: 0, rocket: 0, medic: 0, spot: 0, build: 0 }, sup: { zone: 0 }, gun: { dmg: 0, ammo: 0, regen: 0, spread: 0, pen: 0 },
     build: { bastion: 1, mg: 1, lookout: 1, bridge: 1, tower: 1, sam: 0, arty: 0 },
-    paid: {}, mix: 'standard', slotRef: 1, perks: {} };     // (0.51) perks: the operation's commendations (data/perks.js)     // (0.50) credits paid toward items, by armory id; the SEAF troop mix
+    paid: {}, mix: 'standard', perks: {} };     // (0.51) perks: the operation's commendations (data/perks.js)     // (0.50) credits paid toward items, by armory id; the SEAF troop mix
 }
-// Old or partial saves are filled in rather than thrown away.
+// A kit from storage or a save code, checked: what is missing is filled in, and what the catalog doesn't have is dropped.
 export function fixKit(k) {
   const base = newKit();
   if (!k || typeof k !== 'object') return base;
-  // (0.16: the walls became the Defilade Bastions and the drop beacon the Propaganda Tower; their levels carry over)
-  const kb = { ...(k.build || {}) };
-  if (kb.wall !== undefined && kb.bastion === undefined) kb.bastion = kb.wall;
-  if (kb.beacon !== undefined && kb.tower === undefined) kb.tower = kb.beacon;
-  // (0.18: the bunker went; its levels carry over to the Lookout Tower)
-  if (kb.bunker !== undefined && kb.lookout === undefined) kb.lookout = Math.max(1, kb.bunker);
-  delete kb.wall; delete kb.beacon; delete kb.bunker;
   const out = { ...base, ...k, uavb: { ...base.uavb, ...(k.uavb || {}) }, seaf: { ...base.seaf, ...(k.seaf || {}) }, sup: { ...base.sup, ...(k.sup || {}) }, gun: { ...base.gun, ...(k.gun || {}) }, owned: { ...base.owned, ...(k.owned || {}) },
-    build: { ...base.build, ...kb }, paid: { ...((k.paid && typeof k.paid === 'object') ? k.paid : {}) } };
+    build: { ...base.build, ...(k.build || {}) }, paid: { ...((k.paid && typeof k.paid === 'object') ? k.paid : {}) } };
   for (const [id, v] of Object.entries(out.paid)) if (!(v > 0)) delete out.paid[id]; else out.paid[id] = Math.round(v);
   if (!MIXES.includes(out.mix) || !mixOpen(out, out.mix)) out.mix = 'standard';
   out.perks = Object.fromEntries(PERKS.map((q) => [q, Math.max(0, ((k.perks || {})[q]) | 0)]).filter(([, n]) => n > 0));     // (0.51)
-  // Anything the catalog no longer has (the old Orbital Gatling Barrage) is dropped from a save rather than carried around.
-  for (const id of Object.keys(out.owned)) if (!STRATS[id]) delete out.owned[id];
+  for (const id of Object.keys(out.owned)) if (!STRATS[id] || !(id in ORB_PRICE)) delete out.owned[id];
   out.loadout = Array.from({ length: C.kit.slotsMax }, (_, i) => (k.loadout && out.owned[k.loadout[i]] ? k.loadout[i] : ''));
   out.slots = Math.max(C.kit.slotsStart, Math.min(C.kit.slotsMax, out.slots | 0));
-  // A loadout the cleanup left with an empty slot is topped up from the free starting orbitals.
+  // A loadout left with an empty slot is topped up from the free starting orbitals.
   for (let i = 0; i < out.slots; i++) {
     if (out.loadout[i]) continue;
     const id = C.kit.startLoadout.find((x) => out.owned[x] && !out.loadout.includes(x));
@@ -63,26 +64,6 @@ export function fixKit(k) {
   return out;
 }
 export const newWallet = (bal = C.credits.start) => ({ bal, earned: 0, spent: 0 });
-// Saves from before 0.13 may have bought extra Helldiver lives. That upgrade is gone: the levels come off and the credits go back.
-export function refundLives(kit, wallet) {
-  const L = (kit && kit.sup && kit.sup.lives) | 0;
-  if (L <= 0) return 0;
-  let cr = 0;
-  for (let i = 1; i <= L; i++) cr += price(LIVES_PRICE * i);
-  kit.sup.lives = 0;
-  if (wallet) { wallet.bal += cr; wallet.spent = Math.max(0, wallet.spent - cr); }
-  return cr;
-}
-
-// (0.50) Every orbital slot is open from the start: a save that bought the 4th or 5th slot gets those credits back. kit.slots is
-// what was bought (3 to 5) until the refund, then always slotsMax.
-export function refundSlots(kit, wallet, bought = 3) {
-  let cr = 0;
-  for (let n = Math.max(3, bought | 0); n > 3; n--) cr += slotCost(n);
-  if (wallet && cr) { wallet.bal += cr; wallet.spent = Math.max(0, wallet.spent - cr); }
-  return cr;
-}
-
 // ---------- stats ----------
 // An orbital stratagem at a given level: the base entry from STRATS, scaled for the player.
 export function orbStats(id, level = 1) {
@@ -92,11 +73,19 @@ export function orbStats(id, level = 1) {
   if (d.dmg) { o.dmg = d.dmg * dm; o.splash = d.splash * sz; if (d.n > 1) o.n = Math.round(d.n * nn); }
   if (d.zone) o.zone = { ...d.zone, r: d.zone.r * sz, sec: d.zone.sec * (1 + 0.06 * k), dps: (d.zone.dps || 0) * dm };
   if (d.beam) o.beam = { ...d.beam, dps: d.beam.dps * dm, width: d.beam.width * sz, dur: d.beam.dur * (1 + 0.06 * k) };
+  // (0.64) what the gunner sends the Helldivers: each level more rounds, more health, harder hits
+  const up = 1 + P.dmg * k, more = 1 + 0.12 * k;
+  if (d.k === 'turret') o.t = { ...d.t, hp: Math.round(d.t.hp * more), ammo: d.t.ammo === 1 ? 1 : Math.round(d.t.ammo * more), dmg: d.t.dmg * up, ...(d.t.zone ? { zone: { ...d.t.zone, sec: d.t.zone.sec * more } } : {}) };
+  else if (d.k === 'shield') { o.shield = Math.round(d.shield * (1 + 0.15 * k)); o.life = d.life * (1 + 0.08 * k); }
+  else if (d.k === 'weapon') o.sw = { ...d.sw, ammo: d.sw.ammo === 1 ? 1 : Math.round(d.sw.ammo * more), dmg: d.sw.dmg * up };
+  else if (d.k === 'pack') o.p = { ...d.p, ...(d.p.hp ? { hp: Math.round(d.p.hp * (1 + 0.15 * k)) } : {}), ...(d.p.n && d.pk === 'supply' ? { n: d.p.n + k } : {}), ...(d.p.cool ? { cool: d.p.cool * (1 - 0.1 * k) } : {}), ...(d.p.dmg ? { dmg: d.p.dmg * up } : {}) };
+  else if (d.k === 'dog') { const D = { ...C.strat.dog, ...(d.dg || {}) }; o.dg = { ...(d.dg || {}), dmg: D.dmg * up, life: D.life * more }; }
+  else if (d.k === 'frv') { const V = { ...C.strat.frv, ...(d.v || {}) }; o.v = { ...(d.v || {}), hp: Math.round(V.hp * more), gunDmg: V.gunDmg * up, ...(V.cannon ? { cannon: { ...V.cannon, dmg: V.cannon.dmg * up } } : {}), ...(V.pods ? { pods: { ...V.pods, dmg: V.pods.dmg * up } } : {}) }; }
+  else if (d.k === 'mech') { const X = { ...C.strat.mech, ...(d.mx || {}) }; o.mx = { ...(d.mx || {}), hp: Math.round(X.hp * more), a: { ...X.a, dmg: X.a.dmg * up }, b: { ...X.b, dmg: X.b.dmg * up } }; }
   if (d.util) {                       // utilities: each level a bigger, longer, stronger effect
     if (d.r) o.r = d.r * sz;
     if (d.shield) { o.shield = Math.round(d.shield * (1 + 0.15 * k)); o.life = d.life * (1 + 0.08 * k); }
     if (d.heal) o.heal = Math.min(1, d.heal * (1 + 0.1 * k));
-    if (d.t) o.t = { ...d.t, hp: Math.round(d.t.hp * (1 + 0.12 * k)), ammo: Math.round(d.t.ammo * (1 + 0.15 * k)), dmg: d.t.dmg * (1 + 0.1 * k) };
     if (d.splash) o.splash = (d.r || d.splash) * sz;
   }
   return o;
@@ -191,14 +180,13 @@ const SEAF_UP = { cap: { max: Infinity, price: 300, endless: true }, drop: { max
   rocket: { max: 4, price: 350 }, medic: { max: 4, price: 300 }, spot: { max: 4, price: 400 } };
 const GUN_UP = { dmg: { max: 5, price: 300 }, ammo: { max: 5, price: 250 }, pen: { max: 2, price: 650 }, regen: { max: 5, price: 250 }, spread: { max: 5, price: 300 } };     // (0.59: pen)
 const SUP_UP = { zone: { max: 4, price: 450 } };
-const LIVES_PRICE = 300;      // the old Reinforcement Budget (extra Helldiver lives), kept only to refund old saves
 // the number a blurb quotes, if it has one
 const BLURB_N = { 'seaf.cap': () => C.kit.seafCap, 'seaf.spot': () => C.leader.r, 'gun.ammo': () => C.gun.upAmmo, 'sup.zone': () => C.kit.zonePer };
 const named = (key) => ({ get name() { return t(`kit.${key}`); }, get blurb() { return t(`kit.${key}.b`, { n: BLURB_N[key] ? BLURB_N[key]() : '' }); } });
 const ORB_UP_BASE = 400;       // upgrade price scale: level L to L+1 costs this (or the unlock price) x 0.5 x L
 
 // (0.23) Eagles and minefields climb more cheaply: an Eagle has only so many runs before it rearms, and a minefield sits where you put it.
-const UP_MUL = (id) => (id.startsWith('eagle_') || id.startsWith('mine_') ? 0.3 : 0.5);
+const UP_MUL = (id) => (id.startsWith('eagle_') || id.startsWith('buz_') || id.startsWith('mine_') || (STRATS[id] && ['DEFENSE', 'SUPPORT', 'GEAR', 'VEHICLE'].includes(STRATS[id].cat)) ? 0.3 : 0.5);
 export function orbUpCost(id, level) { return price(Math.max(ORB_UP_BASE, ORB_BASE[id]) * UP_MUL(id) * level); }
 export const slotCost = (n) => price(n === 4 ? 700 : 1500);
 
@@ -208,10 +196,16 @@ export const slotCost = (n) => price(n === 4 ? 700 : 1500);
 const ITEM_TIER = {
   'slot:4': 0, util_smoke: 0, orb_ems: 0, 'gun.dmg': 0, 'gun.ammo': 0, uav: 0, 'seaf.cap': 0, 'seaf.drop': 0, 'seaf.hp': 0, 'bld:bastion': 0, 'bld:mg': 0,
   util_med: 1, orb_gas: 1, orb_walk: 1, 'gun.regen': 1, 'gun.pen': 1, 'uavb.speed': 1, 'seaf.build': 1, 'seaf.gren': 1, 'bld:lookout': 1, 'bld:bridge': 1, 'sup.zone': 1,
-  pel: 2, eagle_smoke: 2, eagle_strafe: 2, eagle_air: 2, mine_ap: 2, orb_napalm: 2, util_shield: 2, 'gun.spread': 2, 'uavb.dodge': 2, 'seaf.rocket': 2, 'seaf.medic': 2, 'bld:tower': 2,
-  'slot:5': 3, eagle_cluster: 3, eagle_napalm: 3, mine_inc: 3, orb_380: 3, util_sentry: 3, 'seaf.spot': 3, 'bld:sam': 3,
+  pel: 2, eagle_smoke: 2, eagle_strafe: 2, eagle_air: 2, mine_ap: 2, mine_gas: 2, orb_napalm: 2, util_shield: 2, 'gun.spread': 2, 'uavb.dodge': 2, 'seaf.rocket': 2, 'seaf.medic': 2, 'bld:tower': 2,
+  'slot:5': 3, eagle_cluster: 3, eagle_napalm: 3, mine_inc: 3, orb_380: 3, 'seaf.spot': 3, 'bld:sam': 3,
   eagle_rockets: 4, mine_at: 4, orb_rail: 4,
   orb_laser: 5, eagle_500: 5, 'bld:arty': 5,
+  // (0.64) what the gunner can send the Helldivers
+  orb_confetti: 0, mg_sentry: 0, mg43: 0, stalwart: 0, eat: 0, eagle_flyby: 1, flamethrower: 1, grenade_l: 1, jump: 1, hmg_nest: 1, tesla: 1, dog: 1, sterilizer: 1, bullet_storm: 1, true_flag: 1, supply_pack: 1, gat_sentry: 1,
+  eagle_gas: 2, flame_sentry: 2, mortar: 2, ac_sentry: 2, shield_relay: 2, recoilless: 2, autocannon: 2, commando: 2, hmg: 2, amr: 2, laser_cannon: 2, bal_shield: 2, dog_rover: 2, frv: 2, defoliator: 2, eat_napalm: 2, speargun: 2,
+  ems_mortar: 3, gas_mortar: 3, gren_nest: 3, laser_sentry: 3, rk_sentry: 3, railgun: 3, arc_thrower: 3, airburst_rl: 3, leveller: 3, deescalator: 3, maxigun: 3, shield_pack: 3, hover: 3, dog_hot: 3, dog_gas: 3, dog_k9: 3, frv_supply: 3, mech: 3, c4: 3, breach_hammer: 3, belt_gl: 3,
+  at_nest: 4, buz_napalm: 4, quasar: 4, spear: 4, apex: 4, nova: 4, epoch: 4, meltagun: 4, wasp: 4, shield_piercer: 4, cremator: 4, dir_shield: 4, warp: 4, frv_fire: 4, mech_eman: 4, mech_lumb: 4, mech_brk: 4, solo_silo: 4,
+  buz_nuke: 5, stone_burner: 5, hellbomb_pack: 5, maelstrom: 5, bastion: 5,
 };
 export const itemTier = (id) => { const k = String(id).replace(/^(own|up):/, ''); return ITEM_TIER[k] ?? (STRATS[k] && STRATS[k].secret) ?? 0; };
 // The milestone reached after this many missions done (0 before the first).
@@ -239,7 +233,7 @@ export function penLine(mult) {
 export const GUN_PEN = (kit) => ({ ...C.gun.pen[Math.max(0, Math.min(C.gun.pen.length - 1, (kit && kit.gun && kit.gun.pen) || 0))], B: C.gun.struct });
 // The damage table behind an armory item, if it has one.
 function itemMult(id, kit) {
-  if (id.startsWith('own:') || id.startsWith('up:')) { const o = orbStats(id.split(':')[1], 1); return o.mult || null; }
+  if (id.startsWith('own:') || id.startsWith('up:')) { const o = orbStats(id.split(':')[1], 1); return o.mult || (o.sw && !o.sw.gas && o.sw.mult) || (o.cat === 'VEHICLE' && o.mx && o.mx.b && o.mx.b.mult) || null; }
   if (id.startsWith('gun.')) return id === 'gun.pen' && kit ? GUN_PEN({ gun: { pen: Math.min(C.gun.pen.length - 1, (kit.gun.pen || 0) + (kit.gun.pen < C.gun.pen.length - 1 ? 1 : 0)) } }) : GUN_PEN(kit);     // (Penetrator Rounds: what the next level gives)
   if (id === 'seaf.gren') return C.combat.grenadier.mult;
   if (id === 'seaf.rocket') return C.combat.rocketeer.mult;
@@ -252,6 +246,7 @@ export function shopItems(kit) {
     if (!mt) continue;
     const b = Object.getOwnPropertyDescriptor(it, 'blurb');
     const base = b && b.get ? b.get.bind(it) : () => b && b.value;
+    it.mult = mt; Object.defineProperty(it, 'plain', { get: () => base() || '', enumerable: true });     // (0.64) the armory draws the penetration as bars, beside the plain line
     Object.defineProperty(it, 'blurb', { get: () => `${base() || ''} ${penLine(mt)}`.trim(), enumerable: true, configurable: true });
   }
   return out;
@@ -266,7 +261,7 @@ function shopItems0(kit) {
   // Orbitals, utilities, (0.23) Eagles and minefields
   for (const id of ORB_LIST) {
     const d = STRATS[id], lvl = kit.owned[id] || 0;
-    const sec = d.secret ? 'classified' : d.cat === 'EAGLE' ? 'eagles' : d.cat === 'DEFENSE' ? 'defense' : d.util ? 'utilities' : 'orbitals';    // (all of them equip in the same slots)
+    const sec = d.secret ? 'classified' : d.cat === 'EAGLE' ? 'eagles' : d.cat === 'DEFENSE' ? (d.k === 'mines' ? 'defense' : 'sentries') : d.k === 'weapon' ? 'weapons' : d.cat === 'VEHICLE' ? 'vehicles' : d.cat === 'GEAR' ? 'packs' : d.util ? 'utilities' : 'orbitals';    // (all of them equip in the same slots)
     const locked = false, mx = d.secret ? 1 : MAXL;     // (0.25: a classified one has one level; 0.39: the Hangar is always open)
     if (!lvl) items.push({ id: `own:${id}`, section: sec, name: d.name, blurb: d.blurb, level: 0, max: mx, cost: ORB_PRICE[id], orb: id, live: false, locked, needs: locked ? 'hangar' : null, secret: !!d.secret });
     else items.push({ id: `up:${id}`, section: sec, name: d.name, blurb: d.blurb, level: lvl, max: mx, cost: lvl >= mx ? null : orbUpCost(id, lvl), orb: id, owned: true, live: true, secret: !!d.secret });

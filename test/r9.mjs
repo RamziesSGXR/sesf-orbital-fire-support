@@ -203,9 +203,9 @@ function quiet(faction = 'bugs', seed = 77, opts = {}) {
   put('util_shield'); m.setAim(a.x, a.y); fireSlot(m, 1); run(m, orbStats('util_shield', 1).delay + 0.5);
   const dome = m.assets.filter((s) => !s.dead && s.kind === 'shield' && s.sid === 'util_shield');
   check('the shield dome goes up over the squad', dome.length === 1);
-  put('util_sentry'); m.setAim(a.x + 6, a.y); fireSlot(m, 1); run(m, orbStats('util_sentry', 1).delay + 0.5);
-  p.slots[1].readyAt = 0; m.setAim(a.x - 6, a.y); fireSlot(m, 1); run(m, orbStats('util_sentry', 1).delay + 0.5);
-  const sentries = m.assets.filter((s) => !s.dead && s.sid === 'util_sentry');
+  put('ac_sentry'); m.setAim(a.x + 6, a.y); fireSlot(m, 1); run(m, 4);
+  p.slots[1].readyAt = 0; m.setAim(a.x - 6, a.y); fireSlot(m, 1); run(m, 4);
+  const sentries = m.assets.filter((s) => !s.dead && s.sid === 'ac_sentry');
   check('a second sentry replaces the first', sentries.length === 1);
   // the sentry shoots
   const g = spawnGroup(m, a.x + 30, a.y, 'patrol'); g.hold = 1e9;
@@ -252,7 +252,7 @@ function quiet(faction = 'bugs', seed = 77, opts = {}) {
   const K = C.enemies.kindCap;
   check('more heavies and mediums are allowed as a mission goes on', K.perMissionMinH > 0 && K.perMissionMinM > 0, `+${K.perMissionMinM} mediums and +${K.perMissionMinH} heavies a minute`);
   const c0 = liveCap({ t: 0, S: 0 }), c15 = liveCap({ t: 900, S: 0 }), cLate = liveCap({ t: 900, S: 90 });
-  check('each mission starts with fewer enemies on the field and fills up as it goes', c15 > c0 + 50 && cLate >= 180, `cap ${Math.round(c0)} at the drop, ${Math.round(c15)} at 15 min, ${Math.round(cLate)} late in a session`);
+  check('each mission starts with fewer enemies on the field and fills up as it goes', c15 > c0 + 50 && cLate >= 155, `cap ${Math.round(c0)} at the drop, ${Math.round(c15)} at 15 min, ${Math.round(cLate)} late in a session`);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

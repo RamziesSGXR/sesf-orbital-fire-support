@@ -1,4 +1,5 @@
-// Difficulty. A session starts at a level from 1 to 10, picked on the title screen, and climbs from there: each mission is
+// Difficulty. (0.64) A session stays at the level picked for it, 1 to 15 (PICK); only an offer's bump, taken by the player, raises
+// one mission. With RISING DIFFICULTY on (session.climb) it starts at that level and climbs from there: each mission is
 // CONFIG.difficulty.ramp of a level harder than the one before (levelAt), and every rank earned adds rankStep more (0.31), with no ceiling, so a session started at 3 flies its
 // nineteenth mission at 10, what a session started at 10 flies first, and goes on past it. Level 10 is the game exactly as tuned in
 // config.js; every lower level scales the enemy down from there and every higher one up (CONFIG.difficulty says by how much at
@@ -16,19 +17,29 @@
 // since (two missions of different levels in one process, as in tests).
 import { CONFIG as C } from './config.js';
 
-export const LEVELS = 10;      // the levels a session can start at
+export const LEVELS = 10;      // the level CONFIG is written at, and the last with a name of its own
+export const PICK = 15;        // (0.64) the levels a player can pick (it was 10)
 export const TOP = 40;         // (a ceiling for the climb, far past anything a session reaches)
 const D = () => C.difficulty;
 const num = (d) => (d === null || d === undefined || d === '' ? NaN : Number(d));
-// A starting level from anything (a setting, a saved session, the address bar): a number from 1 to 10, or 10 when there is none.
+// A level picked, from anything (a setting, a saved session, the address bar): a number from 1 to PICK, or 10 when there is none.
 export function clampLevel(d) {
   const n = num(d);
-  return Number.isFinite(n) ? Math.max(1, Math.min(LEVELS, Math.round(n))) : LEVELS;
+  return Number.isFinite(n) ? Math.max(1, Math.min(PICK, Math.round(n))) : LEVELS;
 }
 // A mission's level: from 1 up (past 10 once a session has climbed there), or 10 when there is none.
 export function clampAny(d) {
   const n = num(d);
   return Number.isFinite(n) ? Math.max(1, Math.min(TOP, Math.round(n))) : LEVELS;
+}
+// (0.64) The strength a level fights at: where it stands on the scale the rules below are written in, on which 10 is CONFIG as tuned
+// (CONFIG.difficulty.strength, one number a level; past the end of the list, a whole step more a level). The level's number, its pay
+// and its mix (applyMix) go by the level itself; everything that makes the enemy more, tougher or quicker goes by its strength.
+export function strengthAt(d) {
+  const S = D().strength;
+  d = clampAny(d);
+  if (!S || !S.length) return d;
+  return d <= S.length ? S[d - 1] : S[S.length - 1] + (d - S.length);
 }
 // War minutes: how far the war has escalated, the clock the enemy's toughness, damage, numbers and heavies grow by (it used to be
 // the session's own minutes). A level stands for a point on it (CONFIG.difficulty.war, and warBeyond more a level past 10), and
@@ -36,8 +47,10 @@ export function clampAny(d) {
 // session's minutes as they are.
 export function warAt(d) {
   const W = D().war;
-  d = clampAny(d);
-  return d <= LEVELS ? W[d - 1] : W[LEVELS - 1] + D().warBeyond * (d - LEVELS);
+  d = strengthAt(d);
+  if (d > LEVELS) return W[LEVELS - 1] + D().warBeyond * (d - LEVELS);
+  const i = Math.min(LEVELS - 2, Math.floor(d) - 1);
+  return W[i] + (W[i + 1] - W[i]) * (d - 1 - i);
 }
 export function warMinutes(d, S = 0) { return d === undefined || d === null ? S : warAt(d) + D().sessionRamp * S; }
 // A level's name in the language tables: diff.1 to diff.10, and past 10 'Super Helldive +n' (t(...levelName(d))).
@@ -53,16 +66,18 @@ export function levelAt(start, n) {
   return clampAny(clampLevel(start) + D().ramp * done + (D().rankStep || 0) * rankAt(done) + late);
 }
 
-// A factor for level d: `lo` at level 1 rising to 1 at level 10 (the steps shrink toward the top when CONFIG.difficulty.curve > 1),
+// (0.64) The credits an operation begun at level d starts with on top of the usual (CONFIG.difficulty.advance).
+export function advanceAt(d) { const A = D().advance; return A ? Math.max(0, clampLevel(d) - A.from) * A.per : 0; }
+
+// A factor for strength d (a level's own number, or strengthAt): `lo` at 1 rising to 1 at 10 (the steps shrink toward the top when CONFIG.difficulty.curve > 1),
 // and on up past 10, beyond x the average step a level.
 function factor(lo, d, extra = 1) {
-  d = clampAny(d);
   if (d <= LEVELS) return 1 - (1 - lo) * Math.pow((LEVELS - d) / (LEVELS - 1), D().curve);
   return 1 + (1 - lo) * D().beyond * extra * (d - LEVELS) / (LEVELS - 1);
 }
 export function levelFactors(d) {
-  const L = D();
-  return { spawn: factor(L.spawn, d, L.beyondSpawn || 1), medium: factor(L.medium, d), heavy: factor(L.heavy, d), boss: factor(L.boss, d), reward: reward(d) };
+  const L = D(), s = strengthAt(d);
+  return { spawn: factor(L.spawn, s, L.beyondSpawn || 1), medium: factor(L.medium, s), heavy: factor(L.heavy, s), boss: factor(L.boss, s), reward: reward(d) };
 }
 // Credits and score: reward[0] at level 1 up to reward[1] at level 10, the same step each level, and on at that step past 10.
 export function reward(d) {
@@ -97,7 +112,7 @@ const get = (path) => path.split('.').reduce((o, k) => o[k], C);
 const set = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], C)[last] = v; };
 const BASE = Object.fromEntries(RULES.map(([p]) => [p, get(p)]));
 
-let applied = LEVELS;
+let applied = 0;     // (none yet: the default level is applied at the bottom of this file)
 export const appliedLevel = () => applied;
 
 // Write level d's values into CONFIG. Level 10 puts the tuned values back.
@@ -117,8 +132,9 @@ export function applyDifficulty(d) {
   }
   // (0.57) past level 10 the crowd keeps growing: the live ceiling climbs liveBeyond a level on top of the rules, up to hardCapMax
   // (1,000 at the very top), and the hard cap with it
-  if (d > LEVELS && D().liveBeyond) {
-    const k = 1 + (d - LEVELS) * D().liveBeyond, top = D().hardCapMax || Infinity;
+  const s = strengthAt(d);
+  if (s > LEVELS && D().liveBeyond) {
+    const k = 1 + (s - LEVELS) * D().liveBeyond, top = D().hardCapMax || Infinity;
     set('enemies.maxLive', Math.min(top, Math.round(C.enemies.maxLive * k)));
     set('enemies.hardCap', Math.min(top, Math.max(C.enemies.hardCap, Math.round(C.enemies.hardCap * k), C.enemies.maxLive + 40)));
   }
@@ -128,7 +144,7 @@ export function applyDifficulty(d) {
 // (0.62.21) The heavier mix past level mix.from (see CONFIG.difficulty.mix). Runs after the rules, on their values.
 const MIXB = { light: C.enemies.bag.light, liveCap: 0 };
 export function mixAt(d, bag = C.enemies.bag) {
-  const X = D().mix, t = Math.max(0, Math.min(1, (d - X.from) / (X.noLight - X.from))), u = Math.max(0, Math.min(1, (d - X.noLight) / (X.noMedium - X.noLight)));
+  const X = D().mix, t = Math.pow(Math.max(0, Math.min(1, (d - X.from) / (X.noLight - X.from))), X.ease ?? 1), u = Math.max(0, Math.min(1, (d - X.noLight) / (X.noMedium - X.noLight)));
   const cut = MIXB.light * t, light = MIXB.light - cut, m0 = bag.medium + cut * X.toM, medium = m0 * (1 - u), heavy = bag.heavy + cut * (1 - X.toM) + m0 * u;
   const n = light + medium + heavy;
   return { t, u, light, medium, heavy, shareL: light / n, shareM: medium / n, shareH: heavy / n, weight: (light + medium * X.wM + heavy * X.wH) / n };
@@ -150,5 +166,5 @@ function applyMix(d) {
   const g = Math.pow(w0 / mx.weight, X.groupPow);     // (groups by the whole weight, not the softened budget)
   for (const f of ['bugs', 'bots', 'squids']) E.group[f] = Math.max(X.groupMin, Math.round(E.group[f] * g));
 }
-// Level 10 is what CONFIG holds before any level is applied, and level 10 has a mix: put it in from the start.
-applyMix(LEVELS);
+// Before any mission is made CONFIG holds the default level's values (10), its strength and its mix included.
+applyDifficulty(LEVELS);

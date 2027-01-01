@@ -304,15 +304,19 @@ check('the nuke covers a much wider area', C.objective.nuke.blastR >= 200, `${C.
 // ---------------------------------------------------------------- the economy
 {
   const kit = newKit(), w = newWallet(); w.bal = 1e9;
+  // (0.64) what Helldivers 2 added for the squad is on top: nobody needs all of it, and it is there for the longer runs
+  const NEW = ['eagle_flyby', 'eagle_gas', 'buz_napalm', 'buz_nuke', 'mine_gas']; let extra = 0;
   let total = 0; const by = {};
-  for (let g = 0; g < 1000; g++) {
+  for (let g = 0; g < 3000; g++) {
     const it = shopItems(kit).find((i) => i.cost !== null && !i.locked && !i.endless && !i.secret);   // (the endless SEAF Barracks is not 'maxed'; 0.25: the classified four are a bonus on top)
     if (!it) break;
     if (!buy(kit, w, it.id, false).ok) break;
+    if (['weapons', 'sentries', 'packs', 'vehicles'].includes(it.section) || NEW.includes(it.orb)) { extra += it.cost; continue; }
     total += it.cost; by[it.section] = (by[it.section] || 0) + it.cost;
   }
   const earn = C.econ.earnPerMin * C.econ.maxAtMin;
-  check(`everything in the armory, maxed, costs about what ${C.econ.maxAtMin / 60} hours of play earns`, Math.abs(total - earn) / earn < 0.1, `${total.toLocaleString()} cr to max everything, about ${earn.toLocaleString()} cr earned in ${C.econ.maxAtMin} min`);
+  check(`the gunner's own armory, maxed, costs about what ${C.econ.maxAtMin / 60} hours of play earns`, Math.abs(total - earn) / earn < 0.1, `${total.toLocaleString()} cr to max everything, about ${earn.toLocaleString()} cr earned in ${C.econ.maxAtMin} min`);
+  check('the gear for the squad is no more than twice that again', extra > 0 && extra < total * 2, `${extra.toLocaleString()} cr`);
   check('the ship gun is part of that economy', by.gun > total * 0.08 && by.gun < total * 0.25, `${(by.gun || 0).toLocaleString()} cr, ${Math.round((by.gun || 0) / total * 100)}%`);
 }
 

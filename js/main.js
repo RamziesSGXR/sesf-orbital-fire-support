@@ -15,6 +15,7 @@ import { ChatPlay } from './chatplay.js';
 import { CHAT_HELP } from './sim/chat.js';
 import { soundSources, resetScape } from './soundscape.js';
 import { Music } from './music.js';
+import { musicCredits } from './data/tracks.js';
 import * as S from './session.js';
 import { startTitleBg } from './render/titlebg.js';
 import { STORY, CAST, chapterFor } from './data/story.js';
@@ -27,7 +28,7 @@ import { acceptSupply, declineSupply, fillSupply, launchSupply, supplyFilling } 
 import { hbFilling, tapHellbomb } from './sim/ops.js';
 const handsBusy = (m) => !!m && (supplyFilling(m) || hbFilling(m));     // the supply loader or the Hellbomb is open
 import { t, tEn, setLang, getLang, applyDom, startLang } from './i18n.js';
-import { clampLevel, LEVELS, levelName, levelAt, TOP } from './difficulty.js';
+import { clampLevel, LEVELS, levelName, TOP } from './difficulty.js';
 import { answerTime } from './sim/planner.js';
 import { spawnGroup } from './sim/director.js';
 import { makePost, foxholeSlots, turns, wirePlan, chains, chainPlan, planChain, INSIDE } from './sim/posts.js';
@@ -40,7 +41,6 @@ import { Cinema } from './render/cinema.js';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-if (qs.has('music')) C.musicOn = true;     // (0.62.8) the score is off for now (config.musicOn); ?music brings it back, for its tests and for a listen
 const DEBUG = qs.has('debug');
 const FAST = Math.max(1, Math.min(20, Number(qs.get('fast')) || 1));
 const BOT = qs.has('bot');
@@ -50,7 +50,7 @@ const STEP = 1 / C.world.tickHz;
 const canvas = $('view');
 const renderer = new Renderer(canvas);
 const audio = new Audio();
-const music = new Music(audio);     // (0.29) the score: follows the fight in a mission, calm in the menus
+const music = new Music(audio);     // the soundtrack: follows the fight in a mission, calm in the menus
 // Browsers only let sound start from a click, a tap or a key: the first one anywhere unlocks it, so the title's music begins then.
 // (0.62.28) Safari on an iPhone ignores user-scalable=no: a pinch on a menu would zoom the whole page. Pinches stay the map's.
 for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, (e) => e.preventDefault(), { passive: false });
@@ -60,6 +60,7 @@ for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, 
   const KS = ['pointerdown', 'keydown', 'touchend', 'click'];
   const go = () => { audio.unlock(); if (audio.ctx && audio.ctx.state === 'running') for (const k of KS) window.removeEventListener(k, go, true); };
   const arm = () => { for (const k of KS) window.addEventListener(k, go, true); };
+  for (const k of KS) window.addEventListener(k, () => { if (C.musicOn) music.unlock(); }, true);     // (does nothing once the music may play)
   arm();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && audio.ctx && audio.ctx.state !== 'running') { try { audio.ctx.resume(); } catch { /* */ } arm(); } });
 }
@@ -166,7 +167,7 @@ function applySettings() {
   renderer.setSettings(settings);
   renderer.quality = settings.quality === 'low' ? 'low' : 'high'; renderer.qset = settings.quality;     // (0.42: AUTO caps a phone's resolution; HIGH does not)
   audio.set(settings.volume, settings.muted, settings.music, settings.sfx);
-  music.setStyle(C.musicOn ? settings.musicStyle : 'off');     // (0.62.8) no score for now
+  music.setStyle(C.musicOn ? settings.musicStyle : 'off');
   document.body.classList.toggle('lefty', !!settings.lefty);
   if (settings.cards !== 'off') settings.cards = 'side';     // (0.17.2: tips over the button, on or off)
   document.body.classList.toggle('cards-off', settings.cards === 'off');
@@ -221,9 +222,12 @@ function pickLang(l) { audio.unlock(); audio.click(); settings.lang = l; onSetti
 // The difficulty a new session starts at (a session keeps its own). ?difficulty=N sets it for one visit (testing).
 function chosenDiff() { return clampLevel(qs.has('difficulty') ? qs.get('difficulty') : settings.difficulty ?? C.difficulty.start); }
 function pickDiff(d) { audio.unlock(); audio.click(); settings.difficulty = clampLevel(d); qs.delete('difficulty'); S.save('settings', settings); drawDiff(); if (UI.isOn('s-lock')) fillLockNow(); }
+// (0.64) RISING DIFFICULTY for the next new session (?climb=1 for one visit)
+function climbOn() { return qs.has('climb') ? qs.get('climb') !== '0' : !!settings.climb; }
+function pickClimb() { audio.unlock(); audio.click(); settings.climb = !climbOn(); qs.delete('climb'); S.save('settings', settings); drawDiff(); }
 const resumable = (s) => !!(s && s.missions && (s.missions.length || s.held));
 function drawDiff() {
-  UI.buildDiff(chosenDiff(), null, pickDiff);
+  UI.buildDiff(chosenDiff(), climbOn(), pickDiff, pickClimb);
   UI.buildEnemy(settings.enemy || 'random', pickEnemy);
 }
 // The enemy for the session's missions (0.18): random, or one faction. Changed in Settings later, it counts from the next mission.
@@ -290,7 +294,7 @@ const input = new Input(canvas, $('minimap'), cam, {
   tac: () => act(),                                    // (0.20: the command panel is always up; a left drag boxes troopers; 0.22: paused too)
   ctx: (c) => { if (c === 'armory') { if (live() || UI.isOn('s-armory')) openArmory(); return; } if (!act()) return; audio.unlock(); hud.setTcTab(hud.tcTab === c ? 'units' : c); setTac(true); },
   boxing: () => boxArm && act(),     // (0.53.4: in the pause too)
-  boxBegin: (x, y) => { if (act()) box = { x0: x, y0: y, x1: x, y1: y }; },
+  boxBegin: (x, y) => { if (act()) cam.follow = false, box = { x0: x, y0: y, x1: x, y1: y }; },
   boxMove: (x, y) => { if (box) { box.x1 = x; box.y1 = y; } },
   boxEnd: () => boxEnd(),
   selectAll: () => {     // (0.31) Ctrl+A: every trooper on the map
@@ -533,7 +537,7 @@ function clickAt(sx, sy) {
   if (!o) { deselect(); return; }
   if (isFoe(o) || o.place) { if (sel) { sel = null; if (tac) hud.fillTactical(mission, null); } insp = o; audio.click(); placeInsp(true); return; }
   if (o.type === 'S') {
-    deselect(); audio.click();
+    cam.follow = false; deselect(); audio.click();     // (working with troops, the player wants the map to stay put)
     const now = performance.now(), again = clickAt.id === o.id && now - (clickAt.t || 0) < 450;
     clickAt.t = now; clickAt.id = o.id;
     // (0.63) on a touch screen one tap picks the trooper's whole squad (what players reached for first) and a second tap narrows it
@@ -603,6 +607,7 @@ function orderAt(w, o) {
 }
 function commandWorld(w, o) {
   if (mission.seaf.sel === -1 && !(mission.seaf.multi && mission.seaf.multi.length)) { if (mission.seafAlive.length) { audio.deny(); hud.toast(deny('picksquad'), 1600); } return null; }
+  cam.follow = false;
   const od = orderAt(w, o);
   const res = plan() ? queuePlan(od.kind === 'occupy' ? 'post' : od.kind, od.at.x, od.at.y, od.go) : od.go();
   if (res && res.ok === false) { audio.deny(); hud.toast(deny(res.reason)); return res; }
@@ -610,7 +615,7 @@ function commandWorld(w, o) {
   if (res && res.canGarrison) doorPin(od.man, res.squad);      // (0.27.3: a small GO INSIDE over it, no question; 0.63: only if they could not go in)
   return res || { ok: true };
 }
-// (0.22) Nobody goes into a building unless told to: sent to one, the squad holds beside it. (0.27.3) No question any more: a
+// (0.63) A squad sent to a building goes in by itself (orderAt). When it couldn't, as when the building is full, a
 // small GO INSIDE button sits over the building for a few seconds (the selected building's door does the same any time).
 function doorPin(post, squad) {
   if (!post || post.dead || bot) return;
@@ -708,6 +713,7 @@ function cmdObj() {
   return o.dead ? null : o;
 }
 function cmdTap(x, y) {
+  cam.follow = false;
   const o = pickAt(x, y), w = renderer.screenToWorld(x, y, canvas);
   if (o && o.type === 'S') { cmdCur = null; clickAt(x, y); return; }     // a trooper: his squad (clickAt)
   if (!w) return;
@@ -922,7 +928,7 @@ hud.onMerge = (L) => {
 // ---------------- orders: SEAF drop and SEAF orders ----------------
 // Why a call or a purchase was refused: deny.<reason> in the language tables.
 const DENY_KEYS = new Set(['onbase', 'artyrange', 'nocoverage', 'nearlz', 'cooldown', 'full', 'noseaf', 'nohd', 'noallies', 'nomark', 'funds', 'between', 'maxed', 'locked', 'novisual', 'gundry',
-  'short', 'water', 'jammed', 'nocrew', 'nogarrison', 'eaglefull', 'eagleempty', 'noeagle', 'boxnone', 'boxnosquad', 'noweapon', 'picksquad', 'postfull', 'nosight', 'nospan', 'merge', 'planfull', 'shielded', 'rearm', 'nodemo', 'jamsite', 'coin']);
+  'short', 'water', 'nocrew', 'nogarrison', 'eaglefull', 'eagleempty', 'noeagle', 'aasite', 'boxnone', 'boxnosquad', 'noweapon', 'picksquad', 'postfull', 'nosight', 'nospan', 'merge', 'planfull', 'shielded', 'rearm', 'nodemo', 'jamsite', 'coin']);
 const deny = (r) => (DENY_KEYS.has(r) ? t('deny.' + r) : '');
 function setPlacing(kind) {
   if (kind) { setDrawing(false); disarm(); }
@@ -1111,7 +1117,6 @@ function askLock(mode = 'quick', o = {}) {
   lockMode = mode; lockCtx = o;
   $('callsign').value = S.load('callsign', '');
   rollOpName();     // (0.45) QUICK PLAY: a name ready to keep, change or roll again
-{ const old = S.load('session', null); if (old && old.story && !S.load('campRun', null)) { S.save('campRun', old); S.drop('session'); } }     // (0.37: runs from before are kept apart)
   drawDiff(); fillLockNow();
   UI.overlay('s-lock', true);
   $('btn-lock').focus({ preventScroll: true });
@@ -1133,10 +1138,10 @@ function beginSession(resume, key = 'session') {
       // (0.37) a campaign chapter: from the start, or from where the chapter before it was cleared (the run as it was then: the
       // kit, credits and ranks), at the level picked now
       const ck = storyPick.n > 1 ? S.getCampaign().ck[storyPick.n - 1] : null;
-      session = ck ? S.fixSession(JSON.parse(JSON.stringify(ck))) : S.newSession(cs, chosenDiff(), tEn(`cp.${STORY.id}.t`));
-      session.callsign = cs; session.difficulty = chosenDiff(); session.held = null; session.op = tEn(`cp.${STORY.id}.t`); delete session.slot;     // (0.41: a new run, in no slot until saved to one)
+      session = ck ? S.fixSession(JSON.parse(JSON.stringify(ck))) : S.newSession(cs, chosenDiff(), tEn(`cp.${STORY.id}.t`), climbOn());
+      session.callsign = cs; session.difficulty = chosenDiff(); session.climb = climbOn(); session.held = null; session.op = tEn(`cp.${STORY.id}.t`); delete session.slot;     // (0.41: a new run, in no slot until saved to one)
       session.story = { id: STORY.id, ch: storyPick.n - session.missions.length };     // (its next mission is the chapter picked)
-    } else session = S.newSession(cs, chosenDiff(), S.opName($('op-name').value));     // (0.45: the name typed, or a rolled one if blank)
+    } else session = S.newSession(cs, chosenDiff(), S.opName($('op-name').value), climbOn());     // (0.45: the name typed, or a rolled one if blank)
     session.feed = 1;     // (0.43) a new operation: the SESF feed hears of it at its first drop
     session.opId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;     // (0.48.1) posted once per id
   }
@@ -1157,7 +1162,7 @@ function goNext() {
   UI.renderNext({
     step, done, kit: session.kit, perks: p.perks || [], offers: p.offers || [], level: S.levelNow(session), story: !!ch,
     // (0.62.8) the level of the mission just flown, its bump included: the cards say how much harder the next one is than that
-    prev: (() => { const M = session.missions || [], l = M[M.length - 1]; return l ? levelAt(session.difficulty ?? LEVELS, M.length) + (l.bump || 0) : null; })(),
+    prev: (() => { const M = session.missions || [], l = M[M.length - 1]; return l ? S.levelOf(session, M.length - 1) : null; })(),
     storyFac: ch ? ch.play.faction : null, storyBiome: ch ? ch.play.biome : null, storyObj: ch ? tEn(`cp.${STORY.id}.c${ch.n}`) : '',
     onPick: (i) => {
       audio.ready();
@@ -1286,7 +1291,7 @@ function goBrief(again = false) {
   if (!ovObj.length && ch && ch.play && ch.play.objective) ovObj.push(ch.play.objective);
   if (!ovObj.length && info.obj) ovObj.push(info.obj);     // (0.51) the offer's objective
   info.ovObj = ovObj;
-  const pre = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.sessionMinutes(session), events: false, missionN: n, opDone: n - 1, difficulty: levelFor(info), bump: (info && info.bump) | 0,
+  const pre = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.warClock(session), events: false, missionN: n, opDone: n - 1, difficulty: levelFor(info), strain: qs.get('strain') ?? undefined, bump: (info && info.bump) | 0,
     loadout: ovLoad.length ? ovLoad : undefined, objectives: ovObj, kit: session.kit, wallet: session.wallet, names: session.names, defenders: !qs.has('skipstart') });
   info.loadout = pre.loadout.slice();
   if (keep) { info.ovObj = keep.ovObj || []; info.loadout = keep.loadout.slice(); }
@@ -1295,7 +1300,7 @@ function goBrief(again = false) {
   if (briefCtl) briefCtl.cancel();
   const ctl = briefCtl = UI.runBriefing({
     info, mission: n, touch: input.touch, canEnd: session.missions.length > 0, again: !!keep,
-    pre: { objectives: pre.objectives.map((o) => o.type), defenders: pre.defenders, teams: pre.teams, ao: Math.round(pre.ao.size), difficulty: pre.difficulty, start: session.difficulty, lives: pre.hd.max, opBonus: pre.opBonus, opDone: pre.opDone },
+    pre: { strain: pre.strain, objectives: pre.objectives.map((o) => o.type), defenders: pre.defenders, teams: pre.teams, ao: Math.round(pre.ao.size), difficulty: pre.difficulty, start: session.difficulty, climb: !!session.climb, lives: pre.hd.max, opBonus: pre.opBonus, opDone: pre.opDone },
     onReveal: () => audio.chirp(),
     onContinue: () => { briefCtl = null; audio.click(); deploy(); },
     onEnd: (stop) => endTap('btn-end', () => { stop(); briefCtl = null; endSession(true); }),     // (0.44: a second tap; ending by choice pays an SESF coin)
@@ -1344,15 +1349,14 @@ const BIOME_OK = (b) => ['ice', 'grass', 'desert', 'jungle', 'moon', 'mars', 'ci
 function deploy() {
   audio.unlock();
   holdMission();     // (0.41) the run is kept as it is now, with this mission waiting in it, until the mission is over
-  // (0.48.1) every run has an id the SESF feed posts by, once each for its start and its end (feed.js); an old run without the flag
-  // posts nothing more (0.46 gave it a start post, and loading old saves posted again)
+  // (0.48.1) every run has an id the SESF feed posts by, once each for its start and its end (feed.js)
   if (!session.opId) session.opId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
   if (session.feed === 1) session.feed = 2;     // (0.50.1: the start is no longer posted; one post an operation, at its end)
   startSnap = JSON.stringify(session);      // what RETRY MISSION puts back: credits, kit, score and time as they were at the drop
   persist();
   if (terrainKey !== `${info.biome}|${info.seed}`) buildFor(info.biome, info.seed);
   shots.length = 0; resetScape();
-  mission = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.sessionMinutes(session), events: true, missionN: session.missions.length + 1, opDone: session.missions.length, difficulty: levelFor(info), bump: (info && info.bump) | 0,
+  mission = new Mission({ seed: info.seed, faction: info.faction, biome: info.biome, sessionMinutes: SMIN ?? S.warClock(session), events: true, missionN: session.missions.length + 1, opDone: session.missions.length, difficulty: levelFor(info), strain: qs.get('strain') ?? undefined, bump: (info && info.bump) | 0,
     loadout: info.loadout, keepOrder: true, objectives: info.ovObj, kit: session.kit, wallet: session.wallet, names: session.names, tod: info.tod,
     countdown: qs.has('skipstart') || BOT ? 0 : C.helldivers.countdown, defenders: !qs.has('skipstart'), ...chapterOpts() });
   bot = BOT ? makeBot() : null;
@@ -1360,7 +1364,7 @@ function deploy() {
 }
 // Into the mission just made: the camera on the landing zone, the HUD, and (0.18) the tactical screen open for the countdown.
 function enterPlay() {
-  cam.x = mission.lz.x; cam.y = mission.lz.y; cam.follow = false; cam.ao = mission.ao; nukeCue = null;   // the camera is the player's: it only follows the squad when locked on
+  cam.x = mission.lz.x; cam.y = mission.lz.y; cam.follow = !mission.ls; cam.ao = mission.ao; nukeCue = null;   // it follows the squad until the player moves it (the last stand's cards aim it themselves)
   cam.view = window.innerWidth >= window.innerHeight ? C.world.viewWidth : 280;
   firePending = false; acc = 0; endHandled = false; overAt = 0; wantAbort = false;
   drawing = false; stroke = null; armed = false; tac = false; sel = null; box = null;
@@ -1376,6 +1380,7 @@ function enterPlay() {
   // ?skipstart (tests) drops straight in.
   if ((!qs.has('skipstart') && !BOT) || mission.ls) {
     if (mission.defenders) { const d = mission.defenders; mission.notice(t('n.defenders', { n: d.n, place: t('place.' + (d.type === 'nuke' ? 'launch' : d.type === 'vip' ? 'pickup' : d.type)) }), 'good'); }
+    if (mission.strain) mission.notice(t('strain.on', { name: t('strain.' + mission.strain) }), 'bad');     // (0.64)
     if (!mission.ls) hud.notice(t('tac.startNote'), 'info');     // (0.21: a line in the log, not a card over the squad; the tutorial teaches the rest)
   }
   hud.setTcTab('units'); setTac(true);     // (0.20: the command panel is up from the start, on the troops)
@@ -1512,7 +1517,7 @@ function finishMission() {
   endHandled = true; setPlacing(null); setDrawing(false); setTac(false); disarm(); setHideUi(false); deselect();
   soft = false; hud.setSoft(false);
   const res = lastRes = mission.result();
-  endMood = S.carriesOn(res.outcome) ? 'win' : 'lose';     // (0.30) the debrief's music: VICTORY or FALLEN
+  endMood = S.carriesOn(res.outcome) ? 'win' : 'lose';     // (0.30) the debrief's music: the win's or the loss's
   const t0 = tierNow();
   S.recordMission(session, info, res);
   // (0.24) a milestone reached: the level bonus, and what it opens in the armory (marked NEW there until bought)
@@ -1913,6 +1918,7 @@ $('sv-back').onclick = closeSaves; $('sv-x').onclick = closeSaves;
 function openCredits(from) {
   creditsFrom = from;
   if (from === 'pause') UI.overlay('s-pause', false);
+  for (const e of document.querySelectorAll('.cr-music')) e.innerHTML = musicCredits();
   UI.overlay('s-credits', true);
 }
 function closeCredits() {
@@ -2173,7 +2179,6 @@ $('btn-copy-g').onclick = () => { audio.click(); copyScore('g-text', 'g-msg'); }
 $('btn-post').onclick = async () => { await copyScore(); window.open(C.share.channelUrl, '_blank', 'noopener'); };
 $('btn-share').onclick = async () => { try { await navigator.share({ text: $('f-text').value }); } catch { /* user cancelled */ } };
 $('callsign').value = S.load('callsign', '');
-{ const old = S.load('session', null); if (old && old.story && !S.load('campRun', null)) { S.save('campRun', old); S.drop('session'); } }     // (0.37: runs from before are kept apart)
 document.addEventListener('visibilitychange', () => { if (document.hidden && live()) togglePause(true); });
 // (0.46) A failed mission ends the operation unless it is retried. If the page is closed on that debrief, before CONTINUE, the
 // SESF feed still hears it ended (fetch keepalive outlives the page). (0.48.1: only when the page is closed, not when it is just
@@ -2223,7 +2228,7 @@ function ambient(m, dt) {
 // (0.29, 0.30) What the music is playing under: the menus, the briefing (the loading screen), a mission (or its pause), a
 // cinematic, or the end of one (from the moment a mission is won or lost, through its debrief).
 let endMood = 'lose';
-// (0.53) the boss fight: from the moment the squad sets up the defence gun until the mothership comes down, the score is LAST LIGHT
+// (0.53) the boss fight: from the moment the squad sets up the defence gun until the mothership comes down, it has its own track
 const gunFight = () => !!mission && mission.objectives.some((o) => o.type === 'gun' && o.state !== 'travel' && !o.doneAt && !o.lost);
 function musicScene() {
   if (cinema.on) return 'cine';
@@ -2236,7 +2241,7 @@ function musicScene() {
 // (0.30) And how crowded the screen is, for the swarm music: the enemy in the camera's view that can be seen (weighted the same
 // way), scaled back when the view is zoomed out wider than the usual 400 m (so zooming out doesn't fill it on its own).
 let heatT = 0, heatV = 0, heatKick = 0, crowdV = 0, hypeT = 0;
-// (0.55) a super heavy or a mothership in the camera's view: the boss theme (LAST LIGHT) at full tilt, held 6 s after it leaves
+// (0.55) a super heavy or a mothership in the camera's view: the boss's track, held 6 s after it leaves
 const hype = () => state === 'play' && mission && !mission.over && hypeT > 0;
 function musicHeat(dt) {
   heatKick = Math.max(0, heatKick - dt * 0.05);
@@ -2285,6 +2290,7 @@ function onEvent(ev, now) {
       if (ev.nuke) audio.nukeBlast(); else audio.boom(ev.r, L, P);
       if (ev.r >= 10 && input.touch && !settings.reduceFlash && navigator.vibrate) navigator.vibrate(ev.nuke ? 80 : 12);
       break;
+    case 'burn': if (mission.visLevel(ev.x, ev.y) > 0 || mission.visLevel(ev.tx, ev.ty) > 0) audio.snd('flame', L, P); break;     // (0.64)
     case 'tracer': if (shots.length < 600) shots.push({ x: ev.x, y: ev.y, t: mission.t }); if (mission.visLevel(ev.x, ev.y) > 0 || mission.visLevel(ev.tx, ev.ty) > 0) audio.snd(ev.snd || ev.s, L, P); break;
     // (0.62.10) a line said has a voice: each Helldiver their own, SEAF over the handset
     case 'bark': { const a = mission.alive.find((q) => q.id === ev.id); if (a) audio.say(a.x, a.y, { pitch: ev.h ? 100 + (a.id * 37) % 90 : 120 + (a.id * 53) % 100, radio: !ev.h, syll: 5 + Math.min(8, ((a.say && a.say.text.length) || 20) / 9 | 0), vol: ev.h ? 0.17 : 0.11 }); break; }
@@ -2302,7 +2308,7 @@ function onEvent(ev, now) {
     case 'reinf_spawn': audio.arrive(ev.src === 'hole' ? 'bugs' : ev.src, L, P); break;
     case 'drop_down': audio.dropDown(Math.max(0.6, L), P); break;
     case 'boss':
-      audio.siren(); music.hit('boss'); hud.message(t('msg.boss', { name: ev.name }), 3200);
+      audio.siren(); hud.message(t('msg.boss', { name: ev.name }), 3200);
       break;
     case 'boss_down': audio.baseDown(); audio.objective(); hud.message(t('msg.bossDown', { name: ev.name }), 3000); break;
     case 'boss_block': audio.deny(); break;
@@ -2407,7 +2413,10 @@ function logError(err, where) {
   if (last && last.msg === msg && last.where === where && last.v === C.share.version) { last.n = (last.n || 1) + 1; last.at = new Date().toISOString(); }
   else { errLog.push({ at: new Date().toISOString(), v: C.share.version, where, msg, stack, game: (() => { try { return gameLine(); } catch { return '?'; } })(), n: 1 }); if (errLog.length > ERRLOG_MAX) errLog.shift(); }
   debugBroke = true;
-  if (!logError.saveAt || performance.now() - logError.saveAt > 2000) { logError.saveAt = performance.now(); try { localStorage.setItem(ERRLOG_KEY, JSON.stringify(errLog)); } catch { /* storage full or off: the log stays in memory */ } }
+  // the first is kept at once; any more in the next two seconds are kept together at the end of them, so the last is never lost
+  if (logError.timer) return;
+  const keep = () => { try { localStorage.setItem(ERRLOG_KEY, JSON.stringify(errLog)); } catch { /* storage full or off: the log stays in memory */ } };
+  keep(); logError.timer = setTimeout(() => { logError.timer = 0; keep(); }, 2000);
 }
 function simBroke(err, part = 'step') { simFails++; if (simFails <= 5) console.error('[sim] ' + part + ' failed (' + simFails + ')', err); logError(err, 'sim:' + part); }
 // (0.62.3) and a frame that throws while drawing: logged, and the canvas is put back as it was before the frame (a throw part
@@ -2508,14 +2517,14 @@ function frame(ts) {
       try { simulate(dt, now); ambient(mission, dt); twTick(mission, dt); if (castRadio && !mission.over) castRadio.tick(mission); } catch (err) { simBroke(err); }
     }
     else if (tut && tut.held && mission.events.length) { for (const ev of mission.events) onEvent(ev, now); mission.events.length = 0; }   // (an order given with a card up counts)
-    // The camera is the player's. It follows the squad only when locked on, and moves to a callout only when the player asks to
+    // The camera follows the squad from the drop until the player moves it or takes troops in hand, then stays put until locked on again. It moves to a callout only when the player asks to
     // look (J, a callout button, a double tap on a team). The map holds still under a play being drawn.
     let cp = camPan && mission.t < camPan.untilT ? camPan : null;
     if (cp && cp.track) { const z = cp.track(); if (z) { cp.x = z.x; cp.y = z.y; } else { camPan = cp = null; } }
     if (!cp) camPan = null;
-    const followNow = cam.follow && mission.alive.length;
-    if ((followNow || cp) && !stroke) {
-      let fx = followNow ? mission.cx : cam.x, fy = followNow ? mission.cy : cam.y;
+    const followNow = cam.follow && mission.hdAlive.length;     // (the Helldivers only: before the drop, or with all four down, it holds still rather than going off to SEAF)
+    if (((followNow && !placing) || cp) && !stroke) {     // (it waits while something is being placed)
+      let fx = followNow && !placing ? mission.cx : cam.x, fy = followNow && !placing ? mission.cy : cam.y;
       if (cp) { fx += (cp.x - fx) * cp.w; fy += (cp.y - fy) * cp.w; }
       const k = 1 - Math.exp(-3 * dt);
       cam.x += (fx - cam.x) * k; cam.y += (fy - cam.y) * k;
@@ -2638,7 +2647,7 @@ function simulate(dt, now) {
 UI.fillVersion();
 applySettings();
 renderer.resize();
-// (0.53) operations saved before the new campaign are cleared, once; the title says so
+// saves from before this release's content are cleared, once; the title says so
 const wipedOld = S.resetOldSaves();
 toTitle();
 if (wipedOld) { $('tt-wiped').textContent = t('title.wiped'); $('tt-wiped').classList.remove('hidden'); }

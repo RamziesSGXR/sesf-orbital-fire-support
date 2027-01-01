@@ -15,7 +15,7 @@ const dt = 1 / 30;
 const run = (m, s, each) => { for (let i = 0, n = Math.round(s / dt); i < n && !m.over; i++) { m.step(dt); if (each) each(m); } };
 
 // ---------------------------------------------------------------- the Helldivers' orbitals
-check('the Helldivers can draw orbital strikes (not the ship\'s utilities, the laser or the gunner\'s mines)', HD_ORB_IDS.length >= 6 && !STRAT_IDS.some((id) => STRATS[id].util || id === 'orb_laser' || STRATS[id].player), HD_ORB_IDS.join(' '));
+check('the Helldivers can draw orbital strikes (not the ship\'s utilities or the gunner\'s own)', HD_ORB_IDS.length >= 6 && !STRAT_IDS.some((id) => STRATS[id].util || STRATS[id].player), HD_ORB_IDS.join(' '));
 const draws = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => rollLoadout(s).filter((id) => STRATS[id].cat === 'ORBITAL').length);
 check('every squad\'s sixteen hold at least two orbitals', draws.every((n) => n >= 2), draws.join(' '));
 {
@@ -35,7 +35,7 @@ check('every squad\'s sixteen hold at least two orbitals', draws.every((n) => n 
   const kit = newKit(), w = newWallet(1e6);
   const eagleItems = shopItems(kit).filter((it) => it.section === 'eagles' && it.orb);
   // (0.39) the Hangar is open from the start: the Eagles can be bought straight away, and a save that bought Hangar levels keeps them
-  check('Eagles are in the armory, open from the start (0.39: the Hangar is not bought)', eagleItems.length === 7 && eagleItems.every((it) => !it.locked) && buy(kit, w, 'own:eagle_air').ok && hangarStats(kit).level === 1);
+  check('Eagles are in the armory, open from the start (0.39: the Hangar is not bought)', eagleItems.length === 11 && eagleItems.every((it) => !it.locked) && buy(kit, w, 'own:eagle_air').ok && hangarStats(kit).level === 1);
   const h1 = hangarStats(kit), old = newKit(); old.hangar = 3; const h3 = hangarStats(old);
   check('a save with Hangar levels keeps them: more Eagle calls, a shorter rearm, the SEAF drop back sooner', h3.uses > h1.uses && h3.rearm < h1.rearm && seafStats(old).cool < seafStats(newKit()).cool, `${h1.uses}/${h1.rearm}s -> ${h3.uses}/${h3.rearm}s`);
   check('the gunner\'s list holds the orbitals, utilities, Eagles and minefields', ['orb_120', 'util_med', 'eagle_500', 'mine_at'].every((id) => PLAYER_IDS.includes(id)));

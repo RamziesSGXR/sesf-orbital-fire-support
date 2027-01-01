@@ -88,11 +88,11 @@ export function drawBaseRuin(ctx, b, now, px) {
 }
 
 // ---------------------------------------------------------------- points of interest
-// kind: relay | cache | battery. Seen: in sight (brighter).
+// kind: see sideart.js STRUCT. Seen: in sight (brighter).
 export function drawPoiArt(ctx, p, fac, col, seen, now, px) {
   // (0.62.8) redrawn as solid buildings, one outline each (sideart.js); half the site's radius is the building, the rest its yard
   ctx.save(); ctx.translate(p.x, p.y);
-  poiArt(ctx, p.kind, fac, col, p.r * (p.r <= 13 ? 0.72 : POI_ART), p.id || 1, seen, now, px);
+  poiArt(ctx, p.kind, fac, col, p.r * (p.r <= 13 ? 0.72 : POI_ART), p.id || 1, seen, now, px, p);
   ctx.restore();
 }
 export const POI_ART = 0.58;

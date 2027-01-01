@@ -62,7 +62,7 @@ export function updateSquad(m, dt) {
   const bm = m.biome.speed;
   // Stratagems and loads change how fast the squad moves: the recon vehicle is quick, jump packs help, a carried VIP slows them.
   let mod = 1, mounted = false;
-  if (m.frv && !m.frv.dead && m.frv.seats.length) { mounted = true; mod = C.strat.frv.speed / C.squad.speed; }
+  if (m.frv && !m.frv.dead && m.frv.seats.length) { mounted = true; mod = (m.frv.F || C.strat.frv).speed / C.squad.speed; }
   else if (t < m.buff.jumpUntil) mod = C.strat.jump.speedMul;
   if (m.vip && m.vip.carrier) mod *= C.squad.carrySlow;
   sq.mod = mod; sq.mounted = mounted;

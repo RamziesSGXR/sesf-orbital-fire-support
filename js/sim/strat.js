@@ -15,18 +15,20 @@ import { baseNear } from './pois.js';
 import { restock } from './helldiver.js';
 import { dropNear } from './reinforce.js';
 import { postDown, freeBuild } from './posts.js';
+import { fireWeapon, coolDown, weaponSound, cone, chain, stun } from './weapons.js';
+import { aaAt } from './structures.js';
+import { givePack, updatePacks } from './packs.js';
 
 const M = (L, Mm, H, B) => ({ L, M: Mm, H, B });
 const TMULT = { bullet: M(1, 0.8, 0.2, 0.03), shell: M(1, 1, 0.6, 0.15), heavy: M(1, 1, 0.85, 0.25), arc: M(1, 1, 0.5, 0.15), 'arc-zap': M(1, 1, 0.4, 0) };
 const RK_MULT = M(1, 1, 0.85, 0.2);
 const MINE_MULT = M(1, 1, 0.7, 0.1), AT_MULT = M(1, 1, 1.25, 0.5);     // (0.23: anti-tank mines are made for heavies)
-const MECH_GAT = M(1, 0.7, 0.25, 0.05);
-const MECH_RKT = M(1, 1, 0.7, 0.2);
+const FLAME_MULT = M(1, 0.9, 0.35, 0.1), LASER_MULT = M(1, 1, 0.8, 0.2);     // (0.65)
 const DOG_MULT = M(1, 0.7, 0.2, 0.02);
 const FRV_MULT = M(1, 1, 0.95, 0.1);   // the manned gun is heavy-penetration
 // Which sound each stratagem weapon makes (see audio.js).
 const SND = { mg_sentry: 'mg', gat_sentry: 'gat', ac_sentry: 'ac', rk_sentry: 'rocket', mortar: 'mortar', tesla: 'zap',
-  recoilless: 'rocket', autocannon: 'ac', flamethrower: 'flame', railgun: 'rail', mg43: 'mg', spear: 'missile', eat: 'rocket' };
+  flame_sentry: 'flame', laser_sentry: 'beamy', ems_mortar: 'mortar', gas_mortar: 'mortar', hmg_nest: 'frvgun', at_nest: 'rocket', gren_nest: 'ac', solo_silo: 'missile' };
 const FOCUS_R = 30;
 const mul = () => C.strat.dmgMul;
 
@@ -210,6 +212,7 @@ function canCall(m, g) {
     }
     case 'frv': return !m.frv && m.hdAlive.some((a) => !a.mounted);
     case 'mech': return !owner.mech && !owner.mounted;
+    case 'pack': return !owner.pack;
     case 'jump': return t >= m.buff.jumpUntil;
     default: return true;
   }
@@ -234,8 +237,9 @@ function choose(m, g, ctx) {
     case 'defense': {
       // Running for it: whatever can be dropped between him and what is chasing him, dropped now.
       const need = ctx.panic ? 2 : d.threat || 5;
+      if (d.t && d.t.only === 'H' && !ctx.heavies.some((e) => Math.hypot(e.x - ctx.cx, e.y - ctx.cy) > d.t.minRange + 8)) return null;     // (0.64) the silo: only for a heavy far enough off
       if (ctx.hunt < need && !(d.heavy && ctx.heavies.length)) return null;
-      const ahead = ctx.panic ? 10 : d.k === 'mines' ? 28 : d.t && d.t.style === 'arc' ? -6 : 16;
+      const ahead = ctx.panic ? 10 : d.k === 'mines' ? 28 : d.t && (d.t.style === 'arc' || d.t.style === 'pot') ? -6 : d.t && d.t.crew ? 9 : 16;
       return placeSpot(m, ctx, ahead);
     }
     case 'fight': {
@@ -244,6 +248,8 @@ function choose(m, g, ctx) {
       if (!(ctx.engaged || ctx.hunt >= need) || ctx.hunt < need) return null;
       return placeSpot(m, ctx, 8);
     }
+    case 'drive': if (ctx.hunt >= (ctx.panic ? 3 : d.threat) && ctx.goalDist > 60) return placeSpot(m, ctx, 10);     // (0.64) a tank: into a fight, or along the road like any other ride
+    // falls through
     case 'travel':
       if (ctx.panic && ctx.hunt >= 3) return placeSpot(m, ctx, 12);   // a ride out of trouble
       if (ctx.near > 0 || ctx.goalDist < 260) return null;
@@ -252,7 +258,7 @@ function choose(m, g, ctx) {
       for (const a of m.hdAlive) {
         if (a.stims <= 1 || a.gren <= 0) return { x: ctx.cx, y: ctx.cy };
         if (a.sw && a.sw.left < a.sw.ammo * 0.3) return { x: ctx.cx, y: ctx.cy };
-        if (a.mech && a.mech.hp > 0 && (a.mech.gat < C.strat.mech.gatAmmo * 0.3 || a.mech.rkt <= 3)) return { x: ctx.cx, y: ctx.cy };
+        if (a.mech && a.mech.hp > 0 && (a.mech.gat < a.mech.gatMax * 0.3 || a.mech.rkt < a.mech.rktMax * 0.28)) return { x: ctx.cx, y: ctx.cy };
       }
       for (const s of m.assets) if (!s.dead && s.kind === 'turret' && s.ammo < s.maxAmmo * 0.35) return { x: ctx.cx, y: ctx.cy };
       return null;
@@ -273,7 +279,13 @@ function execute(m, g, tgt, ctx) {
   switch (d.k) {
     case 'strike': strikeAt(m, { ...d, id: g.id, delay: d.delay + cs }, tgt, { ox: ctx.cx, oy: ctx.cy, by: 'strat', friendly: false, dmgMul: mul(), team: team.i }); break;
     case 'zone': queueZone(m, d.zone, tgt.x, tgt.y, t + d.delay + cs, d.delay + cs, d, 'strat', team.i); break;
-    case 'turret': case 'mines': case 'shield': case 'dog': case 'weapon': case 'mech': case 'frv': {
+    case 'beam': {     // (0.64) the laser, called by a Helldiver: it steers itself (player.js), and weaker, like all they call
+      const b = d.beam, at = t + d.delay + cs;
+      m.beams.push({ auto: true, by: 'strat', lx: tgt.x, ly: tgt.y, cx: tgt.x, cy: tgt.y, start: at, end: at + b.dur, dps: b.dps * mul(), width: b.width, follow: b.follow * 0.6, leash: 40 });
+      m.markers.push({ type: 'laser', x: tgt.x, y: tgt.y, r: 40, start: t, end: at + b.dur });
+      break;
+    }
+    case 'turret': case 'mines': case 'shield': case 'dog': case 'weapon': case 'mech': case 'frv': case 'pack': {
       const drop = (d.k === 'frv' ? C.strat.frv.dropSec : d.k === 'mech' ? C.strat.mech.dropSec : 3.5) + cs;
       m.queue.push({ at: t + drop, type: d.k, sid: g.id, team: g.team, x: tgt.x, y: tgt.y });
       m.markers.push({ type: 'pod', x: tgt.x, y: tgt.y, r: 6, start: t, end: t + drop, id: g.id, team: g.team });
@@ -320,13 +332,15 @@ export function strikeAt(m, d, tgt, o) {
     pat: d.pat, len: d.len || 0, rad: splash, ux, uy, fly: !!d.fly, span: d.span || 0, team: o.team ?? -1 });
   if (d.fly) {
     const L = 520;
-    m.emit('flyby', { x1: tgt.x - ux * L, y1: tgt.y - uy * L, x2: tgt.x + ux * L, y2: tgt.y + uy * L, at: Math.max(t, at0 - 1.6), dur: 3.2 + d.span });
+    m.emit('flyby', { x1: tgt.x - ux * L, y1: tgt.y - uy * L, x2: tgt.x + ux * L, y2: tgt.y + uy * L, at: Math.max(t, at0 - 1.6 - (d.buzzard ? 1 : 0)), dur: (d.buzzard ? 5.2 : 3.2) + d.span, buz: !!d.buzzard });
   }
 }
 
 // ---------------------------------------------------------------- deliveries
-function placeAsset(m, sid, s) {
-  const g = m.strat.groups[sid];
+// it.ship: sent down by the gunner, so it is none of the squad's own (it does not count against theirs).
+function placeAsset(m, sid, s, it) {
+  const g = it && it.ship ? null : m.strat.groups[sid];
+  if (!g) { s.ship = true; m.assets.push(s); m.emit('asset_new', { kind: s.kind, sid, x: s.x, y: s.y }); return s; }
   g.assets = g.assets.filter((a) => !a.dead);
   while (g.assets.length >= g.count) destroyAsset(m, g.assets.shift(), 'replaced');
   g.assets.push(s); m.assets.push(s);
@@ -353,59 +367,66 @@ function land(m, it) {
     m.emit('zone', { kind: it.kind, x: it.x, y: it.y, r: it.r });
     return;
   }
-  const g = m.strat.groups[it.sid], d = g && g.def;
-  if (!d) return;
+  if (it.type === 'stun') { m.eGrid.near(it.x, it.y, it.r, (e) => stun(m, e, it.sec)); return; }     // (0.64)
+  const g = m.strat.groups[it.sid];
+  if (g) deliver(m, { ...it, d: g.def });
+}
+
+// (0.64) Can this Helldiver take one (a weapon, a backpack, an exosuit, a seat)?
+export function canTake(m, a, d) {
+  if (a.dead || (d.k !== 'frv' && a.mounted)) return false;
+  const suit = a.mech && a.mech.hp > 0;
+  return d.k === 'weapon' ? !a.sw && !suit : d.k === 'pack' ? !a.pack : d.k === 'mech' ? !suit : d.k === 'frv' ? !m.frv && !a.mounted : d.k === 'jump' ? m.t >= m.buff.jumpUntil : true;
+}
+const nearestFor = (m, d, it, cost = () => 0) => {
+  let best = null, bd = Infinity;
+  for (const a of m.hdAlive) { if (!canTake(m, a, d)) continue; const dd = (a.x - it.x) ** 2 + (a.y - it.y) ** 2 + cost(a); if (dd < bd) { bd = dd; best = a; } }
+  return best;
+};
+// One thing comes down and is set up, or is taken by the Helldiver it is for (it.who), its caller, or whoever is nearest.
+export function deliver(m, it) {
+  const t = m.t, rng = m.rng, d = it.d, owner = it.who || (m.teams[it.team] && m.teams[it.team].hd);
   if (it.type === 'turret') {
     const p = d.t;
     placeAsset(m, it.sid, newAsset(m, 'turret', it.sid, it.x, it.y, {
       hp: p.hp, maxHp: p.hp, ammo: p.ammo, maxAmmo: p.ammo, p, cool: 0.6, scan: 0, tgt: null, face: m.squad.dir || 0, focus: null, name: d.name, r: 3.5, snd: SND[it.sid] || 'mg',
-    }));
+    }), it);
   } else if (it.type === 'mines') {
     const mines = [];
     for (let i = 0; i < d.n; i++) { const [dx, dy] = rng.inDisc(d.r); mines.push({ x: it.x + dx, y: it.y + dy, dead: false }); }
-    placeAsset(m, it.sid, newAsset(m, 'mines', it.sid, it.x, it.y, { mines, left: d.n, until: t + d.life, life: d.life, d, name: d.name, scan: 0 }));
+    placeAsset(m, it.sid, newAsset(m, 'mines', it.sid, it.x, it.y, { mines, left: d.n, until: t + d.life, life: d.life, d, name: d.name, scan: 0 }), it);
   } else if (it.type === 'shield') {
-    placeAsset(m, it.sid, newAsset(m, 'shield', it.sid, it.x, it.y, { hp: 60, maxHp: 60, shield: d.shield, maxShield: d.shield, r: d.r, until: t + d.life, life: d.life, name: d.name }));
+    placeAsset(m, it.sid, newAsset(m, 'shield', it.sid, it.x, it.y, { hp: 60, maxHp: 60, shield: d.shield, maxShield: d.shield, r: d.r, until: t + d.life, life: d.life, name: d.name }), it);
   } else if (it.type === 'dog') {
-    const D = C.strat.dog;
-    placeAsset(m, it.sid, newAsset(m, 'dog', it.sid, it.x, it.y, { hp: D.hp, maxHp: D.hp, until: t + D.life, life: D.life, cool: 0.5, name: d.name, r: 2.2 }));
+    const D = { ...C.strat.dog, ...(d.dg || {}) };
+    placeAsset(m, it.sid, newAsset(m, 'dog', it.sid, it.x, it.y, { hp: D.hp, maxHp: D.hp, until: t + D.life, life: D.life, cool: 0.5, name: d.name, r: 2.2, D }), it);
   } else if (it.type === 'weapon') {
-    const owner = m.teams[it.team] && m.teams[it.team].hd;
-    let best = owner && !owner.dead && !owner.sw && !owner.mounted && !(owner.mech && owner.mech.hp > 0) ? owner : null, bd = Infinity;
-    if (!best) {
-      for (const a of m.hdAlive) {
-        if (a.sw || a.mounted || (a.mech && a.mech.hp > 0)) continue;
-        const dd = (a.x - it.x) ** 2 + (a.y - it.y) ** 2;
-        if (dd < bd) { bd = dd; best = a; }
-      }
-    }
+    const best = owner && canTake(m, owner, d) ? owner : nearestFor(m, d, it);
     if (best) {
-      best.sw = { id: it.sid, ...d.sw, left: d.sw.ammo, t: 0.8, snd: SND[it.sid] || 'ac', lockE: null, lockT: 0 };
+      best.sw = { id: it.sid, ...d.sw, left: d.sw.ammo, t: 0.8, snd: weaponSound(it.sid), lockE: null, lockT: 0 };
       m.emit('asset_new', { kind: 'weapon', sid: it.sid, x: best.x, y: best.y });
       m.notice(tr('n.pickedUp', { who: m.tag(best), name: d.name.toUpperCase() }), 'info');
     }
+  } else if (it.type === 'pack') {
+    const best = owner && canTake(m, owner, d) ? owner : nearestFor(m, d, it);
+    if (best) givePack(m, best, it.sid);
+  } else if (it.type === 'jump') {     // (0.64: dropped by the gunner)
+    m.buff.jumpUntil = t + C.strat.jump.sec; m.radio(COMMS.jump, 'jump', 5); m.emit('jump', {});
   } else if (it.type === 'mech') {
-    const owner = m.teams[it.team] && m.teams[it.team].hd;
-    let best = owner && !owner.dead && !owner.mech && !owner.mounted ? owner : null, bd = Infinity;
-    if (!best) {
-      for (const a of m.hdAlive) {
-        if (a.mech || a.mounted) continue;
-        const dd = (a.x - it.x) ** 2 + (a.y - it.y) ** 2 + (a.sw ? 900 : 0);
-        if (dd < bd) { bd = dd; best = a; }
-      }
-    }
+    const best = owner && canTake(m, owner, d) ? owner : nearestFor(m, d, it, (a) => (a.sw ? 900 : 0));
     if (best) {
-      const M_ = C.strat.mech;
+      const M_ = { ...C.strat.mech, ...(d.mx || {}) }, two = M_.rktAmmo > 0;
       best.sw = null;
-      best.mech = { hp: M_.hp, maxHp: M_.hp, gat: M_.gatAmmo, rkt: M_.rktAmmo, gatT: 0.5, rktT: 2 };
+      best.mech = { id: it.sid, hp: M_.hp, maxHp: M_.hp, gat: M_.gatAmmo, rkt: M_.rktAmmo, gatMax: M_.gatAmmo, rktMax: M_.rktAmmo, a: M_.a, b: two ? M_.b : null, shield: M_.shield || null, gatT: 0.5, rktT: two && M_.b.every < 1 ? 0.5 + M_.b.every / 2 : 2 };
       m.emit('asset_new', { kind: 'mech', sid: it.sid, x: best.x, y: best.y });
       m.stats.mechs++;
       bark(m, best, 'mech', '', true);
     }
   } else if (it.type === 'frv') {
-    const F = C.strat.frv;
-    const v = newAsset(m, 'vehicle', it.sid, it.x, it.y, { hp: F.hp, maxHp: F.hp, until: t + F.life, life: F.life, seats: [], cool: 0.5, name: d.name, r: 5, face: m.squad.dir || 0, wreck: false, gunner: null });
-    placeAsset(m, it.sid, v);
+    if (m.frv) return;
+    const F = { ...C.strat.frv, ...(d.v || {}) };
+    const v = newAsset(m, 'vehicle', it.sid, it.x, it.y, { hp: F.hp, maxHp: F.hp, until: t + F.life, life: F.life, seats: [], cool: 0.5, name: d.name, r: 5, face: m.squad.dir || 0, wreck: false, gunner: null, F, pods: F.pods ? F.pods.n : 0, podT: 1.5, canT: 1, supT: F.supply || 0 });
+    placeAsset(m, it.sid, v, it);
     // Nobody rides the vehicle and an exosuit at once: a pilot climbs out of the suit to board.
     const near = m.hdAlive.filter((a) => !a.mounted && Math.hypot(a.x - it.x, a.y - it.y) <= 70).sort((p, q) => Math.hypot(p.x - it.x, p.y - it.y) - Math.hypot(q.x - it.x, q.y - it.y));
     for (const a of near) {
@@ -426,7 +447,7 @@ function land(m, it) {
     restock(m);
     for (const a of m.hdAlive) {
       if (a.sw) a.sw.left = a.sw.ammo;
-      if (a.mech) { a.mech.gat = C.strat.mech.gatAmmo; a.mech.rkt = C.strat.mech.rktAmmo; a.mech.hp = Math.min(a.mech.maxHp, a.mech.hp + 250); }
+      if (a.mech) { a.mech.gat = a.mech.gatMax; a.mech.rkt = a.mech.rktMax; a.mech.hp = Math.min(a.mech.maxHp, a.mech.hp + 250); }
     }
     for (const s of m.assets) {
       if (s.dead) continue;
@@ -449,6 +470,12 @@ export function destroyAsset(m, s, why) {
   m.emit('asset_down', { kind: s.kind, sid: s.sid, x: s.x, y: s.y, why });
   const name = s.name || 'Asset';
   if (why === 'killed') { m.radio(COMMS.assetDown(name), 'adown', 2); m.emit('boom', { x: s.x, y: s.y, r: s.kind === 'vehicle' ? 8 : 4, dmg: 0, by: 'enemy' }); }
+  if (why === 'killed' && s.p && s.p.tank) {     // (0.65) a flame sentry's tank goes up with it
+    const T = s.p.tank;
+    damageArea(m, s.x, s.y, T.r, T.dmg * mul(), FLAME_MULT, 'strat', false);
+    m.zones.push({ kind: 'fire', x: s.x, y: s.y, r: T.fire.r, until: m.t + T.fire.sec, dps: T.fire.dps, tick: 0, born: m.t, by: 'strat' });
+    m.emit('boom', { x: s.x, y: s.y, r: T.r, dmg: T.dmg, by: 'strat' }); m.emit('zone', { kind: 'fire', x: s.x, y: s.y, r: T.fire.r });
+  }
   else if (why === 'spent' && s.kind !== 'vehicle' && s.kind !== 'mines') m.radio(COMMS.assetSpent(name), 'aspent', 2);
   const g = m.strat && m.strat.groups[s.sid];
   if (g) g.assets = g.assets.filter((a) => a !== s);
@@ -474,6 +501,7 @@ function turretTarget(m, s) {
     if (e.vis <= 0) return;
     const d = Math.sqrt(d2);
     if (p.minRange && d < p.minRange) return;
+    if (p.only && e.kind !== p.only) return;     // (0.64) the silo waits for a heavy
     if (p.splash > 0 && !m.squad.assault && wakesBase(m, e.x, e.y, p.splash)) return;   // its blast would wake a base
     let score = -d;
     if (p.prefer && p.prefer.includes(e.kind)) score += 40;
@@ -494,7 +522,9 @@ export function turretStep(m, s, dt) {
   if (s.tgt && s.tgt.dead) s.tgt = null;
   if (s.tgt) s.face = Math.atan2(s.tgt.y - s.y, s.tgt.x - s.x);
   else if (s.focus) s.face = Math.atan2(s.focus.y - s.y, s.focus.x - s.x);
-  if (!s.tgt || s.cool > 0) return;
+  if (p.crew && s.scan === 0.2) { s.manned = !!m.aGrid.nearest(s.x, s.y, p.crew); s.rate = s.manned ? 1 : 0.3; }     // (0.65) an emplacement needs somebody on it
+  if (p.heat && !(s.tgt && !s.hot)) { s.heat = Math.max(0, (s.heat || 0) - dt / p.heat.cool); if (s.heat <= 0) s.hot = false; }
+  if (!s.tgt || s.hot || s.cool > 0) return;
   const e = s.tgt, k = s.kind === 'post' ? 1 : mul();
   s.cool = p.every / (s.rate || 1);
   if (p.style === 'arc-zap') {
@@ -509,6 +539,22 @@ export function turretStep(m, s, dt) {
       hurtEnemy(m, o, p.dmg * k, 'strat', s.x, s.y, undefined, false, TMULT['arc-zap'][o.kind]);
       n++;
     }
+  } else if (p.style === 'flame') {     // (0.65) everything in the cone, through each other
+    const c = Math.cos(s.face), n = Math.sin(s.face), cc = Math.cos(p.cone), hit = [];
+    m.eGrid.near(s.x, s.y, p.range, (o) => { const dx = o.x - s.x, dy = o.y - s.y; if (o.vis > 0 && dx * c + dy * n >= Math.hypot(dx, dy) * cc) hit.push(o); });
+    for (const o of hit) { alertGroup(m, o.g); hurtEnemy(m, o, p.dmg * k, 'strat', s.x, s.y, undefined, false, FLAME_MULT[o.kind]); }
+    if ((s.puff = (s.puff || 0) + 1) % 2) m.emit('burn', { x: s.x, y: s.y, tx: s.x + c * p.range * 0.9, ty: s.y + n * p.range * 0.9 });
+  } else if (p.style === 'laser') {     // (0.65) hotter on the same enemy the longer it holds; then the gun itself is too hot
+    if (s.lit !== e) { s.lit = e; s.litT = 0; }
+    s.litT += p.every; s.heat = (s.heat || 0) + p.every / p.heat.sec; if (s.heat >= 1) s.hot = true;
+    alertGroup(m, e.g);
+    hurtEnemy(m, e, p.dmg * k * (1 + (p.ramp.to - 1) * Math.min(1, s.litT / p.ramp.sec)), 'strat', s.x, s.y, undefined, false, LASER_MULT[e.kind]);
+    m.emit('tracer', { x: s.x, y: s.y, tx: e.x, ty: e.y, s: 't', hit: true, big: false, laser: true, snd: s.snd });
+  } else if (p.style === 'pot') {     // (0.65) a pot of gas or a stun charge, lobbed at the thick of them
+    let b = e, bn = -1; m.eGrid.near(e.x, e.y, 14, (o) => { let q = 0; m.eGrid.near(o.x, o.y, p.zone.r, () => { q++; }); if (q > bn) { bn = q; b = o; } });
+    const q = ahead(b.x, b.y, b.vx, b.vy, p.flight);
+    m.emit('tracer', { x: s.x, y: s.y, tx: q.x, ty: q.y, s: 't', hit: true, big: true, fl: p.flight, snd: s.snd });
+    m.queue.push({ at: m.t + p.flight, type: 'zone', kind: p.zone.kind, x: q.x, y: q.y, r: p.zone.r, sec: p.zone.sec, dps: p.zone.dps || 0, by: 'strat' });
   } else {
     const mult = p.prefer === 'H' ? RK_MULT : TMULT[p.style];
     fireShot(m, s, e, { dmg: p.dmg * k, acc: p.acc, splash: p.splash, mult, flight: p.flight || 0 }, 'strat', 't', s.snd);
@@ -532,12 +578,13 @@ function minesStep(m, s, dt) {
     damageArea(m, mine.x, mine.y, d.splash, d.dmg * (mine1 ? 1 : mul()), d.heavyOnly ? AT_MULT : MINE_MULT, mine1 ? 'player' : 'strat', mine1);
     m.emit('boom', { x: mine.x, y: mine.y, r: d.splash, dmg: d.dmg, by: mine1 ? 'player' : 'strat', sid: s.sid, mine: true });
     if (d.fire) { m.zones.push({ kind: 'fire', x: mine.x, y: mine.y, r: d.fire.r, until: m.t + d.fire.sec, dps: d.fire.dps * (mine1 ? 1 : mul()), tick: 0, born: m.t, by: mine1 ? 'player' : 'strat' }); m.emit('zone', { kind: 'fire', x: mine.x, y: mine.y, r: d.fire.r }); }
+    if (d.gas) { m.zones.push({ kind: 'gas', x: mine.x, y: mine.y, r: d.gas.r, until: m.t + d.gas.sec, dps: d.gas.dps, tick: 0, born: m.t, by: mine1 ? 'player' : 'strat' }); m.emit('zone', { kind: 'gas', x: mine.x, y: mine.y, r: d.gas.r }); }     // (0.65)
   }
   if (s.left <= 0 || t >= s.until) destroyAsset(m, s, 'spent');
 }
 
 function dogStep(m, s, dt) {
-  const D = C.strat.dog, t = m.t;
+  const D = s.D || C.strat.dog, t = m.t;
   if (t >= s.until) { destroyAsset(m, s, 'spent'); return; }
   // Follow the nearest Helldiver at a short distance.
   let best = null, bd = Infinity;
@@ -551,11 +598,18 @@ function dogStep(m, s, dt) {
   const e = m.eGrid.nearest(s.x, s.y, D.range);
   if (!e) { s.cool = 0.2; return; }
   s.cool = D.every;
+  if (D.style) {     // (0.64) a beam, fire, gas or lightning instead of bullets
+    const w = { range: D.range, mult: D.mult, snd: D.style === 'zap' ? 'zap' : 'flame', cone: 0.5, gas: D.style === 'gas', chain: D.chain || 3 }, k = D.dmg * mul() * 2.2;
+    if (D.style === 'zap') chain(m, s, e, w, k);
+    else if (D.style === 'laser') { alertGroup(m, e.g); hurtEnemy(m, e, k, 'strat', s.x, s.y, undefined, false, D.mult[e.kind]); if ((s.puff = (s.puff || 0) + 1) % 2) m.emit('tracer', { x: s.x, y: s.y, tx: e.x, ty: e.y, s: 't', hit: true, big: false, laser: true, snd: s.puff % 6 === 1 ? 'beamy' : '' }); }
+    else cone(m, s, e, w, k, s.puff = (s.puff || 0) + 1);
+    return;
+  }
   fireShot(m, s, e, { dmg: D.dmg * mul(), acc: 0.8, splash: 0, mult: DOG_MULT }, 'strat', 't', 'dog');
 }
 
 function vehicleStep(m, s, dt) {
-  const F = C.strat.frv, sq = m.squad, t = m.t;
+  const F = s.F || C.strat.frv, sq = m.squad, t = m.t;
   if (s.wreck) {
     s.burn -= dt;
     if (s.burn <= 0) {
@@ -580,7 +634,25 @@ function vehicleStep(m, s, dt) {
   // The manned gun: a heavy-penetration cannon that prefers the biggest thing in range. It needs a living gunner.
   s.gunner = seats[0];
   s.cool -= dt;
-  if (s.cool <= 0) {
+  if (F.supply) {     // (0.64) the supply vehicle hands things out as it goes
+    s.supT -= dt;
+    if (s.supT <= 0) { s.supT = F.supply; for (const a of seats) { a.stims = Math.min(C.hd.stims, a.stims + 1); a.gren = Math.min(C.hd.grenades, a.gren + 1); a.ult = C.hd.ult.uses; if (a.sw) a.sw.left = Math.min(a.sw.ammo, a.sw.left + Math.ceil(a.sw.ammo * 0.3)); } m.emit('heal', { x: s.x, y: s.y, tx: s.x, ty: s.y }); }
+  }
+  const big = (range, kinds) => { let b = dropNear(m, s.x, s.y, range), v = b ? Infinity : -Infinity; m.eGrid.near(s.x, s.y, range, (e, d2) => { if (e.vis <= 0 || !kinds.includes(e.kind)) return; const sc = (e.kind === 'H' ? 200 : e.kind === 'M' ? 30 : 0) - Math.sqrt(d2); if (sc > v) { v = sc; b = e; } }); return b; };
+  if (F.cannon) {     // (0.64) the Bastion's gun
+    s.canT -= dt;
+    if (s.canT <= 0) { const e = big(F.cannon.range, 'HM'); if (e && !wakesBase(m, e.x, e.y, F.cannon.splash)) { s.canT = F.cannon.every; fireShot(m, s, e, { dmg: F.cannon.dmg * mul(), acc: 0.93, splash: F.cannon.splash, mult: M(1, 1, 1, 0.4), flight: 0.2 }, 'strat', 't', 'rail'); } else s.canT = 0.3; }
+  }
+  if (F.pods && s.pods > 0) {     // (0.64) the Maelstrom's missiles, a few at a time
+    s.podT -= dt;
+    if (s.podT <= 0) {
+      const e = big(F.pods.range, 'HM');
+      if (e && !wakesBase(m, e.x, e.y, F.pods.splash)) { s.podT = F.pods.every; for (let i = 0; i < F.pods.salvo && s.pods > 0; i++) { s.pods--; fireShot(m, s, e, { dmg: F.pods.dmg * mul(), acc: 0.9, splash: F.pods.splash, mult: M(1, 1, 0.8, 0.3), flight: 0.5 + i * 0.12 }, 'strat', 't', i ? '' : 'missile'); } } else s.podT = 0.4;
+    }
+  }
+  if (F.gun === 'flame') {     // (0.64) the incinerator
+    if (s.cool <= 0) { const e = m.eGrid.nearest(s.x, s.y, F.gunRange); if (e) { s.cool = F.gunEvery; const f0 = s.face; cone(m, s, e, { range: F.gunRange, cone: 0.5, mult: M(1, 1, 0.5, 0.1), snd: 'flame' }, F.gunDmg * mul(), s.puff = (s.puff || 0) + 1); s.gunA = s.face; s.face = f0; } else s.cool = 0.2; }
+  } else if (s.cool <= 0) {
     let best = dropNear(m, s.x, s.y, F.gunRange), bs = best ? Infinity : -Infinity;
     m.eGrid.near(s.x, s.y, F.gunRange, (e, d2) => { const sc = (e.kind === 'H' ? 60 : e.kind === 'M' ? 20 : 0) - Math.sqrt(d2); if (sc > bs) { bs = sc; best = e; } });
     if (best) { s.cool = F.gunEvery; fireShot(m, s, best, { dmg: F.gunDmg * mul(), acc: 0.85, splash: 0, mult: FRV_MULT }, 'strat', 't', 'frvgun'); } else s.cool = 0.2;
@@ -613,6 +685,7 @@ function pickWeaponTarget(m, a, w) {
     if (e.vis <= 0) return;
     if (w.only && e.kind !== w.only) return;
     if (w.kinds && !w.kinds.includes(e.kind)) return;
+    if (w.minRange && d2 < w.minRange * w.minRange) return;     // (0.64)
     let score = -Math.sqrt(d2);
     if (w.prefer && w.prefer.includes(e.kind)) score += 60;
     if (w.crowd) { let n = 0; m.eGrid.near(e.x, e.y, 4, () => { n++; }); score += n * 6; }   // the autocannon likes a crowd
@@ -637,17 +710,20 @@ function updateWeapons(m, dt) {
     if (a.sw) {
       const w = a.sw;
       w.t -= dt;
-      if (w.t <= 0) {
+      coolDown(w, dt, m.t - (w.firedAt ?? -9) < 0.3);
+      if (w.hold && m.t - (w.firedAt ?? -9) > 0.6) w.spun = false;     // (0.64) a maxigun winds down
+      if (w.t <= 0 && !w.cooling) {
         let e = pickWeaponTarget(m, a, w);
         if (e && w.splash > 0 && !sq.assault && wakesBase(m, e.x, e.y, w.splash)) e = null;   // its blast would wake a base
         if (e && ok(e)) {
-          if (w.splash < 3 && blocker(m, a, e.x, e.y)) { w.t = 0.3; w.lockE = null; w.lockT = 0; }   // a friendly is in the line of fire
-          else if (w.lock && !lockedOn(m, w, e, dt)) w.t = 0;                                        // still acquiring
+          if (w.splash < 3 && w.style !== 'melee' && !w.saw && blocker(m, a, e.x, e.y)) { w.t = 0.3; w.lockE = null; w.lockT = 0; }   // a friendly is in the line of fire
+          else if (w.lock && !(w.hold && w.spun) && !lockedOn(m, w, e, dt)) w.t = 0;                                        // still acquiring
           else {
-            w.t = w.every; w.lockE = null; w.lockT = 0;
+            w.t = w.every; w.lockE = null; w.lockT = 0; w.firedAt = m.t; w.spun = true;
+            if (w.root) { if (!(a.rootUntil > m.t)) { a.rootX = a.x; a.rootY = a.y; } a.rootUntil = m.t + 0.3; }
             const dmg = w.dmg * k * (w.vary ? 1 + (m.rng.next() * 2 - 1) * w.vary : 1);
-            fireShot(m, a, e, { dmg, acc: w.acc, splash: w.splash, mult: w.mult, flight: w.splash > 0 && w.range > 40 ? 0.35 : 0 }, 'strat', 'a', w.snd);
-            w.left--;
+            fireWeapon(m, a, w, e, dmg);
+            if (!w.cell) w.left--;     // (0.64: an energy weapon has no rounds to run out of)
             if (w.left <= 0) { a.sw = null; m.radio(COMMS.assetSpent(STRATS[w.id].name), 'aspent', 2); m.emit('asset_down', { kind: 'weapon', sid: w.id, x: a.x, y: a.y, why: 'spent' }); }
           }
         } else {
@@ -661,22 +737,23 @@ function updateWeapons(m, dt) {
             m.emit('tracer', { x: a.x, y: a.y, tx: bs.x + dx * kk, ty: bs.y + dy * kk, s: 'a', hit: true, big: true, fl: w.splash > 0 && w.range > 40 ? 0.35 : 0, snd: w.snd });
             m.damageBase(bs, w.dmg * k * w.mult.B * C.structure.stratMul, 'strat', a.x, a.y);
             if (w.splash >= 3) m.emit('boom', { x: bs.x + dx * kk, y: bs.y + dy * kk, r: w.splash, dmg: w.dmg, by: 'strat' });
-            w.left--;
+            if (!w.cell) w.left--;     // (0.64: an energy weapon has no rounds to run out of)
             if (w.left <= 0) { a.sw = null; m.radio(COMMS.assetSpent(STRATS[w.id].name), 'aspent', 2); m.emit('asset_down', { kind: 'weapon', sid: w.id, x: a.x, y: a.y, why: 'spent' }); }
           } else w.t = 0.2;
         }
       }
     }
+    if (a.rootUntil > m.t && Math.hypot(a.rootX - m.hx, a.rootY - m.hy) < 30 && !a.retreat) { a.x = a.rootX; a.y = a.rootY; }     // (0.64) braced behind the maxigun
     const mc = a.mech;
     if (mc && mc.hp > 0) {
       mc.gatT -= dt; mc.rktT -= dt;
-      if (mc.gatT <= 0 && mc.gat > 0) {
-        const e = m.eGrid.nearest(a.x, a.y, 42);
-        if (e && ok(e)) { mc.gatT = 0.15; mc.gat--; fireShot(m, a, e, { dmg: 6.5 * k, acc: 0.8, splash: 0, mult: MECH_GAT }, 'strat', 'a', 'mechgat'); } else mc.gatT = 0.2;
-      }
-      if (mc.rktT <= 0 && mc.rkt > 0) {
-        const e = pickWeaponTarget(m, a, { range: 80, prefer: 'HM', mult: MECH_RKT });
-        if (e && ok(e)) { mc.rktT = 3.5; mc.rkt--; fireShot(m, a, e, { dmg: 260 * k, acc: 0.9, splash: 5, mult: MECH_RKT, flight: 0.45 }, 'strat', 'a', 'mechrkt'); } else mc.rktT = 0.3;
+      for (const [arm, T, N] of [[mc.a, 'gatT', 'gat'], [mc.b, 'rktT', 'rkt']]) {
+        if (!arm || mc[T] > 0 || mc[N] <= 0) continue;
+        const e = arm.prefer ? pickWeaponTarget(m, a, arm) : m.eGrid.nearest(a.x, a.y, arm.range);
+        if (!e || !ok(e) || (arm.splash > 0 && !sq.assault && wakesBase(m, e.x, e.y, arm.splash))) { mc[T] = 0.25; continue; }
+        mc[T] = arm.every; mc[N]--;
+        if (arm.cone) cone(m, a, e, arm, arm.dmg * k, mc[N]);
+        else fireShot(m, a, e, { dmg: arm.dmg * k, acc: arm.acc, splash: arm.splash, mult: arm.mult, flight: arm.flight || (arm.splash > 0 ? 0.3 : 0) }, 'strat', 'a', arm.snd);
       }
       if (mc.gat <= 0 && mc.rkt <= 0) mechOut(m, a, 'empty');
     }
@@ -685,17 +762,17 @@ function updateWeapons(m, dt) {
 
 function mechOut(m, a, why) {
   if (!a.mech) return;
-  a.mech = null;
+  const id = a.mech.id || 'mech'; a.mech = null;
   m.radio(why === 'empty' ? tr('c.mechEmpty') : COMMS.mechDown, 'mechout', 3);
-  m.emit('asset_down', { kind: 'mech', sid: 'mech', x: a.x, y: a.y, why });
+  m.emit('asset_down', { kind: 'mech', sid: id, x: a.x, y: a.y, why });
 }
 export function mechDown(m, a) {
   if (!a.mech) return;
-  a.mech = null;
+  const id = a.mech.id || 'mech'; a.mech = null;
   damageArea(m, a.x, a.y, 6, 260 * mul(), M(1, 1, 0.5, 0.1), 'strat', false);
   m.radio(COMMS.mechDown, 'mechout', 3);
   m.emit('boom', { x: a.x, y: a.y, r: 6, dmg: 260, by: 'strat' });
-  m.emit('asset_down', { kind: 'mech', sid: 'mech', x: a.x, y: a.y, why: 'killed' });
+  m.emit('asset_down', { kind: 'mech', sid: id, x: a.x, y: a.y, why: 'killed' });
 }
 
 // Fire, gas, EMS and smoke zones.
@@ -707,9 +784,9 @@ function updateZones(m, dt) {
     z.tick -= dt;
     if (z.tick > 0) continue;
     z.tick += 0.25;
-    if (z.kind === 'fire' || z.kind === 'gas') {
+    if (z.kind === 'fire' || z.kind === 'gas' || z.kind === 'burner') {     // (0.64: burner: the blue fire of a stone burner)
       const dm = z.by === 'player' ? 1 : k;   // the player's zones already carry the player's upgrades
-      m.eGrid.near(z.x, z.y, z.r, (e) => { alertGroup(m, e.g); hurtEnemy(m, e, z.dps * 0.25 * dm, z.by || 'strat', null, null, ''); });
+      m.eGrid.near(z.x, z.y, z.r, (e) => { alertGroup(m, e.g); if (z.kind === 'gas') e.gasUntil = t + 0.6; hurtEnemy(m, e, z.dps * 0.25 * dm, z.by || 'strat', null, null, ''); });
     } else if (z.kind === 'ems') {
       m.eGrid.near(z.x, z.y, z.r, (e) => { e.stunUntil = t + 0.6; });
     }
@@ -722,6 +799,7 @@ export function updateStrat(m, dt) {
   runQueue(m);
   updateAssets(m, dt);
   updateWeapons(m, dt);
+  updatePacks(m, dt);     // (0.64)
   updateZones(m, dt);
   for (let i = m.assets.length - 1; i >= 0; i--) if (m.assets[i].dead) m.assets.splice(i, 1);
   if (m.over || !m.hdAlive.length) return;
@@ -742,8 +820,9 @@ export function updateStrat(m, dt) {
     const ctx = ctxs[key] || (ctxs[key] = buildCtx(m, d.shared ? null : team.hd));
     const tgt = choose(m, g, ctx);
     if (!tgt) continue;
-    // a commander's jammer: nothing can be called down inside it, and nobody standing in it can call at all
+    // a jammer site: nothing can be called down inside it, and nobody standing in it can call at all
     const caller = stratOwner(m, g);
+    if (g.def.cat === 'EAGLE' && aaAt(m, tgt.x, tgt.y)) continue;     // (0.64) no Eagle goes near an anti-air emplacement
     if (jammedAt(m, tgt.x, tgt.y, 4) || (caller && jammedAt(m, caller.x, caller.y))) { m.stats.jammed = (m.stats.jammed || 0) + 1; continue; }
     if (!ctx.panic && m.rng.next() > 0.7) continue;   // not every opportunity gets taken the instant it appears (but a runner calls at once)
     execute(m, g, tgt, ctx);

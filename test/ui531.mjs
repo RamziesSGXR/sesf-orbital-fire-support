@@ -49,17 +49,16 @@ const tac = await ev(() => ({ on: document.body.classList.contains('tac') || !do
 check('...and the tactical screen\'s panel shows the squad\'s troopers, not the lab', tac.on && !/LAB/i.test(tac.panel) && /S2|SQUAD 2/i.test(tac.panel), tac.panel.slice(0, 120));
 await page.keyboard.press('Space'); await wait(400);
 check('(the game runs again)', await ev(() => !document.getElementById('tactical') || document.getElementById('tactical').classList.contains('hidden') || !document.body.classList.contains('tac')));
-// 2. a squad selected, right-click the lab: they go, and GO INSIDE comes up over it
+// 2. a squad selected, right-click the lab: they go in (0.63)
 await ev(() => window.__game.selectSquad(0)); await wait(200);
 await page.mouse.click(yard.x, yard.y, { button: 'right' }); await wait(400);
 const rc = await ev(() => { const m = window.__game.mission, q = m.seaf.squads[0], d = document.querySelector('#doors .door'); return { kind: q.order.kind, toLab: q.order.post === m.workSite, door: !!d, txt: d ? d.textContent : '' }; });
-check('a right-click on the lab with a squad selected: they go to it, and GO INSIDE comes up over it', rc.kind === 'post' && rc.toLab && rc.door && /GO INSIDE/.test(rc.txt), JSON.stringify(rc));
+check('a right-click on the lab with a squad selected: they go to it, and no button is left to press', rc.kind === 'post' && rc.toLab && !rc.door, JSON.stringify(rc));
 await page.screenshot({ path: '/tmp/ui531-rightclick.png' });
-await ev(() => document.querySelector('#doors .door').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }))); await wait(200);
 await ev(() => { const m = window.__game.mission; for (let i = 0; i < 30 * 40; i++) { for (const e of m.enemies) if (Math.hypot(e.x - m.workSite.x, e.y - m.workSite.y) < 200) e.dead = true; m.step(1 / 30); } });
 await wait(300);
 const w = await ev(() => window.__game.mission.workSite.workers);
-check('GO INSIDE: the squad goes in and works the lab', w === 4, w);
+check('the squad goes in by itself and works the lab', w === 4, w);
 await page.mouse.click(yard.x, yard.y); await wait(400);
 const pop2 = await ev(() => { const c = document.getElementById('selpop'); return c && !c.classList.contains('hidden') ? c.textContent : ''; });
 check('(0.53.4) worked, its panel says what it gives now, with a full crew, and what it pays', /4\/6 WORKING · UAV 23% WIDER AND FASTER \(35% WITH 6\) · 16 CR EVERY 10S/.test(pop2), pop2);

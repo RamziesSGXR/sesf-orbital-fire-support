@@ -4,7 +4,7 @@
 import { CONFIG as C } from '../js/config.js';
 import { Mission } from '../js/sim/mission.js';
 import { applyDifficulty, appliedLevel, clampLevel, levelFactors, reward, LEVELS } from '../js/difficulty.js';
-import { newSession, fixSession, scoreBlock } from '../js/session.js';
+import { newSession, scoreBlock } from '../js/session.js';
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };
@@ -19,12 +19,12 @@ const TUNED = snap();
 // ---------------------------------------------------------------- the levels
 {
   check('a new player starts at the configured level', C.difficulty.start >= 1 && C.difficulty.start <= LEVELS, `level ${C.difficulty.start}`);
-  check('levels are read safely', clampLevel('7') === 7 && clampLevel(0) === 1 && clampLevel(99) === 10 && clampLevel(undefined) === 10 && clampLevel('x') === 10);
+  check('levels are read safely', clampLevel('7') === 7 && clampLevel(0) === 1 && clampLevel(99) === 15 && clampLevel(undefined) === 10 && clampLevel('x') === 10);
   const F = Array.from({ length: LEVELS }, (_, i) => levelFactors(i + 1));
   const up = (k) => F.every((f, i) => i === 0 || f[k] > F[i - 1][k]);
   check('each level up brings more enemies, mediums, heavies and super heavies', up('spawn') && up('medium') && up('heavy') && up('boss'),
     F.map((f) => f.spawn.toFixed(2)).join(' '));
-  check('level 10 is the game as tuned (every factor 1)', ['spawn', 'medium', 'heavy', 'boss'].every((k) => F[9][k] === 1));
+  check('(0.64) strength 10 is the game as tuned (every factor 1), and level 10 fights under it', (() => { const S = C.difficulty.strength; C.difficulty.strength = null; const f = levelFactors(10); C.difficulty.strength = S; return ['spawn', 'medium', 'heavy', 'boss'].every((k) => f[k] === 1 && F[9][k] < 1); })());
   check('higher levels pay more', up('reward') && reward(1) === C.difficulty.reward[0] && reward(10) === C.difficulty.reward[1], F.map((f) => f.reward).join(' '));
 }
 
@@ -67,6 +67,8 @@ const TUNED = snap();
     });
     return { peak, heavy, med };
   };
+  // (0.64) against the war as tuned: level 10 itself now fights at a level 7 of it (test/r66.mjs covers the levels' strengths)
+  const strength = C.difficulty.strength; C.difficulty.strength = null; applyDifficulty(9);
   for (const fac of ['bugs', 'bots', 'squids']) {
     // (0.49) the peaks of two maps added up: one map alone swings with how its fight happens to go (a base the squad can't finish
     // keeps calling)
@@ -75,7 +77,7 @@ const TUNED = snap();
     check(`${fac}: level 1 puts far fewer enemies on the field than level 10`, lo.peak < hi.peak * 0.75, `peak ${lo.peak} vs ${hi.peak}`);
     check(`${fac}: and fewer mediums and heavies`, lo.heavy <= hi.heavy && lo.med < hi.med, `heavies ${lo.heavy} vs ${hi.heavy}, mediums ${lo.med} vs ${hi.med}`);
   }
-  applyDifficulty(10);
+  C.difficulty.strength = strength; applyDifficulty(9); applyDifficulty(10);
 }
 
 // ---------------------------------------------------------------- credits and score
@@ -102,8 +104,6 @@ const TUNED = snap();
   const s = newSession('TEST', 6);
   check('a new session keeps the level it was started at', s.difficulty === 6);
   check('a session without a level gets the starting one', newSession('X').difficulty === C.difficulty.start);
-  const old = fixSession({ missions: [{ op: 'Operation Old', outcome: 'victory', score: 10 }], score: 10, seconds: 60 });
-  check('a session saved before levels existed counts as level 10', old.difficulty === 10);
   const block = scoreBlock(s, { id: '20261028-000000Z', callsign: 'TEST', wins: 0 });
   check('the score block names the level, in English', /DIFFICULTY 6 EXTREME/.test(block), block.split('\n')[1]);
 }

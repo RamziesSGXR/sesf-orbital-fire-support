@@ -322,7 +322,7 @@ export function completeObjective(m, o) {
   alertRaise(m, 1, 'objective');     // (0.48) the enemy knows what was done
   if (o.type === 'nuke') m.radio(COMMS.nukeDone, 'nukedone', 0);
   if (o.type === 'fortress') m.radio(COMMS.fortressDone, 'fortressdone', 0);
-  if (OP_TYPES.includes(o.type)) m.radio(tr('c.done.' + o.type), 'opdone', 0);
+  if (OP_TYPES.includes(o.type)) m.radio(tr('c.done.' + o.type + (o.type === 'gun' && m.faction.id === 'bots' ? '.bots' : '')), 'opdone', 0);
   const next = activeObjective(m);
   if (next) { m.radio(next.text, 'objnext', 0); return; }
   // All objectives done: the mission is banked. The squad clears the rest of the map if it can afford to (planner.js), then pulls out.

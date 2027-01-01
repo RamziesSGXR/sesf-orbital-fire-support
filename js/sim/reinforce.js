@@ -12,12 +12,13 @@
 import { alertMul, alertStars } from './alert.js';
 import { t as tr } from '../i18n.js';
 import { CONFIG as C } from '../config.js';
+import { strengthAt } from '../difficulty.js';
 import { aoX, aoY } from './ao.js';
 import { COMMS } from '../data/data.js';
 import { spawnGroup } from './director.js';
 import { compass } from './enemies.js';
 import { damageArea } from './combat.js';
-import { rollReinfHeavy, reinfHeavy } from './boss.js';
+import { rollReinfHeavy, reinfHeavy, giantOf } from './boss.js';
 import { initMother, updateMother, stepMother, motherDown, samKill } from './mother.js';
 
 const R = C.reinf;
@@ -66,7 +67,7 @@ export function reinfCount(m, why, opts = {}) {
 // (0.56) the higher the level, the more craft each call sends (multi.levelFrom, levelPer a level, at most levelMax more)
 export function levelCraft(m) {
   const M = R.multi;
-  return Math.min(M.levelMax || 0, Math.floor(Math.max(0, (m.difficulty ?? 0) - (M.levelFrom ?? 99)) * (M.levelPer || 0)));
+  return Math.min(M.levelMax || 0, Math.floor(Math.max(0, (m.difficulty ? strengthAt(m.difficulty) : 0) - (M.levelFrom ?? 99)) * (M.levelPer || 0)));
 }
 function reinfCount0(m, why, opts = {}) {
   const M = R.multi, min = m.t / 60;
@@ -126,8 +127,8 @@ export function callReinforcements(m, x, y, why = 'flare', opts = {}) {
         hardUntil: t + B.warnSec + B.minOpen, heavy: only || rollReinfHeavy(m) });
     } else {
       const D = R[fac], a = m.rng.angle();
-      const sx = p.x - Math.cos(a) * D.approach, sy = p.y - Math.sin(a) * D.approach;
-      m.drops.push({ id, drop: true, kind: fac === 'bots' ? 'ship' : 'warp', x: sx, y: sy, tx: p.x, ty: p.y, dx: Math.cos(a), dy: Math.sin(a), state: 'in',
+      const sx = p.x - Math.cos(a) * D.approach, sy = p.y - Math.sin(a) * D.approach, from = opts.from;     // (0.64) from: out of the Fleet Carrier overhead
+      m.drops.push({ id, drop: true, kind: fac === 'bots' ? 'ship' : 'warp', x: from ? from.x : sx, y: from ? from.y : sy, tx: p.x, ty: p.y, dx: Math.cos(a), dy: Math.sin(a), state: 'in',
         alt: 1, hp: D.hp, maxHp: D.hp, r: D.r, left: nk, total: nk, dropT: 0, hoverT: 0, outT: 0, low: false, dead: false, hurtAt: -9, born: t, why, vis: 0, face: a,
         ...(D.shield ? { shield: D.shield, maxShield: D.shield, shieldAt: -99 } : {}), heavy: only || (fac === 'bots' && rollReinfHeavy(m)) });     // (0.31: a warp ship's shield)
     }
@@ -135,7 +136,7 @@ export function callReinforcements(m, x, y, why = 'flare', opts = {}) {
     m.emit('reinf', { x: p.x, y: p.y, kind: fac, n: nk, why, of: count });
   });
   if (!dirs.length) return 0;
-  if (only) { m.notice(tr('n.heavyInbound', { name: tr('boss.' + fac), dir: dirs[0].toUpperCase() }), 'bad'); return dirs.length; }     // (0.55)
+  if (only) { m.notice(tr('n.heavyInbound', { name: tr('boss.' + giantOf(m, true)), dir: dirs[0].toUpperCase() }), 'bad'); return dirs.length; }     // (0.55)
   if (dirs.length === 1) {
     m.radio(COMMS.reinforcements(dirs[0]), 'reinf', 6);
     m.notice(tr('n.reinf.' + fac, { dir: dirs[0].toUpperCase(), n }), 'warn');

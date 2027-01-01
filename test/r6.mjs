@@ -13,7 +13,7 @@ import { orbStats, newKit, fixKit, ORB_PRICE } from '../js/data/kit.js';
 // switched off for them (test/r6221.mjs covers it).
 import { CONFIG as CFG0 } from '../js/config.js';
 import { applyDifficulty as AD0 } from '../js/difficulty.js';
-CFG0.difficulty.mix.from = 99; AD0(9); AD0(10);
+CFG0.difficulty.mix.from = 99; CFG0.difficulty.strength = null; AD0(9); AD0(10);
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };
@@ -34,9 +34,9 @@ const nearHd = (m, a, d, ang = 0) => ({ x: a.x + Math.cos(ang) * d, y: a.y + Mat
 
 // ---------------------------------------------------------------- one gun
 {
-  check('no orbital gatling in the catalog', !STRATS.orb_gatling && !('orb_gatling' in ORB_PRICE));
+  check('no orbital gatling for the gunner (0.64: the squad has one)', !('orb_gatling' in ORB_PRICE));
   const k = fixKit({ owned: { orb_gatling: 1, orb_120: 1 }, loadout: ['orb_gatling', 'orb_120', ''], slots: 3 });
-  check('an old save with the orbital gatling is cleaned up', !k.owned.orb_gatling && k.loadout.every((id) => !id || STRATS[id]) && k.loadout.slice(0, 3).every(Boolean), k.loadout.join(','));
+  check('a kit with an orbital the gunner does not have is cleaned up', !k.owned.orb_gatling && k.loadout.every((id) => !id || STRATS[id]) && k.loadout.slice(0, 3).every(Boolean), k.loadout.join(','));
   check('free starting orbitals are all real', C.kit.startLoadout.every((id) => STRATS[id] && ORB_PRICE[id] === 0), C.kit.startLoadout.join(','));
 }
 
@@ -256,7 +256,7 @@ function stage(fac, seed) {
 {
   const { m, a } = stage('bugs', 21);
   const gs = [spawnGroup(m, a.x - 150, a.y - 25, 'hunt', { alertT: 99 }), spawnGroup(m, a.x - 150, a.y + 25, 'hunt', { alertT: 99 })];
-  const mine = () => gs.flatMap((g) => g.members.filter((e) => !e.dead));
+  const mine = () => gs.flatMap((g) => g.members.filter((e) => !e.dead && !e.n));     // (0.64: the swarm itself: the newer enemies each move their own way)
   let snap = null;
   for (let i = 0; i < 50 * 30 && !snap; i++) {
     m.squad.ax = HX; m.squad.ay = HY; a.x = HX; a.y = HY;
@@ -275,8 +275,8 @@ function stage(fac, seed) {
   for (let i = 0; i < 60 * 30 && !snap; i++) {
     m.squad.ax = HX; m.squad.ay = HY; a.x = HX; a.y = HY;
     m.step(dt);
-    const inR = g.members.filter((e) => !e.dead && e.tgt);
-    if (inR.length >= Math.max(3, g.members.filter((e) => !e.dead).length - 1)) snap = g.members.filter((e) => !e.dead);
+    const line = g.members.filter((e) => !e.dead && !e.n), inR = line.filter((e) => e.tgt);     // (0.64: the line itself, not the newer enemies)
+    if (inR.length >= Math.max(3, line.length - 1)) snap = line;
   }
   if (snap) run(m, 2);
   let lat = 0, dep = 0;

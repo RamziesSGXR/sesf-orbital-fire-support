@@ -5,7 +5,7 @@ import { Mission } from '../js/sim/mission.js';
 import { CONFIG as C } from '../js/config.js';
 import { newKit, newWallet, fixKit, shopItems, buy, payToward, payStep, seafStats, barracksCost, price, mixOpen, MIXES, coinOk } from '../js/data/kit.js';
 import { rollRoles, LOOSE } from '../js/sim/seaf.js';
-import { fixSession, coinWorth } from '../js/session.js';
+import { coinWorth } from '../js/session.js';
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };
@@ -16,14 +16,6 @@ const run = (m, s, each) => { for (let i = 0, n = Math.round(s / dt); i < n && !
 {
   const k = newKit();
   check('every orbital slot is open from the start, and none is for sale', k.slots === C.kit.slotsMax && k.slots === 5 && !shopItems(k).some((it) => it.id.startsWith('slot')));
-  const s = fixSession({ kit: { slots: 4, loadout: ['orb_airburst', 'orb_120', 'orb_precision', ''], owned: { orb_airburst: 1, orb_120: 1, orb_precision: 1 } }, wallet: { bal: 100, earned: 0, spent: 2000 }, missions: [] });
-  check('an old save that bought the 4th slot gets its credits back, and all five slots', s.kit.slots === 5 && s.wallet.bal === 100 + price(700), `bal ${s.wallet.bal}`);
-  const again = fixSession(s);
-  check('...once', again.wallet.bal === 100 + price(700));
-  const s5 = fixSession({ kit: { slots: 5, owned: { orb_airburst: 1 } }, wallet: { bal: 0 }, missions: [] });
-  check('both slots bought: both back', s5.wallet.bal === price(700) + price(1500), `${s5.wallet.bal}`);
-  const nw = fixSession({ kit: newKit(), wallet: newWallet(500), missions: [] });
-  check('a new kit gets nothing back', nw.wallet.bal === 500);
 }
 
 // ---------------------------------------------------------------- paying toward an item
@@ -89,7 +81,7 @@ const run = (m, s, each) => { for (let i = 0, n = Math.round(s / dt); i < n && !
 
 // ---------------------------------------------------------------- Leader Command
 {
-  check('the aura reaches as far as a bot Commander\'s ring', C.leader.r === C.special.bots.jamR, `${C.leader.r} m`);
+  check('the aura reaches 22 m', C.leader.r === 22, `${C.leader.r} m`);
   check('no aura without the upgrade, stronger with each level', !seafStats(newKit()).aura && seafStats({ ...newKit(), seaf: { ...newKit().seaf, spot: 3 } }).auraRof > seafStats({ ...newKit(), seaf: { ...newKit().seaf, spot: 1 } }).auraRof);
   // two riflemen by a pack, one near a Squad Leader and one far from any: the near one fires faster
   const shots = (spot) => {

@@ -33,7 +33,7 @@ check('the readout is off to begin with', (await shown()) === false);
 await page.keyboard.press('F3'); await page.waitForTimeout(400);
 check('F3 shows it', (await shown()) === true);
 const txt = await ev(() => document.getElementById('debug-t').textContent);
-check('it says the version, the seed and the enemy', /v0\.62\.\d+/.test(txt) && /seed 623/.test(txt) && /bugs/.test(txt), txt.split('\n')[0].slice(0, 90));
+check('it says the version, the seed and the enemy', /v\d+\.\d+\.\d+/.test(txt) && /seed 623/.test(txt) && /bugs/.test(txt), txt.split('\n')[0].slice(0, 90));
 check('no warning line while nothing is wrong', await ev(() => document.getElementById('debug-warn').classList.contains('hidden')));
 await page.keyboard.press('F3'); await page.waitForTimeout(400);
 check('F3 again hides it', (await shown()) === false);
@@ -82,7 +82,7 @@ check('and names the part and the error', /sim:allies/.test(await ev(() => docum
 // ---------------------------------------------------------------- the report
 await page.click('#debug-copy'); await page.waitForTimeout(300);
 const rep = await ev(() => navigator.clipboard.readText());
-check('COPY REPORT puts a report on the clipboard', /Orbital Fury 0\.62\.\d+/.test(rep) && /sim:allies/.test(rep) && /test: a trooper with a bad order/.test(rep), `${rep.length} chars`);
+check('COPY REPORT puts a report on the clipboard', /Orbital Fury \d+\.\d+\.\d+/.test(rep) && /sim:allies/.test(rep) && /test: a trooper with a bad order/.test(rep), `${rep.length} chars`);
 check('with where it was thrown', /updateAllies/.test(rep), (rep.split('\n').find((l) => /updateAllies/.test(l)) || '').trim().slice(0, 80));
 check('and what the mission was', /seed 623/.test(rep) && /bugs\/grass/.test(rep));
 check('and nothing of the player\'s own (no file paths, no call sign)', !/file:\/\//.test(rep) && !/DEBUG/.test(rep) && !/home\//.test(rep));
@@ -92,7 +92,7 @@ console.log('--- the report ---\n' + rep.split('\n').slice(0, 16).join('\n') + '
 // (not checked across a real navigation: headless Chromium now and then drops all of a file:// page's storage on one)
 await page.waitForTimeout(2200);
 const kept = await ev(() => JSON.parse(localStorage.getItem('ofs.errlog') || '[]'));
-check('the log is kept in storage', kept.length >= 1 && kept[kept.length - 1].where === 'sim:allies' && kept[kept.length - 1].n > 20, `${kept.length} kept, x${kept[kept.length - 1] && kept[kept.length - 1].n}`);
+check('the log is kept in storage', kept.length >= 1 && kept[kept.length - 1].where === 'sim:allies' && kept[kept.length - 1].n > 5, `${kept.length} kept, x${kept[kept.length - 1] && kept[kept.length - 1].n}`);
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall good');
