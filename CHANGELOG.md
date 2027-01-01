@@ -4,6 +4,25 @@ Every change to Orbital Fury, newest first. The guide to the game is in the [REA
 
 **A fresh start for everyone (0.64).** This version changes too much to carry old games over, so saved operations, campaign progress, the score list and SESF coins are cleared, once. Settings, names and keys are kept. Save codes from older versions no longer load.
 
+**Every stratagem of Helldivers 2 (0.64).** For the squad and for you:
+- **The squad** now calls support weapons, backpacks, guard dogs and drones, mines, sentries, emplacements, vehicles and exosuits, 99 stratagems in all. It brings 16 of them on a mission, a fair mix of each sort.
+- **You can send them too.** The armory has two new tabs. Sentries, emplacements and mines go where you aim. Weapons, packs, guard dogs, vehicles and exosuits go to the nearest Helldiver who can take one.
+- **Energy weapons** never run out of ammo. Everything else does.
+- **An icon for each**, and each vehicle, exosuit, pack and drone drawn on the map.
+- **Gone:** the old supply-bought sentry. The Autocannon Sentry does its job.
+
+(Under the hood: `js/data/arsenal.js`, `js/sim/weapons.js`, `js/sim/packs.js`, `js/render/gear.js`; test: `test/r67.mjs`.)
+
+**The Fleet Carrier (0.64).** The planetary defence gun is now a mission against bots too, with their Fleet Carrier overhead. Each hit brings a dropship out of it, and the last one brings it down. (Test: `test/r68.mjs`.)
+
+**The enemy's buildings (0.64).** The structures between the enemy's bases are now the ones from Helldivers 2, and each does something until you destroy it:
+- **Bugs:** a **Hatchery** bursts when someone walks close, and a **Stalker Lair** keeps sending Stalkers.
+- **Bots:** an **MG Emplacement**; a **Mortar Emplacement** that shells whoever another bot has seen; an **Anti-Air Emplacement** that keeps every Eagle out of its ring; a **Detector Tower** whose red cone calls dropships on whoever it touches; and a **Gunship Facility**.
+- **Squids:** a **Lightning Spire** with a short reach; a **Gazer** and the far bigger **Gazer Spire**, whose beams can be outrun; a **Warp Gateway** that lets troops through; and a **Monolith** that kills whoever touches it.
+- **Renamed or gone:** Hive Nest is Bug Nest, Warp Gate is Encampment and Spore Tower is Spore Spewer. The bugs' Pheromone Spire and the squids' Psychic Beacon had no counterpart. Only bots have a Broadcast Tower.
+
+(Under the hood: `js/sim/structures.js`; test: `test/r69.mjs`.)
+
 **The opening minute (0.64).**
 - **The camera follows the squad from the drop.** Move it, or start picking and ordering troops, and it stays where it is, as before. `F` (or **RE-CENTER** on a phone) locks it on again.
 - **Troop orders appear with your first troops.** Until then the panel shows only **SEAF DROP**, not a row of greyed-out buttons.
