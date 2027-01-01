@@ -8,7 +8,7 @@ const BASE = 'file://' + new URL('../dist', import.meta.url).pathname + '/orbita
 const page = await (await b.newContext({ viewport: { width: 400, height: 860 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
 page.on('pageerror', (e) => errs.push(String(e)));
 const ev = (f, a) => page.evaluate(f, a);
-await page.goto(BASE); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+await page.goto(BASE); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
 await page.goto(BASE); await page.waitForTimeout(800);
 await ev(() => document.getElementById('btn-play').click()); await page.waitForTimeout(300);
 await ev(() => { document.getElementById('callsign').value = 'fx'; document.getElementById('btn-lock').click(); }); await page.waitForTimeout(300);

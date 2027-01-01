@@ -61,8 +61,6 @@ check('the version is 0.18.0 or later', /^0\.(1[89]|[2-9]\d)\./.test(C.share.ver
   check('the bunker is gone; the lookout and the light bridge are in the tactical menu', !POSTS.includes('bunker') && POSTS.includes('lookout') && POSTS.includes('bridge') && !C.build.bunker, POSTS.join(','));
   const items = shopItems(newKit()).filter((x) => x.section === 'build').map((x) => x.build);
   check('the armory sells the lookout and the light bridge, owned from the start', items.includes('lookout') && items.includes('bridge') && newKit().build.lookout === 1 && newKit().build.bridge === 1);
-  const old = fixKit({ build: { bastion: 2, mg: 1, bunker: 3, tower: 1 } });
-  check('an old save\'s bunker levels go to the lookout', old.build.lookout === 3 && old.build.bunker === undefined, JSON.stringify(old.build));
   check('the Heavy Turret Nest has at least three times the old MG post\'s health', buildStats('mg', 1).hp >= 3 * 1800, `${buildStats('mg', 1).hp} HP`);
 
   const m = quiet(1820);

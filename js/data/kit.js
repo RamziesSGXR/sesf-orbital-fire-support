@@ -30,31 +30,23 @@ export function newKit() {
   for (const id of C.kit.startLoadout) owned[id] = 1;
   const loadout = Array(C.kit.slotsMax).fill('');
   C.kit.startLoadout.forEach((id, i) => { loadout[i] = id; });
-  return { slots: C.kit.slotsStart, loadout, owned, hangar: 1, pel: 1, uav: 1, uavb: { speed: 0, dodge: 0 }, seaf: { cap: 0, drop: 0, hp: 0, gren: 0, rocket: 0, medic: 0, spot: 0, build: 0 }, sup: { lives: 0, zone: 0 }, gun: { dmg: 0, ammo: 0, regen: 0, spread: 0, pen: 0 },
+  return { slots: C.kit.slotsStart, loadout, owned, hangar: 1, pel: 1, uav: 1, uavb: { speed: 0, dodge: 0 }, seaf: { cap: 0, drop: 0, hp: 0, gren: 0, rocket: 0, medic: 0, spot: 0, build: 0 }, sup: { zone: 0 }, gun: { dmg: 0, ammo: 0, regen: 0, spread: 0, pen: 0 },
     build: { bastion: 1, mg: 1, lookout: 1, bridge: 1, tower: 1, sam: 0, arty: 0 },
-    paid: {}, mix: 'standard', slotRef: 1, perks: {} };     // (0.51) perks: the operation's commendations (data/perks.js)     // (0.50) credits paid toward items, by armory id; the SEAF troop mix
+    paid: {}, mix: 'standard', perks: {} };     // (0.51) perks: the operation's commendations (data/perks.js)     // (0.50) credits paid toward items, by armory id; the SEAF troop mix
 }
-// Old or partial saves are filled in rather than thrown away.
+// A kit from storage or a save code, checked: what is missing is filled in, and what the catalog doesn't have is dropped.
 export function fixKit(k) {
   const base = newKit();
   if (!k || typeof k !== 'object') return base;
-  // (0.16: the walls became the Defilade Bastions and the drop beacon the Propaganda Tower; their levels carry over)
-  const kb = { ...(k.build || {}) };
-  if (kb.wall !== undefined && kb.bastion === undefined) kb.bastion = kb.wall;
-  if (kb.beacon !== undefined && kb.tower === undefined) kb.tower = kb.beacon;
-  // (0.18: the bunker went; its levels carry over to the Lookout Tower)
-  if (kb.bunker !== undefined && kb.lookout === undefined) kb.lookout = Math.max(1, kb.bunker);
-  delete kb.wall; delete kb.beacon; delete kb.bunker;
   const out = { ...base, ...k, uavb: { ...base.uavb, ...(k.uavb || {}) }, seaf: { ...base.seaf, ...(k.seaf || {}) }, sup: { ...base.sup, ...(k.sup || {}) }, gun: { ...base.gun, ...(k.gun || {}) }, owned: { ...base.owned, ...(k.owned || {}) },
-    build: { ...base.build, ...kb }, paid: { ...((k.paid && typeof k.paid === 'object') ? k.paid : {}) } };
+    build: { ...base.build, ...(k.build || {}) }, paid: { ...((k.paid && typeof k.paid === 'object') ? k.paid : {}) } };
   for (const [id, v] of Object.entries(out.paid)) if (!(v > 0)) delete out.paid[id]; else out.paid[id] = Math.round(v);
   if (!MIXES.includes(out.mix) || !mixOpen(out, out.mix)) out.mix = 'standard';
   out.perks = Object.fromEntries(PERKS.map((q) => [q, Math.max(0, ((k.perks || {})[q]) | 0)]).filter(([, n]) => n > 0));     // (0.51)
-  // Anything the catalog no longer has (the old Orbital Gatling Barrage) is dropped from a save rather than carried around.
   for (const id of Object.keys(out.owned)) if (!STRATS[id]) delete out.owned[id];
   out.loadout = Array.from({ length: C.kit.slotsMax }, (_, i) => (k.loadout && out.owned[k.loadout[i]] ? k.loadout[i] : ''));
   out.slots = Math.max(C.kit.slotsStart, Math.min(C.kit.slotsMax, out.slots | 0));
-  // A loadout the cleanup left with an empty slot is topped up from the free starting orbitals.
+  // A loadout left with an empty slot is topped up from the free starting orbitals.
   for (let i = 0; i < out.slots; i++) {
     if (out.loadout[i]) continue;
     const id = C.kit.startLoadout.find((x) => out.owned[x] && !out.loadout.includes(x));
@@ -63,26 +55,6 @@ export function fixKit(k) {
   return out;
 }
 export const newWallet = (bal = C.credits.start) => ({ bal, earned: 0, spent: 0 });
-// Saves from before 0.13 may have bought extra Helldiver lives. That upgrade is gone: the levels come off and the credits go back.
-export function refundLives(kit, wallet) {
-  const L = (kit && kit.sup && kit.sup.lives) | 0;
-  if (L <= 0) return 0;
-  let cr = 0;
-  for (let i = 1; i <= L; i++) cr += price(LIVES_PRICE * i);
-  kit.sup.lives = 0;
-  if (wallet) { wallet.bal += cr; wallet.spent = Math.max(0, wallet.spent - cr); }
-  return cr;
-}
-
-// (0.50) Every orbital slot is open from the start: a save that bought the 4th or 5th slot gets those credits back. kit.slots is
-// what was bought (3 to 5) until the refund, then always slotsMax.
-export function refundSlots(kit, wallet, bought = 3) {
-  let cr = 0;
-  for (let n = Math.max(3, bought | 0); n > 3; n--) cr += slotCost(n);
-  if (wallet && cr) { wallet.bal += cr; wallet.spent = Math.max(0, wallet.spent - cr); }
-  return cr;
-}
-
 // ---------- stats ----------
 // An orbital stratagem at a given level: the base entry from STRATS, scaled for the player.
 export function orbStats(id, level = 1) {
@@ -191,7 +163,6 @@ const SEAF_UP = { cap: { max: Infinity, price: 300, endless: true }, drop: { max
   rocket: { max: 4, price: 350 }, medic: { max: 4, price: 300 }, spot: { max: 4, price: 400 } };
 const GUN_UP = { dmg: { max: 5, price: 300 }, ammo: { max: 5, price: 250 }, pen: { max: 2, price: 650 }, regen: { max: 5, price: 250 }, spread: { max: 5, price: 300 } };     // (0.59: pen)
 const SUP_UP = { zone: { max: 4, price: 450 } };
-const LIVES_PRICE = 300;      // the old Reinforcement Budget (extra Helldiver lives), kept only to refund old saves
 // the number a blurb quotes, if it has one
 const BLURB_N = { 'seaf.cap': () => C.kit.seafCap, 'seaf.spot': () => C.leader.r, 'gun.ammo': () => C.gun.upAmmo, 'sup.zone': () => C.kit.zonePer };
 const named = (key) => ({ get name() { return t(`kit.${key}`); }, get blurb() { return t(`kit.${key}.b`, { n: BLURB_N[key] ? BLURB_N[key]() : '' }); } });

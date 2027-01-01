@@ -1,11 +1,11 @@
-// 0.13 checks: Helldiver lives are the same every mission and cannot be bought (old saves are refunded); a mission with the primary
+// 0.13 checks: Helldiver lives are the same every mission and cannot be bought; a mission with the primary
 // objective done counts even if the squad is lost, the clock runs out or the player pulls out; a failed mission is anything else;
 // RETRY MISSION gets the same map back from the same seed; and the session score block can be built mid-session.
 // Run: node test/r13.mjs
 import { Mission } from '../js/sim/mission.js';
 import { CONFIG as C } from '../js/config.js';
-import { newKit, newWallet, shopItems, buy, maxLives, price } from '../js/data/kit.js';
-import { newSession, fixSession, recordMission, scoreBlock, missionReport, carriesOn, finalise } from '../js/session.js';
+import { newKit, newWallet, shopItems, buy, maxLives } from '../js/data/kit.js';
+import { newSession, recordMission, scoreBlock, missionReport, carriesOn, finalise } from '../js/session.js';
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };
@@ -29,9 +29,6 @@ const objDone = (m) => { for (const o of m.objectives) o.done = true; m.objDone 
 // ---------------------------------------------------------------- lives
 {
   check('every mission starts with the same lives', maxLives() === C.helldivers.lives, `${maxLives()}`);
-  const kit = newKit(); kit.sup.lives = 5;   // an old save that bought the upgrade
-  const m = new Mission({ seed: 31, faction: 'bugs', biome: 'ice', events: false, sessionMinutes: 0, missionN: 4, kit, wallet: newWallet() });
-  check('old lives upgrades do not add lives', m.hd.lives === C.helldivers.lives && m.hd.max === C.helldivers.lives, `${m.hd.lives}/${m.hd.max}`);
   const ids = shopItems(newKit()).map((x) => x.id);
   check('the armory has no Helldiver lives upgrade', !ids.includes('sup.lives'), ids.filter((x) => x.startsWith('sup')).join(','));
   const r = buy(newKit(), newWallet(99999), 'sup.lives', false);
@@ -40,15 +37,6 @@ const objDone = (m) => { for (const o of m.objectives) o.done = true; m.objDone 
   m2.hd.lives = 3;
   const m3 = new Mission({ seed: 33, faction: 'bots', biome: 'grass', events: false, sessionMinutes: 40, missionN: 2, kit: m2.kit, wallet: m2.wallet });
   check('lives spent in one mission are back in the next', m3.hd.lives === C.helldivers.lives, `${m3.hd.lives}`);
-}
-// ---------------------------------------------------------------- old saves get their credits back
-{
-  const s = newSession('T', 5); s.kit.sup.lives = 2; s.wallet.bal = 100; s.wallet.spent = 5000;
-  const owed = price(300) + price(600);
-  const f = fixSession(JSON.parse(JSON.stringify(s)));
-  check('an old lives upgrade is refunded', f.wallet.bal === 100 + owed && f.kit.sup.lives === 0 && f.wallet.spent === 5000 - owed, `bal ${f.wallet.bal}, +${owed}`);
-  const g = fixSession(JSON.parse(JSON.stringify(f)));
-  check('the refund is paid once', g.wallet.bal === f.wallet.bal);
 }
 // ---------------------------------------------------------------- what ends a mission
 {

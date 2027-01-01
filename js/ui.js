@@ -2241,8 +2241,8 @@ export function fillFinal(session, fin, block, coin = null) {
   $('btn-post').classList.toggle('hidden', !C.share.channelUrl);
   $('btn-post').textContent = t('fin.post');
 }
-// A recorded super heavy: its name in the current language (older saves only have the English name).
-const bossName = (b) => (b.id || b.fac ? t('boss.' + (b.id || b.fac)) : b.name || t('boss.generic'));
+// A recorded super heavy: its name in the current language.
+const bossName = (b) => t('boss.' + (b.id || b.fac));
 
 // The version, on the title screen and under every mission's result and the final screen.
 export function fillVersion() { for (const id of ['ver-t', 'ver-d', 'ver-f']) $(id).textContent = t('ui.ver', { v: C.share.version }); }

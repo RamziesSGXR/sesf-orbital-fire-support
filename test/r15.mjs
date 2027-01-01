@@ -161,8 +161,6 @@ function lone(m, kind, x, y) {
   // (0.16: walls became the Defilade Bastions, the drop beacon the Propaganda Tower, the howitzer the Artillery Cannon; r16 has more)
   check('the armory has a BUILDABLES section', items.map((x) => x.build).join(',') === 'bastion,mg,lookout,bridge,tower,sam,arty');
   check('bastions, MG posts, bunkers and towers start at level 1; the cannon must be unlocked', items.filter((x) => x.build !== 'arty' && x.build !== 'sam').every((x) => x.level === 1) && items.find((x) => x.build === 'arty').level === 0);
-  const old = fixKit({ slots: 3, loadout: ['orb_airburst'], owned: { orb_airburst: 1 } });
-  check('an old save gets the buildables too', old.build && old.build.bastion === 1 && old.build.arty === 0);
   const w1 = buildStats('bastion', 1), w5 = buildStats('bastion', 5), g1 = buildStats('mg', 1), g5 = buildStats('mg', 5), a1 = buildStats('arty', 1), a5 = buildStats('arty', 5);
   check('upgrades make each buildable better', w5.n > w1.n && w5.mul < w1.mul && g5.hp > g1.hp && g5.dmg > g1.dmg && a5.cd < a1.cd && a5.dmg > a1.dmg && a5.r > a1.r);
 

@@ -135,7 +135,7 @@ export const CONFIG = {
   // downSight (0.31): a downed trooper sees only this share of his sight (and none of the player's view past it), and adds no strike zone.
   medic:    { range: 20, heal: 24, every: 1.3, hp: 90, close: 4, closeMul: 2, reviveR: 20, downSec: 14, reviveSec: 2.5, reviveHp: 0.4, downSight: 0.25 },
   // (0.50) An SESF coin: credits paid toward an armory item, base + per mission that counted in the operation it came from, at
-  // most max; one earned before 0.50 is worth old.
+  // most max.
   // (0.51) Commendations (data/perks.js): at most max an operation, offer to pick from after each mission; per stack: orbital
   // recharge -cd (never under min of it), Eagle rearm and pelican turnaround -rearm, ship gun damage and regeneration +dmg, SEAF
   // health and damage +hp, build costs -cost (never under min of the price)
@@ -152,7 +152,7 @@ export const CONFIG = {
   sites:    { on: true, cap: 6, hp: 2600, r: 16, span: 20, minFromLz: 110, maxFromLz: 380, minFromBase: 170, minFromObj: 150, retake: 0.5, tellSec: 25,
               pay: 4, payEvery: 10, buff: { orb: 0.3, cost: 0.35, uav: 0.35 },
               probe: { every: 40, base: 0.12, perMin: 0.025, perStar: 0.1, max: 0.85, size: [2, 6], growMin: 30, from: [110, 170] } },
-  coin:     { base: 300, per: 150, max: 4500, old: 750 },
+  coin:     { base: 300, per: 150, max: 4500 },
   // (0.50) Leader Command: SEAF within r of a Squad Leader (as the bots do near an Agitator) fire faster (rof) and hit more
   // often (acc); each level after the first adds rofUp and accUp.
   leader:   { r: 22, rof: 0.12, rofUp: 0.06, acc: 0.08, accUp: 0.04 },

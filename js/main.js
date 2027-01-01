@@ -1117,7 +1117,6 @@ function askLock(mode = 'quick', o = {}) {
   lockMode = mode; lockCtx = o;
   $('callsign').value = S.load('callsign', '');
   rollOpName();     // (0.45) QUICK PLAY: a name ready to keep, change or roll again
-{ const old = S.load('session', null); if (old && old.story && !S.load('campRun', null)) { S.save('campRun', old); S.drop('session'); } }     // (0.37: runs from before are kept apart)
   drawDiff(); fillLockNow();
   UI.overlay('s-lock', true);
   $('btn-lock').focus({ preventScroll: true });
@@ -1350,8 +1349,7 @@ const BIOME_OK = (b) => ['ice', 'grass', 'desert', 'jungle', 'moon', 'mars', 'ci
 function deploy() {
   audio.unlock();
   holdMission();     // (0.41) the run is kept as it is now, with this mission waiting in it, until the mission is over
-  // (0.48.1) every run has an id the SESF feed posts by, once each for its start and its end (feed.js); an old run without the flag
-  // posts nothing more (0.46 gave it a start post, and loading old saves posted again)
+  // (0.48.1) every run has an id the SESF feed posts by, once each for its start and its end (feed.js)
   if (!session.opId) session.opId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
   if (session.feed === 1) session.feed = 2;     // (0.50.1: the start is no longer posted; one post an operation, at its end)
   startSnap = JSON.stringify(session);      // what RETRY MISSION puts back: credits, kit, score and time as they were at the drop
@@ -2181,7 +2179,6 @@ $('btn-copy-g').onclick = () => { audio.click(); copyScore('g-text', 'g-msg'); }
 $('btn-post').onclick = async () => { await copyScore(); window.open(C.share.channelUrl, '_blank', 'noopener'); };
 $('btn-share').onclick = async () => { try { await navigator.share({ text: $('f-text').value }); } catch { /* user cancelled */ } };
 $('callsign').value = S.load('callsign', '');
-{ const old = S.load('session', null); if (old && old.story && !S.load('campRun', null)) { S.save('campRun', old); S.drop('session'); } }     // (0.37: runs from before are kept apart)
 document.addEventListener('visibilitychange', () => { if (document.hidden && live()) togglePause(true); });
 // (0.46) A failed mission ends the operation unless it is retried. If the page is closed on that debrief, before CONTINUE, the
 // SESF feed still hears it ended (fetch keepalive outlives the page). (0.48.1: only when the page is closed, not when it is just
@@ -2647,7 +2644,7 @@ function simulate(dt, now) {
 UI.fillVersion();
 applySettings();
 renderer.resize();
-// (0.53) operations saved before the new campaign are cleared, once; the title says so
+// saves from before this release's content are cleared, once; the title says so
 const wipedOld = S.resetOldSaves();
 toTitle();
 if (wipedOld) { $('tt-wiped').textContent = t('title.wiped'); $('tt-wiped').classList.remove('hidden'); }

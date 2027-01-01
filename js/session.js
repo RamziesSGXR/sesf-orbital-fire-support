@@ -3,7 +3,7 @@
 // so what you buy and earn carries from mission to mission.
 import { ADJECTIVES, NOUNS, FACTIONS, BIOMES } from './data/data.js';
 import { tEn } from './i18n.js';
-import { newKit, newWallet, fixKit, refundLives, refundSlots, price } from './data/kit.js';
+import { newKit, newWallet, fixKit, price } from './data/kit.js';
 import { CONFIG as C } from './config.js';
 import { OP_OF } from './sim/ops.js';
 import { advanceAt, clampLevel, clampAny, levelAt, levelName, LEVELS } from './difficulty.js';
@@ -12,7 +12,7 @@ const K = { settings: 'ofs.settings', session: 'ofs.session', history: 'ofs.hist
   campaign: 'ofs.campaign', campRun: 'ofs.campRun',     // (0.37) the campaign's progress on this browser, and its run under way
   slots: 'ofs.slots',      // (0.41) the three save slots
   coins: 'ofs.coins',     // (0.44) SESF coins
-  tutSeen: 'ofs.tutSeen', tutDone: 'ofs.tutDone', saveVer: 'ofs.saveVer' };     // (0.53: these two were saved under no name of their own)
+  tutSeen: 'ofs.tutSeen', tutDone: 'ofs.tutDone', saveVer: 'ofs.saveVer' };
 
 export function load(key, fallback) {
   try { const v = localStorage.getItem(K[key]); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
@@ -22,15 +22,14 @@ export function save(key, val) {
 }
 export function drop(key) { try { localStorage.removeItem(K[key]); } catch { /* ignore */ } }
 
-// (0.53) A one-time reset with the new campaign: operations saved before it (the run under way, the save slots, the campaign's
-// progress and runs, and the score list, whose scores were points, not credits) are cleared. Settings, squad names, the callsign,
-// SESF coins and keys stay. Returns true when there was something to clear (the title says so, once).
-export const SAVE_VER = 2;
+// A release that changes the game's content raises SAVE_VER, and everyone starts fresh: the run under way, the save slots, the
+// campaign's progress, the score list and the SESF coins are cleared once. Nothing carries an older save forward. Settings, names, the
+// callsign, keys and having seen the tutorial stay. Returns true when there was something to clear (the title says so, once).
+export const SAVE_VER = 3;     // (0.64)
 export function resetOldSaves() {
-  if (load('saveVer', 1) >= SAVE_VER) return false;
+  if (load('saveVer', 0) === SAVE_VER) return false;
   let had = false;
-  for (const k of ['session', 'campRun', 'slots', 'campaign', 'history']) { try { if (localStorage.getItem(K[k]) !== null) had = true; } catch { /* ignore */ } drop(k); }
-  try { if (localStorage.getItem('undefined') === 'true') { save('tutSeen', true); save('tutDone', true); localStorage.removeItem('undefined'); } } catch { /* ignore */ }
+  for (const k of ['session', 'campRun', 'slots', 'campaign', 'history', 'coins']) { try { if (localStorage.getItem(K[k]) !== null) had = true; } catch { /* ignore */ } drop(k); }
   save('saveVer', SAVE_VER);
   return had;
 }
@@ -40,13 +39,12 @@ export function resetOldSaves() {
 // Classified ones: kit.js coinOk). An operation pays once: the runs that paid are remembered by when they started, so ending the
 // same run again (from a save slot or a campaign checkpoint) pays nothing.
 // (0.50) A coin is no longer one free item: it is credits paid toward anything open but Classified (kit.js payToward), worth more
-// the further the operation it came from got (coinWorth). Coins earned before 0.50 are worth C.coin.old each.
+// the further the operation it came from got (coinWorth).
 export const COIN_MAX = 3;
 function coinBox() {
   const c = load('coins', null) || {}, n = Math.max(0, Math.min(COIN_MAX, Number(c.n) | 0));
   const vals = (Array.isArray(c.vals) ? c.vals : []).map((v) => Math.max(0, Number(v) | 0)).slice(0, n);
-  while (vals.length < n) vals.push(price(C.coin.old));
-  return { n, paid: Array.isArray(c.paid) ? c.paid.slice(-50) : [], vals };
+  return { n: vals.length, paid: Array.isArray(c.paid) ? c.paid.slice(-50) : [], vals };
 }
 export const getCoins = () => coinBox().n;
 export const coinVals = () => coinBox().vals;
@@ -68,7 +66,7 @@ export function earnCoin(run) {
   return { got: true, n: c.n, v };
 }
 // spends the first coin held; returns what it was worth (0: none held)
-export function spendCoin() { const c = coinBox(); if (c.n <= 0) return 0; c.n--; const v = c.vals.shift() || price(C.coin.old); save('coins', c); return v; }
+export function spendCoin() { const c = coinBox(); if (c.n <= 0) return 0; c.n--; const v = c.vals.shift(); save('coins', c); return v; }
 
 // (0.41) Three save slots on this browser, each a run (QUICK PLAY's or the campaign's) as it stood between missions: { at (when
 // saved), key ('session' | 'campRun'), run }. A run saved to a slot remembers it (run.slot, 1-3) and saves itself there again
@@ -203,8 +201,8 @@ export function newSession(callsign, difficulty = C.difficulty.start, op = null,
   const wallet = newWallet(); wallet.bal += advanceAt(difficulty);     // (0.64)
   return { startedAt: Date.now(), callsign: callsign || '', difficulty: clampLevel(difficulty), climb: !!climb, op: op || makeNames().op, missions: [], score: 0, seconds: 0, next: null, kit: newKit(), wallet, names: getNames() };
 }
-// The operation's name (a session saved before 0.37 takes its first mission's)
-export const opOf = (s) => (s && (s.op || (s.missions && s.missions[0] && s.missions[0].op))) || 'Operation';
+// The operation's name
+export const opOf = (s) => (s && s.op) || 'Operation';
 
 // ---- (0.37) the campaign's progress on this browser ----
 // done: the chapters cleared; ck: for each, the run as it stood when it was cleared (to carry on from, or to replay the next one)
@@ -220,31 +218,25 @@ export function chapterCleared(s, n) {
   save('campaign', c);
   return c;
 }
-// Old saves are repaired rather than thrown away.
+// A run from storage or a save code, checked before it is played: a damaged or edited one is filled in, not trusted.
 export function fixSession(s) {
   if (!s || typeof s !== 'object') return null;
-  const bought = s.kit && typeof s.kit === 'object' && !s.kit.slotRef ? s.kit.slots | 0 : 0;     // (0.50) slots bought before they were all open
   s.kit = fixKit(s.kit);
   s.wallet = { ...newWallet(), ...(s.wallet || {}) };
-  refundLives(s.kit, s.wallet);
-  if (bought) refundSlots(s.kit, s.wallet, bought);
   s.names = getNames();
-  s.missions = Array.isArray(s.missions) ? s.missions : [];
-  s.difficulty = clampLevel(s.difficulty ?? LEVELS);      // sessions saved before there were levels were played at the top one
-  // (0.64) runs from before the climb was a choice keep the level they were started at from here on; what their missions were flown
-  // at is written down first, while the climb still says it
-  if (s.climb === undefined) { s.missions.forEach((m, i) => { if (m && m.level === undefined) m.level = clampAny(levelAt(s.difficulty, i + 1) + (m.bump || 0)); }); s.climb = false; for (const o of (s.pend && s.pend.offers) || []) o.bump = Math.max(0, (o.bump | 0) - 1); }
-  if (!s.op) s.op = opOf(s) === 'Operation' ? makeNames().op : opOf(s);
+  s.missions = Array.isArray(s.missions) ? s.missions.filter((m) => m && typeof m === 'object') : [];
+  s.difficulty = clampLevel(Number.isFinite(+s.difficulty) ? +s.difficulty : C.difficulty.start); s.climb = !!s.climb;
+  if (!s.op) s.op = makeNames().op;
   return s;
 }
 export function sessionMinutes(s) { return s.seconds / 60; }
 // (0.64) The minutes a mission is made with (they toughen the enemy and add bases): the run's own when it climbs, none when it stays.
 export const warClock = (s) => (s.climb ? sessionMinutes(s) : 0);
 // The level of the session's next mission before any bump: the one picked or, for a run that climbs, difficulty.js levelAt.
-export const levelNow = (s) => (s.climb ? levelAt(s.difficulty ?? LEVELS, (s.missions ? s.missions.length : 0) + 1) : clampLevel(s.difficulty ?? LEVELS));
+export const levelNow = (s) => (s.climb ? levelAt(s.difficulty, (s.missions ? s.missions.length : 0) + 1) : clampLevel(s.difficulty));
 // The level mission i (0 the first) was flown at, its bump included, and the highest of them all.
-export const levelOf = (s, i) => { const m = (s.missions || [])[i]; return m && m.level ? m.level : clampAny((s.climb ? levelAt(s.difficulty ?? LEVELS, i + 1) : s.difficulty ?? LEVELS) + ((m && m.bump) || 0)); };
-export const levelReached = (s) => (s.missions || []).reduce((a, m, i) => Math.max(a, levelOf(s, i)), clampLevel(s.difficulty ?? LEVELS));
+export const levelOf = (s, i) => { const m = s.missions[i]; return (m && m.level) || s.difficulty; };
+export const levelReached = (s) => (s.missions || []).reduce((a, m, i) => Math.max(a, levelOf(s, i)), clampLevel(s.difficulty));
 // The outcomes that let the session go on to the next mission: extracted, or the primary objective done even though the squad
 // did not make it out. Anything else (defeat, time up before the objective, retired) is a failed mission.
 export const carriesOn = (outcome) => outcome === 'victory' || outcome === 'complete';
@@ -277,7 +269,7 @@ export const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
 export function finalise(s, endedAt = new Date()) {
   const id = sessionId(endedAt);
   const w = s.missions.filter((m) => carriesOn(m.outcome)).length;
-  const rec = { id, score: s.score, callsign: s.callsign || 'ANON', missions: s.missions.length, wins: w, seconds: Math.round(s.seconds), at: endedAt.toISOString(), difficulty: s.difficulty || LEVELS, reached: levelReached(s) };
+  const rec = { id, score: s.score, callsign: s.callsign || 'ANON', missions: s.missions.length, wins: w, seconds: Math.round(s.seconds), at: endedAt.toISOString(), difficulty: s.difficulty, reached: levelReached(s) };
   const hist = load('history', []);
   const best = hist.reduce((a, h) => Math.max(a, h.score), 0);
   hist.push(rec); hist.sort((a, b) => b.score - a.score);
@@ -297,7 +289,7 @@ export function sessionTotals(s) {
 // report with every mission on a line of its own (scoreBlock).
 const opShort = (op) => String(op || '').replace(/^Operation\s+/i, '').toUpperCase();
 const lvl = (d) => `DIFFICULTY ${d} ${tEn(...levelName(d)).toUpperCase()}`;
-const bossLine = (m) => (m.boss ? `${m.boss.id || m.boss.fac ? tEn('boss.' + (m.boss.id || m.boss.fac)) : m.boss.name || tEn('boss.generic')} ${m.boss.killed ? 'KILLED' : 'ESCAPED'}` : '');
+const bossLine = (m) => (m.boss ? `${tEn('boss.' + (m.boss.id || m.boss.fac))} ${m.boss.killed ? 'KILLED' : 'ESCAPED'}` : '');
 const head = (callsign, ...rest) => ['ORBITAL FURY', callsign && callsign !== 'ANON' ? callsign.toUpperCase() : '', ...rest].filter(Boolean).join(' | ');
 // One mission (by default the last one flown): what it was, how it went, and where the session stands.
 export function missionReport(s, i = s.missions.length - 1) {

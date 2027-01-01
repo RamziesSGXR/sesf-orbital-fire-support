@@ -21,7 +21,7 @@ try {
     try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: ins }); sa = 'ok'; } catch (e) { sa = String(e.message).slice(0, 80); }
     await page.addInitScript(TRACK); await page.addInitScript((a) => Object.defineProperty(window, 'orientation', { get: () => a }), ang);
     const U = `http://127.0.0.1:${PORT}/?skipstart`;
-    await page.goto(U); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+    await page.goto(U); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
     await page.goto(U); await page.waitForTimeout(1500);
     const tag = dev.replace(/ /g, '_') + '_' + ang;
     const envTop = await page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:env(safe-area-inset-top);left:env(safe-area-inset-left)'; document.body.appendChild(d); const r = d.getBoundingClientRect(); d.remove(); return [r.top, r.left]; });

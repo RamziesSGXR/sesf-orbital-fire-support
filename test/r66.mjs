@@ -16,13 +16,10 @@ check('the first offer after a mission is at the operation\'s own level', rollOf
 stay.missions.push({ outcome: 'victory', faction: 'bugs', op: stay.op, level: 5, bump: 2, score: 1 });
 check('a harder offer taken is written down, and the next mission is back at the level picked', levelOf(stay, 9) === 5 && levelReached(stay) === 5 && levelNow(stay) === 3 && /DIFFICULTY 5/.test(missionReport(stay)));
 
-// a run saved by 0.63: no climb, no level on its missions, three offers waiting at +1 to +3
-const old = { startedAt: 1, difficulty: 3, op: 'Operation Old', score: 5, seconds: 5400, missions: Array.from({ length: 6 }, () => ({ outcome: 'victory', faction: 'bots', bump: 1, score: 1 })), pend: { perks: [], offers: [{ bump: 1 }, { bump: 2 }, { bump: 3 }] } };
-const f = fixSession(JSON.parse(JSON.stringify(old)));
-check('a run saved before 0.64 goes on at the level it was started at', levelNow(f) === 3 && f.climb === false && f.missions.length === 6 && f.score === 5);
-check('what its missions were flown at is kept', levelOf(f, 5) === levelAt(3, 6) + 1 && levelReached(f) === levelAt(3, 6) + 1, `${levelOf(f, 5)}`);
-check('and one of the offers waiting is at its own level', f.pend.offers.map((o) => o.bump).join() === '0,1,2');
-check('loading it again changes nothing', JSON.stringify(fixSession(JSON.parse(JSON.stringify(f)))) === JSON.stringify(f));
+const f = fixSession(JSON.parse(JSON.stringify(climb)));
+check('a run comes back from storage as it was', levelNow(f) === levelNow(climb) && f.climb === true && f.missions.length === 9 && f.wallet.bal === climb.wallet.bal);
+const bad = fixSession({ missions: [null, 7], difficulty: 'x', kit: 4 });
+check('a damaged one is made playable, not trusted', bad.missions.length === 0 && levelNow(bad) >= 1 && bad.climb === false && bad.kit.loadout.some(Boolean) && levelReached(bad) >= 1);
 
 const S = Array.from({ length: TOP }, (_, i) => strengthAt(i + 1)), up = (a) => a.every((v, i) => !i || v > a[i - 1]);
 check('every level fights harder than the one before', up(S) && up(S.map((_, i) => warAt(i + 1))));
