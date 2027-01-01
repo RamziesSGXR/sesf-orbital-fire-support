@@ -69,10 +69,11 @@ function drawPlanet(t) {
 
 // ---------------------------------------------------------------- the gunsight
 // Everything in it is measured in the sight's radius (1 = its rim), so it is the same fight at any size.
+// (ordinary troops, with at most one special grouping a front: groupings are never mixed)
 const FRONTS = [
   { fac: 'bugs', biome: 'desert', col: '#ff8a1f', blood: '120, 74, 12', L: ['L', 'pounce'], M: ['M', 'guard', 'spew'], H: ['H', 'behem'], giant: 'titan' },
   { fac: 'bots', biome: 'ice', col: '#ff4a3d', blood: '26, 22, 22', L: ['L', 'marau', 'mgr', 'brawl'], M: ['M', 'hdev', 'zerk'], H: ['hulk', 'hulkb'], giant: 'factory' },
-  { fac: 'squids', biome: 'grass', col: '#b58cff', blood: '46, 60, 110', L: ['vote'], M: ['M', 'crush'], H: ['gate', 'verac'], giant: null },
+  { fac: 'squids', biome: 'grass', col: '#b58cff', blood: '46, 60, 110', L: ['vote', 'L'], M: ['M', 'elev', 'mort'], H: ['H', 'gate', 'verac'], giant: null },
 ];
 const SIZE = { L: 0.046, M: 0.066, H: 0.12, G: 0.2 }, SPEED = { L: 0.1, M: 0.066, H: 0.048, G: 0.034 }, LIFE = { L: 3, M: 9, H: 30, G: 90 };
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
