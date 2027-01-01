@@ -12,6 +12,7 @@ import { ffBlast, damageArea, hurtEnemy, jammedAt } from './combat.js';
 import { domeAt } from './ops.js';
 import { strikeAt, queueZone, destroyAsset, deliver, canTake } from './strat.js';
 import { GEAR_K } from '../data/strat.js';
+import { aaAt } from './structures.js';
 
 export const SLOT_ARTY = 8, ORB_SLOTS = 5;
 export const UAV_REACH = 70;       // a UAV can be dropped this far beyond the strike zone of the allies
@@ -352,7 +353,8 @@ export function fireSlot(m, idx) {
   const p = m.player, s = p.slots[idx];
   if (!s || s.type === 'empty') return false;
   { const j = s.type !== 'nuke' && s.type !== 'gun' ? jammedAt(m, p.aimX, p.aimY) : null;     // (0.37) a jammer site
-    if (j) return deny(m, 'jamsite', tr('c.jamSite', { name: j.name })); }
+    if (j) return deny(m, 'jamsite', tr('c.jamSite', { name: j.name }));
+    if (s.type === 'orb' && (orbStats(s.id, s.level) || {}).cat === 'EAGLE' && aaAt(m, p.aimX, p.aimY)) return deny(m, 'aasite', tr('c.aaSite')); }     // (0.64) an anti-air emplacement
   if (s.type !== 'uav' && s.type !== 'nuke' && domeAt(m, p.aimX, p.aimY)) return deny(m, 'shielded', tr('c.shielded'));   // a shield dome (ops.js)
   if (s.type === 'uav') return fireUav(m, s);
   if (s.type === 'nuke') {   // works anywhere on the map, once the launch site is armed
@@ -398,7 +400,8 @@ export function refreshAim(m) {
   } else { info.inZone = false; info.ready = false; }
   { const j = s.type === 'nuke' ? null : jammedAt(m, p.aimX, p.aimY, 0, s.type === 'gun'); info.jammed = !!j; }     // (0.37: the ship gun still fires into a jammer site)
   info.shielded = s.type !== 'nuke' && s.type !== 'uav' && !!domeAt(m, p.aimX, p.aimY);
-  if (info.jammed) info.ready = false;
+  info.aa = s.type === 'orb' && st.cat === 'EAGLE' && !!aaAt(m, p.aimX, p.aimY);     // (0.64)
+  if (info.jammed || info.aa) info.ready = false;
   info.ok = info.ready;
   info.util = s.type !== 'orb' ? null : st.k === 'util' ? st.util : isHelp(st) ? 'gear' : null;      // help for the squad: no danger-close warning
   info.dangerR = s.type === 'uav' || s.type === 'gun' || info.util ? 0 : info.splash + info.spread + 5;

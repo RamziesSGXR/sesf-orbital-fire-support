@@ -686,12 +686,35 @@ export function drawPois(ctx, m, now, px, labels, scale, pal) {
     }
     const hit = t - p.hurtAt < 0.12, R = Math.max(p.r, px(9)), seen = m.visLevel(p.x, p.y) > 0;
     const col = hit ? '#ffffff' : seen ? '#ffb020' : 'rgba(255,176,32,0.65)';
-    raise(ctx, p, p.x, p.y, Math.max(p.r, px(9)) * 1.7, 1.6, (c) => drawPoiArt(c, p, m.faction.id, pal.enemy, seen, now, px), { wall: 0.56, live: true, sig: (seen ? 1 : 0) + (hit ? 2 : 0) });
+    p.age = t - (p.firedAt ?? -9);
+    if (!p.side) structureGround(ctx, p, t, now, px);
+    raise(ctx, p, p.x, p.y, Math.max(p.r, px(9)) * 1.7, 1.6, (c) => drawPoiArt(c, p, m.faction.id, pal.enemy, seen, now, px), { wall: 0.56, live: true, sig: (seen ? 1 : 0) + (hit ? 2 : 0) + (p.hatched ? 4 : 0) + (p.face !== undefined ? Math.round(p.face * 10) * 8 : 0) });
     // (0.62.25) no outline round it and no health bar under it: the building shows its own damage (drawDamage)
     drawDamage(ctx, p.x, p.y, R * 0.62, p.hp / p.maxHp, p.id || 1, now, px);
     void col;
     if (tgs.has(p)) bracket(ctx, p.x, p.y, R * 1.5, px(1.8), pal.ally);
     labels.push({ x: p.x, y: p.y, dy: -R * scale - 6, text: `${p.name}  +${p.reward}`, col: '#ffb020' , pri: 1 });
+  }
+}
+
+// (0.64) what a structure does to the ground round it: the anti-air's reach, the detector's cone, the eyes' beams.
+function structureGround(ctx, p, t, now, px) {
+  const K = C.poi.act[p.kind]; if (!K) return;
+  if (p.kind === 'aa') { ctx.strokeStyle = 'rgba(255,90,60,0.4)'; ctx.lineWidth = px(1.4); ctx.setLineDash([px(8), px(8)]); ring(ctx, p.x, p.y, K.R); ctx.stroke(); ctx.setLineDash([]); }
+  else if (p.kind === 'detector') {
+    const f = p.face ?? p.id, hot = (p.age ?? 9) < 3, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, K.R); g.addColorStop(0, `rgba(255,50,35,${hot ? 0.5 : 0.3})`); g.addColorStop(1, 'rgba(255,50,35,0.04)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(f) * K.blind, p.y + Math.sin(f) * K.blind); ctx.arc(p.x, p.y, K.R, f - K.half, f + K.half); ctx.closePath(); ctx.fill();
+  } else if (p.kind === 'lspire') { ctx.strokeStyle = `rgba(170,230,255,${0.18 + 0.5 * (p.chg || 0)})`; ctx.lineWidth = px(1.2); ring(ctx, p.x, p.y, K.R); ctx.stroke(); }
+  else if (p.beam) {
+    const B = p.beam, a = Math.atan2(B.y - p.y, B.x - p.x);
+    if (!B.on) {     // three thin lines closing on them
+      const w = (1 - Math.min(1, B.t / K.charge)) * 9; ctx.strokeStyle = 'rgba(255,150,225,0.75)'; ctx.lineWidth = px(1.2); ctx.beginPath();
+      for (const k of [-1, 0, 1]) { ctx.moveTo(p.x, p.y); ctx.lineTo(B.x - Math.sin(a) * w * k, B.y + Math.cos(a) * w * k); } ctx.stroke(); ring(ctx, B.x, B.y, K.w + w * 0.5); ctx.stroke();
+    } else {
+      const j = 0.85 + 0.15 * Math.sin(now * 40); ctx.lineCap = 'round';
+      for (const [w, c] of [[K.w * 1.5, 'rgba(255,110,210,0.28)'], [K.w * 0.7, 'rgba(255,170,235,0.7)'], [K.w * 0.26, 'rgba(255,255,255,0.95)']]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(px(1), w * j); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+      ctx.lineCap = 'butt'; const g = ctx.createRadialGradient(B.x, B.y, 0, B.x, B.y, K.w * 1.6); g.addColorStop(0, 'rgba(255,240,255,0.95)'); g.addColorStop(1, 'rgba(255,90,200,0)'); ctx.fillStyle = g; ring(ctx, B.x, B.y, K.w * 1.6); ctx.fill();
+    }
   }
 }
 

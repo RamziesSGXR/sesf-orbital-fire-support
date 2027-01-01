@@ -2,7 +2,7 @@
 // every one a building with its own outline, so a comms relay, a broadcast tower and a jammer no longer read as three circles
 // with lines in them. Each function draws round (0, 0) in metres, r being the footprint's radius; what pulses or turns is left
 // out while the walls are made (baking()), so it does not get a wall of its own.
-//   the enemy's targets (points of interest):  relay · cache · battery, by faction
+//   the enemy's structures (points of interest):  STRUCT, by kind
 //   side objectives:  the enemy's broadcast tower (propaganda), the spore spewer, the jammer (by faction),
 //                     the radio tower, the SEAF redoubt (rescue), the abandoned howitzer
 import { baking } from './relief.js';
@@ -26,110 +26,78 @@ const P = {
 };
 const pal = (fac, seen) => (P[fac] || P.bots)(seen ? 1 : 0.72);
 
-// ---------------------------------------------------------------- the enemy's targets
-function relay(c, fac, col, r, id, now, px, q) {
-  const a0 = hash(id, 2) * TAU;
-  if (fac === 'bots') {
-    // a comms relay: a concrete pad, a braced mast, a dish turned one way, a hut for the set
-    c.rotate(a0);
-    slab(c, 0, 0, r * 1.5, r * 1.5, q.d, px);
-    slab(c, -r * 0.42, r * 0.4, r * 0.5, r * 0.42, q.b, px);                                         // the hut
-    c.fillStyle = q.hot; c.fillRect(-r * 0.62, r * 0.36, r * 0.08, r * 0.14);
-    c.strokeStyle = q.a; c.lineWidth = Math.max(px(1.2), r * 0.07);                                    // the mast's bracing
-    c.strokeRect(-r * 0.24, -r * 0.24, r * 0.48, r * 0.48);
-    c.beginPath(); c.moveTo(-r * 0.24, -r * 0.24); c.lineTo(r * 0.24, r * 0.24); c.moveTo(r * 0.24, -r * 0.24); c.lineTo(-r * 0.24, r * 0.24); c.stroke();
-    c.fillStyle = q.a; ell(c, r * 0.38, -r * 0.34, r * 0.46, r * 0.3, -0.7); c.fill();               // the dish
-    c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = px(0.9); c.stroke();
-    c.fillStyle = q.d; ell(c, r * 0.38, -r * 0.34, r * 0.3, r * 0.17, -0.7); c.fill();
-    c.fillStyle = q.a; circ(c, r * 0.38, -r * 0.34, r * 0.06); c.fill();
-    if (!baking()) { c.fillStyle = blink(now, id) ? '#ff5050' : 'rgba(255,80,80,0.25)'; circ(c, 0, 0, Math.max(px(1.6), r * 0.09)); c.fill(); }
-  } else if (fac === 'bugs') {
-    // a brood spire: a lobed mound and a crown of chitin spikes round a breathing sac
-    c.fillStyle = q.b; for (let i = 0; i < 6; i++) { const a = a0 + i * 1.047; ell(c, Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.5, r * 0.36, a); c.fill(); }
-    c.fillStyle = q.a; circ(c, 0, 0, r * 0.56); c.fill();
-    c.fillStyle = q.d;
-    for (let i = 0; i < 7; i++) { const a = a0 + i * 0.898, w = 0.16; poly(c, [[Math.cos(a - w) * r * 0.42, Math.sin(a - w) * r * 0.42], [Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02], [Math.cos(a + w) * r * 0.42, Math.sin(a + w) * r * 0.42]]); c.fill(); }
-    const b = baking() ? 0 : 0.5 + 0.5 * Math.sin(now * 2 + id);
-    c.fillStyle = rgba(col, 0.75 + 0.25 * b); circ(c, 0, 0, r * (0.22 + 0.04 * b)); c.fill();
-    c.fillStyle = 'rgba(255,240,190,0.7)'; circ(c, -r * 0.06, -r * 0.06, r * 0.07); c.fill();
-  } else {
-    // a signal spire: a three-finned obelisk on a hex plate, light running up its seams
-    ngon(c, 6, r * 0.92, a0); c.fillStyle = q.d; c.fill(); c.strokeStyle = q.b; c.lineWidth = px(1.2); c.stroke();
-    c.fillStyle = q.a;
-    for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094; poly(c, [[Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86], [Math.cos(a + 0.5) * r * 0.2, Math.sin(a + 0.5) * r * 0.2], [Math.cos(a - 0.5) * r * 0.2, Math.sin(a - 0.5) * r * 0.2]]); c.fill(); }
-    c.strokeStyle = rgba(q.hot, 0.8); c.lineWidth = px(1.1);
-    for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); c.stroke(); }
-    const b = baking() ? 0.6 : 0.6 + 0.4 * Math.sin(now * 3 + id);
-    c.fillStyle = rgba(q.hot, b); circ(c, 0, 0, r * 0.14); c.fill();
-  }
-}
-function cache(c, fac, col, r, id, now, px, q) {
-  const a0 = hash(id, 2) * TAU;
-  if (fac === 'bots') {
-    // an ammo depot: a revetment open at the front, crates stacked inside it, shells in a rack
-    c.rotate(a0);
-    c.fillStyle = q.b; c.fillRect(-r * 0.95, -r * 0.8, r * 1.9, r * 0.22); c.fillRect(-r * 0.95, -r * 0.8, r * 0.22, r * 1.6); c.fillRect(r * 0.73, -r * 0.8, r * 0.22, r * 1.6);
-    c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = px(0.9); c.strokeRect(-r * 0.95, -r * 0.8, r * 1.9, r * 0.22);
-    for (const [x, y, w, h, t] of [[-0.42, -0.3, 0.5, 0.42, 0], [0.16, -0.32, 0.46, 0.4, 1], [-0.36, 0.26, 0.44, 0.4, 1], [0.24, 0.24, 0.52, 0.44, 0], [-0.05, -0.02, 0.36, 0.3, 2]]) {
-      slab(c, x * r, y * r, w * r, h * r, t === 2 ? q.a : t ? 'rgba(128,118,92,1)' : 'rgba(104,112,88,1)', px);
-      c.strokeStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo((x - w / 2) * r, y * r); c.lineTo((x + w / 2) * r, y * r); c.stroke();
+// ---------------------------------------------------------------- the enemy's structures (0.64: sim/structures.js)
+// face: which way the part that turns points. In each, the base stays and the gun, cone or eye turns.
+const STRUCT = {
+  hatch(c, p, r, a0, q, col, now, px) {      // a resin nest wall round a heap of pale eggs; burst shells once they have hatched
+    c.strokeStyle = q.b; c.lineWidth = r * 0.24; circ(c, 0, 0, r * 0.8); c.stroke(); c.fillStyle = q.d; circ(c, 0, 0, r * 0.68); c.fill();
+    for (let i = 0; i < 11; i++) {
+      const a = a0 + i * 2.39996, d = r * 0.56 * Math.sqrt((i + 0.4) / 11), x = Math.cos(a) * d, y = Math.sin(a) * d;
+      c.fillStyle = p.hatched ? 'rgba(120,96,66,1)' : i % 4 === 1 ? 'rgba(244,232,170,1)' : 'rgba(226,210,178,1)'; ell(c, x, y, r * 0.17, r * 0.13, a); c.fill(); c.strokeStyle = 'rgba(70,50,30,0.6)'; c.lineWidth = px(0.7); c.stroke();
+      if (p.hatched) { c.fillStyle = '#1a0f07'; ell(c, x, y, r * 0.09, r * 0.05, a); c.fill(); }
+      else if (i % 4 === 1 && !baking()) { c.fillStyle = rgba(col, 0.35 + 0.3 * Math.sin(now * 2.4 + i)); ell(c, x, y, r * 0.09, r * 0.07, a); c.fill(); }
     }
-    c.fillStyle = q.hot; c.fillRect(-r * 0.6, -r * 0.48, r * 0.12, r * 0.08); c.fillRect(r * 0.08, r * 0.08, r * 0.14, r * 0.08);
-    c.fillStyle = 'rgba(210,180,90,1)'; for (let i = 0; i < 4; i++) { circ(c, r * (0.42 + i * 0.1), r * 0.62, r * 0.045); c.fill(); }
-  } else if (fac === 'bugs') {
-    // an egg clutch: a nest wall of resin and a heap of pale eggs, a few of them lit from inside
-    c.strokeStyle = q.b; c.lineWidth = r * 0.24; circ(c, 0, 0, r * 0.8); c.stroke();
-    c.strokeStyle = q.d; c.lineWidth = px(1); circ(c, 0, 0, r * 0.92); c.stroke();
-    c.fillStyle = q.d; circ(c, 0, 0, r * 0.68); c.fill();
-    for (let i = 0; i < 9; i++) {
-      const a = a0 + i * 2.39996, d = r * 0.5 * Math.sqrt((i + 0.4) / 9), lit = i % 4 === 1;
-      c.fillStyle = lit ? 'rgba(244,232,170,1)' : 'rgba(226,210,178,1)'; ell(c, Math.cos(a) * d, Math.sin(a) * d, r * 0.17, r * 0.13, a); c.fill();
-      c.strokeStyle = 'rgba(70,50,30,0.6)'; c.lineWidth = px(0.7); c.stroke();
-      if (lit && !baking()) { c.fillStyle = rgba(col, 0.35 + 0.3 * Math.sin(now * 2.4 + i)); ell(c, Math.cos(a) * d, Math.sin(a) * d, r * 0.09, r * 0.07, a); c.fill(); }
+  },
+  lair(c, p, r, a0, q, col, now, px) {       // two holes in a low mound, an orange glow deep in each, long claws of chitin over them
+    c.fillStyle = q.b; for (let i = 0; i < 7; i++) { const a = a0 + i * 0.898; ell(c, Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.46, r * 0.34, a); c.fill(); }
+    c.fillStyle = q.a; ell(c, 0, 0, r * 0.82, r * 0.6, a0); c.fill();
+    for (const k of [-1, 1]) {
+      const x = Math.cos(a0) * r * 0.4 * k, y = Math.sin(a0) * r * 0.4 * k;
+      c.fillStyle = '#0b0502'; ell(c, x, y, r * 0.32, r * 0.25, a0); c.fill();
+      c.fillStyle = `rgba(255,140,40,${baking() ? 0.5 : 0.45 + 0.25 * Math.sin(now * 1.8 + k)})`; ell(c, x, y, r * 0.2, r * 0.14, a0); c.fill();
     }
-  } else {
-    // a pod cache: hex pods racked on a plate, their seams lit
-    ngon(c, 6, r * 0.95, a0 + 0.52); c.fillStyle = q.d; c.fill(); c.strokeStyle = q.b; c.lineWidth = px(1.1); c.stroke();
-    for (let i = 0; i < 7; i++) {
-      const a = a0 + (i - 1) * 1.047, d = i ? r * 0.56 : 0, x = Math.cos(a) * d, y = Math.sin(a) * d;
-      ngon(c, 6, r * 0.25, a0, x, y); c.fillStyle = i % 3 ? q.a : q.b; c.fill(); c.strokeStyle = 'rgba(30,20,50,0.7)'; c.lineWidth = px(0.8); c.stroke();
-      c.strokeStyle = rgba(q.hot, 0.75); c.lineWidth = px(0.9); c.beginPath(); c.moveTo(x - r * 0.14, y); c.lineTo(x + r * 0.14, y); c.stroke();
-    }
-  }
-}
-function battery(c, fac, col, r, id, now, px, q) {
-  const a0 = hash(id, 2) * TAU;
-  if (fac === 'bots') {
-    // a mortar pit: an eight-sided concrete parapet, two tubes on a turntable, shells stacked at the back
-    ngon(c, 8, r * 0.98, a0 + 0.39); c.fillStyle = q.b; c.fill(); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = px(1); c.stroke();
-    ngon(c, 8, r * 0.72, a0 + 0.39); c.fillStyle = q.d; c.fill();
-    c.rotate(a0);
-    c.fillStyle = q.a; circ(c, 0, 0, r * 0.4); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = px(0.9); c.stroke();
+    c.fillStyle = q.d; for (let i = 0; i < 8; i++) { const a = a0 + 0.3 + i * 0.785; poly(c, [[Math.cos(a - 0.1) * r * 0.62, Math.sin(a - 0.1) * r * 0.62], [Math.cos(a + 0.28) * r * 1.06, Math.sin(a + 0.28) * r * 1.06], [Math.cos(a + 0.12) * r * 0.62, Math.sin(a + 0.12) * r * 0.62]]); c.fill(); }
+  },
+  mortar(c, p, r, a0, q, col, now, px) {     // an eight-sided parapet, two tubes on a turntable, vents at the back
+    ngon(c, 8, r * 0.98, a0 + 0.39); c.fillStyle = q.b; c.fill(); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = px(1); c.stroke(); ngon(c, 8, r * 0.72, a0 + 0.39); c.fillStyle = q.d; c.fill();
+    c.rotate(p.face ?? a0); c.fillStyle = q.a; circ(c, 0, 0, r * 0.4); c.fill(); c.stroke();
     for (const s of [-1, 1]) { c.fillStyle = q.d; c.fillRect(-r * 0.1, s * r * 0.17 - r * 0.085, r * 0.86, r * 0.17); c.fillStyle = q.a; c.fillRect(r * 0.62, s * r * 0.17 - r * 0.11, r * 0.16, r * 0.22); }
-    c.fillStyle = 'rgba(210,180,90,1)'; for (let i = 0; i < 5; i++) { circ(c, -r * 0.52, (i - 2) * r * 0.11, r * 0.045); c.fill(); }
-    c.fillStyle = q.hot; c.fillRect(-r * 0.2, -r * 0.05, r * 0.1, r * 0.1);
-  } else if (fac === 'bugs') {
-    // a bile nest: a crusted mound round a pool of bile, three spouts aimed out of it
-    c.fillStyle = q.b; for (let i = 0; i < 7; i++) { const a = a0 + i * 0.898; ell(c, Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.44, r * 0.34, a); c.fill(); }
-    c.fillStyle = q.a; circ(c, 0, 0, r * 0.62); c.fill();
-    c.fillStyle = q.d; circ(c, 0, 0, r * 0.44); c.fill();
-    const b = baking() ? 0.6 : 0.6 + 0.3 * Math.sin(now * 3 + id);
-    c.fillStyle = `rgba(190,240,90,${b})`; circ(c, 0, 0, r * 0.36); c.fill();
-    c.fillStyle = 'rgba(240,255,190,0.6)'; ell(c, -r * 0.1, -r * 0.1, r * 0.12, r * 0.07, 0.6); c.fill();
-    for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094; c.fillStyle = q.d; poly(c, [[Math.cos(a - 0.22) * r * 0.5, Math.sin(a - 0.22) * r * 0.5], [Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02], [Math.cos(a + 0.22) * r * 0.5, Math.sin(a + 0.22) * r * 0.5]]); c.fill(); c.fillStyle = 'rgba(190,240,90,0.9)'; circ(c, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86, r * 0.06); c.fill(); }
-  } else {
-    // a warp battery: three crystal emitters on a ring, charging a core between them
-    c.strokeStyle = q.b; c.lineWidth = r * 0.2; circ(c, 0, 0, r * 0.78); c.stroke();
-    c.strokeStyle = 'rgba(30,20,50,0.7)'; c.lineWidth = px(0.9); circ(c, 0, 0, r * 0.88); c.stroke(); circ(c, 0, 0, r * 0.68); c.stroke();
-    for (let i = 0; i < 3; i++) {
-      const a = a0 + i * 2.094, x = Math.cos(a) * r * 0.78, y = Math.sin(a) * r * 0.78;
-      c.fillStyle = q.a; poly(c, [[x + Math.cos(a) * r * 0.22, y + Math.sin(a) * r * 0.22], [x + Math.cos(a + 1.9) * r * 0.24, y + Math.sin(a + 1.9) * r * 0.24], [x - Math.cos(a) * r * 0.3, y - Math.sin(a) * r * 0.3], [x + Math.cos(a - 1.9) * r * 0.24, y + Math.sin(a - 1.9) * r * 0.24]]); c.fill();
-      c.strokeStyle = 'rgba(30,20,50,0.7)'; c.stroke();
-      if (!baking()) { c.strokeStyle = rgba(q.hot, 0.35 + 0.3 * Math.sin(now * 4 + i * 2)); c.lineWidth = px(1.2); c.beginPath(); c.moveTo(x * 0.62, y * 0.62); c.lineTo(0, 0); c.stroke(); }
-    }
-    const b = baking() ? 0.7 : 0.7 + 0.3 * Math.sin(now * 4 + id);
-    c.fillStyle = q.d; circ(c, 0, 0, r * 0.26); c.fill(); c.fillStyle = rgba(q.hot, b); circ(c, 0, 0, r * 0.16); c.fill();
-  }
+    c.fillStyle = q.hot; for (let i = -1; i < 2; i++) c.fillRect(-r * 0.36, i * r * 0.13 - r * 0.04, r * 0.14, r * 0.08);
+  },
+  mg(c, p, r, a0, q, col, now, px) {         // a low wall of sandbags, a heavy gun behind a shield
+    c.strokeStyle = q.b; c.lineWidth = r * 0.26; c.beginPath(); c.arc(0, 0, r * 0.74, (p.face ?? a0) - 1.9, (p.face ?? a0) + 1.9); c.stroke(); c.fillStyle = q.d; circ(c, 0, 0, r * 0.5); c.fill();
+    c.rotate(p.face ?? a0); c.fillStyle = q.a; c.fillRect(r * 0.1, -r * 0.42, r * 0.16, r * 0.84); c.fillStyle = q.b; c.fillRect(-r * 0.3, -r * 0.2, r * 0.5, r * 0.4); for (const s of [-1, 1]) { c.fillStyle = '#1c1e20'; c.fillRect(r * 0.2, s * r * 0.1 - r * 0.045, r * 0.85, r * 0.09); }
+    c.fillStyle = q.hot; c.fillRect(-r * 0.24, -r * 0.06, r * 0.1, r * 0.12);
+  },
+  aa(c, p, r, a0, q, col, now, px) {         // four long barrels on a square mount, turning as they search the sky
+    slab(c, 0, 0, r * 1.5, r * 1.5, q.d, px); c.strokeStyle = q.b; c.lineWidth = r * 0.12; circ(c, 0, 0, r * 0.66); c.stroke();
+    c.rotate(baking() ? a0 : a0 + Math.sin(now * 0.35 + (p.id % 9)) * 1.6); c.fillStyle = q.a; c.fillRect(-r * 0.5, -r * 0.34, r * 0.72, r * 0.68); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = px(0.9); c.strokeRect(-r * 0.5, -r * 0.34, r * 0.72, r * 0.68);
+    for (const y of [-0.27, -0.11, 0.11, 0.27]) { c.fillStyle = '#25282a'; c.fillRect(r * 0.2, y * r - r * 0.04, r * 0.86, r * 0.08); c.fillStyle = q.hot; c.fillRect(r * 1, y * r - r * 0.05, r * 0.08, r * 0.1); }
+    c.fillStyle = q.hot; for (let i = -1; i < 2; i++) c.fillRect(-r * 0.56, i * r * 0.2 - r * 0.05, r * 0.1, r * 0.1);
+  },
+  detector(c, p, r, a0, q, col, now, px) {   // a square tower in two steps, its red lamp turning with the cone
+    slab(c, 0, 0, r * 1.4, r * 1.4, q.d, px); slab(c, 0, 0, r * 1.02, r * 1.02, q.b, px); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.moveTo(-r * 0.7, -r * 0.7); c.lineTo(r * 0.7, r * 0.7); c.moveTo(r * 0.7, -r * 0.7); c.lineTo(-r * 0.7, r * 0.7); c.stroke();
+    c.rotate(baking() ? 0 : p.face ?? a0); c.fillStyle = q.a; circ(c, 0, 0, r * 0.38); c.fill(); c.fillStyle = '#ff3a2a'; poly(c, [[r * 0.1, -r * 0.14], [r * 0.52, -r * 0.26], [r * 0.52, r * 0.26], [r * 0.1, r * 0.14]]); c.fill();
+  },
+  gunfac(c, p, r, a0, q, col, now, px) {     // a landing tower: a round deck with a gunship on it, arms that hold the next ones
+    c.rotate(a0); slab(c, -r * 0.5, 0, r * 0.9, r * 1.2, q.d, px); ngon(c, 8, r * 0.74, 0.39, r * 0.22, 0); c.fillStyle = q.b; c.fill(); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = px(1); c.stroke();
+    c.strokeStyle = q.hot; c.lineWidth = px(1.2); circ(c, r * 0.22, 0, r * 0.52); c.stroke(); c.fillStyle = q.a; for (const s of [-1, 1]) { c.fillRect(r * 0.1, s * r * 0.3 - r * 0.15, r * 0.24, r * 0.3); } c.fillRect(-r * 0.06, -r * 0.1, r * 0.6, r * 0.2); c.fillStyle = '#ff3a2a'; c.fillRect(r * 0.5, -r * 0.05, r * 0.06, r * 0.1);
+    slab(c, -r * 0.62, -r * 0.3, r * 0.3, r * 0.3, q.a, px); if (!baking()) { c.fillStyle = blink(now, p.id) ? '#ff5050' : 'rgba(255,80,80,0.25)'; circ(c, -r * 0.62, r * 0.34, r * 0.08); c.fill(); }
+  },
+  lspire(c, p, r, a0, q, col, now, px) {     // a hooked spike on a wide foot, the ball at its tip swelling as it charges
+    ngon(c, 6, r * 0.9, a0); c.fillStyle = q.d; c.fill(); c.strokeStyle = q.b; c.lineWidth = px(1.2); c.stroke();
+    c.fillStyle = q.b; for (let i = 0; i < 6; i++) { const a = a0 + i * 1.047; poly(c, [[Math.cos(a - 0.34) * r * 0.3, Math.sin(a - 0.34) * r * 0.3], [Math.cos(a + 0.2) * r * 0.98, Math.sin(a + 0.2) * r * 0.98], [Math.cos(a + 0.34) * r * 0.3, Math.sin(a + 0.34) * r * 0.3]]); c.fill(); }
+    c.fillStyle = q.a; circ(c, 0, 0, r * 0.34); c.fill(); const k = baking() ? 0 : p.chg || 0; c.fillStyle = `rgba(170,230,255,${0.65 + 0.35 * k})`; circ(c, 0, 0, r * (0.15 + 0.22 * k)); c.fill();
+  },
+  gazer(c, p, r, a0, q, col, now, px) { eye(c, p, r * 0.7, a0, q, px, false); },
+  gspire(c, p, r, a0, q, col, now, px) {     // the big one: a tower on four fins, the eye at its head
+    c.fillStyle = q.b; for (let i = 0; i < 4; i++) { const a = a0 + i * 1.571; poly(c, [[Math.cos(a) * r * 1.06, Math.sin(a) * r * 1.06], [Math.cos(a + 0.7) * r * 0.5, Math.sin(a + 0.7) * r * 0.5], [Math.cos(a - 0.7) * r * 0.5, Math.sin(a - 0.7) * r * 0.5]]); c.fill(); c.strokeStyle = 'rgba(30,20,50,0.7)'; c.lineWidth = px(0.9); c.stroke(); }
+    eye(c, p, r * 0.66, a0, q, px, true);
+  },
+  gateway(c, p, r, a0, q, col, now, px) {    // a ring of plates round an iris that opens when something comes through
+    c.fillStyle = q.d; circ(c, 0, 0, r * 0.95); c.fill(); for (let i = 0; i < 8; i++) { const a = a0 + i * 0.785; c.fillStyle = i % 2 ? q.a : q.b; c.beginPath(); c.arc(0, 0, r * 0.95, a + 0.05, a + 0.73); c.arc(0, 0, r * 0.64, a + 0.73, a + 0.05, true); c.closePath(); c.fill(); }
+    const open = baking() ? 0.3 : Math.max(0.3, 1 - Math.max(0, (p.age ?? 9) - 0.2) * 0.6), g = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.6); g.addColorStop(0, `rgba(230,250,255,${open})`); g.addColorStop(0.7, rgba(col, 0.7 * open)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; circ(c, 0, 0, r * 0.6); c.fill();
+    c.strokeStyle = q.b; c.lineWidth = r * 0.07; for (let i = 0; i < 6; i++) { const a = a0 + i * 1.047 + (baking() ? 0 : now * 0.3); c.beginPath(); c.moveTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62); c.lineTo(Math.cos(a + 1.1) * r * 0.5 * open, Math.sin(a + 1.1) * r * 0.5 * open); c.stroke(); }
+  },
+  monolith(c, p, r, a0, q, col, now, px) {   // a black slab over a ring; lights climb it, and nobody knows why
+    c.strokeStyle = q.b; c.lineWidth = r * 0.14; circ(c, 0, 0, r * 0.84); c.stroke(); c.strokeStyle = q.a; c.lineWidth = px(1); circ(c, 0, 0, r * 0.94); c.stroke();
+    c.rotate(a0); slab(c, 0, 0, r * 0.62, r * 1.3, '#15121f', px, q.a); const u = baking() ? 0 : (now * 0.5) % 1; for (let i = 0; i < 5; i++) { c.fillStyle = `rgba(110,180,255,${0.25 + 0.75 * Math.max(0, 1 - Math.abs(u * 5 - i))})`; c.fillRect(-r * 0.2, r * 0.48 - i * r * 0.24, r * 0.4, r * 0.06); }
+  },
+};
+function eye(c, p, r, a0, q, px, big) {
+  c.fillStyle = q.a; circ(c, 0, 0, r * 0.8); c.fill(); c.strokeStyle = 'rgba(30,20,50,0.75)'; c.lineWidth = px(1); c.stroke();
+  c.rotate(p.face ?? a0); c.fillStyle = q.b; poly(c, [[-r, 0], [-r * 0.2, -r * 0.5], [r * 0.3, 0], [-r * 0.2, r * 0.5]]); c.fill();
+  c.fillStyle = q.d; ell(c, r * 0.28, 0, r * 0.3, r * 0.46); c.fill(); c.fillStyle = p.beam ? '#ffffff' : big ? '#ff7ad8' : q.hot; ell(c, r * 0.34, 0, r * 0.17, r * 0.28); c.fill();
 }
 // the enemy's broadcast tower (a side objective, drawn as a target): a pheromone spire, a loudspeaker mast, a psychic beacon
 function broadcast(c, fac, col, r, id, now, px, q) {
@@ -170,13 +138,11 @@ function spewer(c, col, r, id, now, px, q) {
   c.fillStyle = 'rgba(54,66,28,1)'; for (let i = 0; i < 5; i++) { const a = a0 + i * 1.257; circ(c, Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24, r * 0.07); c.fill(); }
   if (!baking()) { const ph = (now * 0.5 + (id % 5) * 0.2) % 1; c.fillStyle = `rgba(210,240,130,${0.4 * (1 - ph)})`; circ(c, 0, 0, r * (0.45 + ph * 1.5)); c.fill(); }
 }
-export function poiArt(c, kind, fac, col, r, id, seen, now, px) {
+export function poiArt(c, kind, fac, col, r, id, seen, now, px, p = null) {
   const q = pal(fac, seen);
   if (kind === 'spore') spewer(c, col, r, id, now, px, q);
   else if (kind === 'propaganda') broadcast(c, fac, col, r, id, now, px, q);
-  else if (kind === 'relay') relay(c, fac, col, r, id, now, px, q);
-  else if (kind === 'cache') cache(c, fac, col, r, id, now, px, q);
-  else battery(c, fac, col, r, id, now, px, q);
+  else if (STRUCT[kind]) STRUCT[kind](c, p || { id }, r, hash(id, 2) * TAU, q, col, now, px);
 }
 
 // ---------------------------------------------------------------- the jammer (a Hellbomb's job), by faction

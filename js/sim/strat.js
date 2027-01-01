@@ -16,6 +16,7 @@ import { restock } from './helldiver.js';
 import { dropNear } from './reinforce.js';
 import { postDown, freeBuild } from './posts.js';
 import { fireWeapon, coolDown, weaponSound, cone, chain, stun } from './weapons.js';
+import { aaAt } from './structures.js';
 import { givePack, updatePacks } from './packs.js';
 
 const M = (L, Mm, H, B) => ({ L, M: Mm, H, B });
@@ -821,6 +822,7 @@ export function updateStrat(m, dt) {
     if (!tgt) continue;
     // a jammer site: nothing can be called down inside it, and nobody standing in it can call at all
     const caller = stratOwner(m, g);
+    if (g.def.cat === 'EAGLE' && aaAt(m, tgt.x, tgt.y)) continue;     // (0.64) no Eagle goes near an anti-air emplacement
     if (jammedAt(m, tgt.x, tgt.y, 4) || (caller && jammedAt(m, caller.x, caller.y))) { m.stats.jammed = (m.stats.jammed || 0) + 1; continue; }
     if (!ctx.panic && m.rng.next() > 0.7) continue;   // not every opportunity gets taken the instant it appears (but a runner calls at once)
     execute(m, g, tgt, ctx);

@@ -587,7 +587,23 @@ export const CONFIG = {
   // Points of interest: random spots SEAF can take out for credits. Guarded by an enemy group that wakes when allies come close.
   // (0.18: fewer of these; the finds below are the rest)
   poi:      { min: 2, max: 4, hp: 520, r: 18, minFromLz: 260, spacing: 160, guardR: 130, rifleMul: 0.8,
-              kinds: { relay: { hp: 520, reward: 110, guards: 1 }, cache: { hp: 380, reward: 90, guards: 1 }, battery: { hp: 900, reward: 220, guards: 2 } } },
+              // (0.64) as in Helldivers 2 (sim/structures.js): size, how many on a map (2 if it does not say), health, what it pays, who guards it, the level it is first met at
+              kinds: {
+                bugs:   { hatch: { r: 12, hp: 420, reward: 100, guards: 1 }, lair: { r: 14, hp: 800, reward: 200, guards: 1, from: 3 } },
+                bots:   { mg: { r: 7, hp: 420, reward: 100, guards: 1 }, mortar: { r: 10, hp: 620, reward: 170, guards: 1, from: 2 }, aa: { r: 11, max: 1, hp: 620, reward: 170, guards: 1, from: 2 }, detector: { r: 12, max: 1, hp: 1100, reward: 200, guards: 1, from: 4 }, gunfac: { r: 17, max: 1, hp: 1500, reward: 260, guards: 1, from: 5 } },
+                squids: { lspire: { r: 9, hp: 420, reward: 110, guards: 1 }, gazer: { r: 7, hp: 420, reward: 110, guards: 1 }, gateway: { r: 12, hp: 900, reward: 200, guards: 1, from: 3 }, monolith: { r: 11, max: 1, hp: 1100, reward: 200, guards: 2, from: 4 }, gspire: { r: 15, max: 1, hp: 1300, reward: 240, guards: 1, from: 6 } } },
+              // R: how near an ally has to be (or how far it reaches), every: seconds between, cap: how many of its own may live at once
+              act: {
+                hatch:    { R: 45, n: 6 },
+                lair:     { R: 120, every: 34, cap: 2, first: 4 }, gunfac: { R: 150, every: 45, cap: 2, first: 6 }, gateway: { R: 130, every: 26, cap: 6, first: 4 },
+                mortar:   { R: [45, 150], every: 7.5, dmg: 26, splash: 6, off: 9, flight: 2.4 },
+                aa:       { R: 150 },
+                mg:       { R: 60, every: 0.34, dmg: 3.4, acc: 0.5, r: 3.2, turn: 2.2 },
+                detector: { R: 150, blind: 14, half: 0.3, turn: 0.42, every: 80, groups: 2 },
+                lspire:   { R: 25, charge: 1, every: 3.2, dmg: 30, chain: 3 },
+                gazer:    { R: 65, charge: 1.6, sec: 3, every: 6, follow: 3.2, w: 2.4, dps: 16 },
+                monolith: { touch: 4, dps: 45 },
+                gspire:   { R: 190, charge: 2.3, sec: 4, every: 11, follow: 3.6, w: 3.4, dps: 34 } } },
   // Finds: places worth a look that pay out small things to whoever walks into them (within r), Helldiver or SEAF. Nobody goes out
   // of their way for them: they lie near the ways the squad walks (within offR of the line from the drop to an objective or the
   // pad) or anywhere. n: how many on a full-size map (fewer on the small ones). By kind:

@@ -1674,6 +1674,7 @@ export class Renderer {
     else if (!info.inZone) { status = tr('ret.noCover'); bad = true; }
     else status = tr(isUav ? 'ret.scanReady' : info.lock ? 'ret.locked' : 'ret.ready');
     if (info.jammed) { status = tr('ret.jamSite'); bad = true; }     // a jammer site covers the aim point
+    if (info.aa) { status = tr('ret.aaSite'); bad = true; }     // (0.64) so does an anti-air emplacement, for Eagles
     const danger = info.danger && !isUav && !isGun;
     if (danger && !bad) status = tr('ret.danger');
     const col = danger ? '#ff4040' : bad ? '#ffb020' : isUav ? '#9dffb8' : '#7dff9b';
