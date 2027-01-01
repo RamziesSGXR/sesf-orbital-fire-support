@@ -1042,7 +1042,7 @@ export class Hud {
     for (const c of this.sc) {
       const g = m.strat.groups[c.id], d = g.def, rdy = stratReady(m, c.id);
       let st = rdy >= 1 ? 'rdy' : 'cd';
-      if (g.assets.length || (d.k === 'jump' && tt < m.buff.jumpUntil) || (d.k === 'weapon' && m.hdAlive.some((a) => a.sw && a.sw.id === c.id)) || (d.k === 'mech' && m.hdAlive.some((a) => a.mech))) st += ' act';
+      if (g.assets.length || (d.k === 'jump' && tt < m.buff.jumpUntil) || (d.k === 'weapon' && m.hdAlive.some((a) => a.sw && a.sw.id === c.id)) || (d.k === 'pack' && m.hdAlive.some((a) => a.pack && a.pack.id === c.id)) || (d.k === 'mech' && m.hdAlive.some((a) => a.mech && a.mech.id === c.id))) st += ' act';
       else if (m.markers.some((mk) => mk.id === d.name) || m.queue.some((q) => q.sid === c.id)) st += ' inc';
       if (!stratOnline(m, c.id)) st += ' off';
       const key = `${st}|${Math.round(rdy * 24)}`;
@@ -1627,14 +1627,37 @@ export function runBriefing({ info, mission, touch, onContinue, onEnd, onCancel,
 const SEC_SLUG = { classified: 'classified', loadout: 'loadout', orbitals: 'orbitals', utilities: 'utilities', hangar: 'hangar', eagles: 'eagles', defense: 'minefields', gun: 'ship-gun', uav: 'uav-scan', seaf: 'seaf-troops', specialists: 'seaf-specialists', build: 'buildables', support: 'squad-support' };
 const pips = (lv, max) => { let s = ''; for (let i = 0; i < max; i++) s += `<i${i < lv ? ' class="on"' : ''}></i>`; return s; };
 
+// (0.64) What the gunner sends the Helldivers (a sentry, a weapon, a backpack, a ride), as the numbers that matter: [icon, what it
+// is, value]. Null for anything else. The first is the one that grows with its level.
+const gearNums = (o) => {
+  const n0 = (v) => fmtNum(Math.round(v)), n1 = (v) => (v < 10 ? String(Math.round(v * 10) / 10) : n0(v)), sec = (v) => t('st.k.s', { n: Math.round(v) }), m = (v) => t('st.k.m', { n: Math.round(v) });
+  const S = C.strat;
+  switch (o.k) {
+    case 'turret': return [['st.dmg', 'dmg', n1(o.t.dmg)], ...(o.t.ammo > 1 ? [['st.count', 'rounds', n0(o.t.ammo)]] : []), ['st.area', 'range', m(o.t.range)], ['st.hp', 'hp', n0(o.t.hp)]];
+    case 'shield': return [['st.hp', 'hp', n0(o.shield)], ['st.area', 'area', m(o.r)], ['st.time', 'lasts', sec(o.life)]];
+    case 'weapon': return [['st.dmg', 'dmg', n1(o.sw.dmg)], ...(o.sw.cell || o.sw.ammo === 1 ? [] : [['st.count', 'rounds', n0(o.sw.ammo)]]), ['st.area', 'range', m(o.sw.range)]];
+    case 'dog': return [['st.dmg', 'dps', n0(o.dg.dmg / ((o.dg && o.dg.every) || S.dog.every))], ['st.area', 'range', m(o.dg.range || S.dog.range)], ['st.time', 'lasts', sec(o.dg.life)]];
+    case 'pack': return o.p.hp ? [['st.hp', 'hp', n0(o.p.hp)], ...(o.p.back ? [['st.cd', 'cd', sec(o.p.back)]] : [])]
+      : o.pk === 'supply' ? [['st.runs', 'runs', n0(o.p.n)], ['st.area', 'range', m(o.p.r)]] : o.pk === 'bomb' ? [['st.dmg', 'dmg', n0(o.p.dmg)], ['st.area', 'blast', m(o.p.splash)]]
+        : o.pk === 'warp' ? [['st.cd', 'cd', sec(o.p.cool)], ['st.area', 'range', m(o.p.dist)]] : [['st.cd', 'cd', sec(o.p.cool)], ['st.time', 'lasts', sec(o.p.sec)]];
+    case 'frv': { const V = { ...S.frv, ...(o.v || {}) }; return [['st.hp', 'hp', n0(V.hp)], ['st.dmg', 'dmg', n0(V.cannon ? V.cannon.dmg : V.pods ? V.pods.dmg : V.gunDmg)]]; }
+    case 'mech': { const X = { ...S.mech, ...(o.mx || {}) }; return [['st.hp', 'hp', n0(X.hp)], ['st.dmg', 'dmg', n0(Math.max(X.a.dmg, X.rktAmmo > 0 ? X.b.dmg : 0))], ['st.count', 'rounds', n0(X.gatAmmo + X.rktAmmo)]]; }
+    case 'jump': return [['st.time', 'lasts', sec(S.jump.sec)]];
+    default: return null;
+  }
+};
+const isGear = (o) => o.k !== 'turret' && o.k !== 'shield';
+const gearTip = (o, k, v) => (k === 'dmg' ? t('tip.dmg', { n: v }) : k === 'hp' ? t('tip.hp', { n: v }) : k === 'dps' ? t('tip.dps', { n: v }) : k === 'lasts' ? t('tip.lasts', { n: parseInt(v, 10) }) : `${t('st.l.' + k)} ${v}`);
+
 // One line of numbers under an item's name.
 function statLine(it, kit) {
   const id = it.id, f0 = (v) => v.toFixed(0), f1 = (v) => v.toFixed(1), rc = (cd) => t('st.recharge', { n: Math.round(cd) });
   if (it.orb) {
-    const o = orbStats(it.orb, kit.owned[it.orb] || 1);
+    const o = orbStats(it.orb, kit.owned[it.orb] || 1), gn = gearNums(o);
+    if (gn) return `${gn.map(([, k, v]) => `${t('st.l.' + k)} ${v}`).join(' · ')} · ${rc(o.cd)}${isGear(o) ? ` · ${t('st.gear')}` : ''}`;     // (0.64)
     if (o.k === 'util') {
-      const what = o.util === 'med' ? t('st.med', { p: Math.round(o.heal * 100), r: f0(o.r) }) : o.util === 'smoke' ? t('st.smoke', { r: f0(o.zone.r), s: f0(o.zone.sec) })
-        : o.util === 'shield' ? t('st.shield', { r: f0(o.r), n: fmtNum(o.shield) }) : t('st.sentry', { hp: o.t.hp, dmg: Math.round(o.t.dmg) });
+      const what = o.util === 'med' || o.util === 'cheer' ? t('st.med', { p: Math.round(o.heal * 100), r: f0(o.r) }) : o.util === 'smoke' ? t('st.smoke', { r: f0(o.zone.r), s: f0(o.zone.sec) })
+        : t('st.shield', { r: f0(o.r), n: fmtNum(o.shield) });
       return `${what} · ${rc(o.cd)} · ${t('st.equips')}`;
     }
     if (o.k === 'beam') return `${t('st.beam', { dps: Math.round(o.beam.dps), s: f0(o.beam.dur) })} · ${rc(o.cd)}`;
@@ -1697,7 +1720,8 @@ function keyAt(it, kit, L) {
   const k = kitAt(kit, it, L), id = it.id, pc = (v) => `${Math.round(v * 100)}%`;
   if (it.orb) {
     const o = orbStats(it.orb, Math.max(1, L));
-    if (o.k === 'util') return o.util === 'med' ? pc(o.heal) : o.util === 'smoke' ? t('st.k.m', { n: Math.round(o.zone.r) }) : o.util === 'shield' ? fmtNum(o.shield) : t('st.k.hp', { n: o.t.hp });
+    const gn = gearNums(o); if (gn) return gn[0][2];     // (0.64)
+    if (o.k === 'util') return o.util === 'med' || o.util === 'cheer' ? pc(o.heal) : o.util === 'smoke' ? t('st.k.m', { n: Math.round(o.zone.r) }) : fmtNum(o.shield);
     if (o.k === 'beam') return t('st.k.ps', { n: Math.round(o.beam.dps) });
     if (o.k === 'zone') return t('st.k.m', { n: Math.round(o.zone.r) });
     if (o.k === 'mines') return `${o.n}×${Math.round(o.dmg)}`;
@@ -1731,10 +1755,11 @@ function keyAt(it, kit, L) {
 function orbNums(id, L, kit) {
   const o = orbStats(id, Math.max(1, L)), n0 = (v) => fmtNum(Math.round(v)), sec = (v) => t('st.k.s', { n: Math.round(v) }), m = (v) => t('st.k.m', { n: Math.round(v) });
   const H = hangarStats(kit), cd = o.cat === 'EAGLE' ? [['st.runs', 'runs', String(H.uses)], ['st.cd', 'rearm', sec(H.rearm)]] : [['st.cd', 'cd', sec(o.cd)]];
+  const gn = gearNums(o); if (gn) return [...gn, ...cd];     // (0.64)
   if (o.k === 'util') {
-    return [...(o.util === 'med' ? [['st.heal', 'heal', `${Math.round(o.heal * 100)}%`], ['st.area', 'area', m(o.r)]]
+    return [...(o.util === 'med' || o.util === 'cheer' ? [['st.heal', 'heal', `${Math.round(o.heal * 100)}%`], ['st.area', 'area', m(o.r)]]
       : o.util === 'smoke' ? [['st.area', 'area', m(o.zone.r)], ['st.time', 'lasts', sec(o.zone.sec)]]
-        : o.util === 'shield' ? [['st.hp', 'hp', n0(o.shield)], ['st.area', 'area', m(o.r)]] : [['st.dmg', 'dmg', n0(o.t.dmg)], ['st.hp', 'hp', n0(o.t.hp)]]), ...cd];
+        : [['st.hp', 'hp', n0(o.shield)], ['st.area', 'area', m(o.r)]]), ...cd];
   }
   if (o.k === 'beam') return [['st.dmg', 'dps', n0(o.beam.dps)], ['st.time', 'lasts', sec(o.beam.dur)], ...cd];
   if (o.k === 'mines') return [['st.dmg', 'dmg', n0(o.dmg)], ['st.count', 'mines', String(o.n)], ['st.time', 'lasts', sec(o.life)], ...cd];
@@ -2461,11 +2486,17 @@ export function weaponInfo(m, i) {
   }
   const st = orbStats(s.id, s.level), cd = Math.round(st.cd);
   let h = `<div class="ic-h">${esc(shortName(s.id)).toUpperCase()} <i>${t('card.levelOf', { n: s.level, max: C.orbital.maxLevel })}</i></div>`;
+  const gn = gearNums(st);
+  if (gn) {                          // (0.64) something for the Helldivers
+    h += gn.map(([, k, v]) => row(t('st.l.' + k), v)).join('');
+    const mu = st.sw && !st.sw.gas ? st.sw.mult : null; if (mu) h += row(t('card.pen'), esc(penShort(mu))) + row(t('card.vs'), `${pctS(mu.H)} / ${pctS(mu.B)}`);
+    if (isGear(st)) h += row(t('card.gearFor'), t('card.gearForV'));
+    return h + row(t('card.recharge'), S(cd)) + `<div class="ic-b">${esc(isGear(st) ? t('card.gear.b', { b: st.blurb }) : st.blurb)}</div>`;
+  }
   if (st.k === 'util') {             // a utility: what it does for the squad
-    if (st.util === 'med') h += row(t('card.heals'), t('card.healsV', { p: Math.round(st.heal * 100) })) + row(t('card.area'), M(f0(st.r)));
+    if (st.util === 'med' || st.util === 'cheer') h += row(t('card.heals'), t('card.healsV', { p: Math.round(st.heal * 100) })) + row(t('card.area'), M(f0(st.r)));
     else if (st.util === 'smoke') h += row(t('card.smoke'), t('card.smokeV', { r: f0(st.zone.r), s: f0(st.zone.sec) })) + row(t('card.smokeFire'), t('card.smokeMiss'));
     else if (st.util === 'shield') h += row(t('card.dome'), M(f0(st.r))) + row(t('card.soaks'), t('card.soaksV', { n: fmtNum(st.shield) })) + row(t('card.lasts'), S(f0(st.life)));
-    else if (st.util === 'sentry') h += row(t('card.sentry'), t('card.sentryV', { hp: st.t.hp, n: st.t.ammo })) + row(t('card.dmg'), t('card.sentryDmg', { d: Math.round(st.t.dmg), r: st.t.range }));
     h += row(t('card.arrives'), S(st.delay)) + row(t('card.recharge'), S(cd));
     return h + `<div class="ic-b">${esc(t('card.util.b', { b: st.blurb }))}</div>`;
   }
@@ -2529,11 +2560,12 @@ export function weaponShort(m, i, state = '') {
   if (s.type === 'nuke') return tl1(t('card.nuke.h'), '', [t('tip.blast', { n: C.objective.nuke.blastR })], state, bad);
   const st = orbStats(s.id, s.level), f0 = (v) => Math.round(v);
   let parts;
-  if (st.k === 'util') {
-    parts = st.util === 'med' ? [t('tip.heals', { p: Math.round(st.heal * 100) }), t('st.k.m', { n: f0(st.r) })]
+  const gn = gearNums(st);
+  if (gn) parts = gn.slice(0, 2).map(([, k, v]) => gearTip(st, k, v));     // (0.64)
+  else if (st.k === 'util') {
+    parts = st.util === 'med' || st.util === 'cheer' ? [t('tip.heals', { p: Math.round(st.heal * 100) }), t('st.k.m', { n: f0(st.r) })]
       : st.util === 'smoke' ? [t('st.k.m', { n: f0(st.zone.r) }), t('tip.lasts', { n: f0(st.zone.sec) })]
-      : st.util === 'shield' ? [t('tip.soaks', { n: fmtNum(st.shield) }), t('tip.lasts', { n: f0(st.life) })]
-      : [t('tip.dmg', { n: Math.round(st.t.dmg) }), t('tip.hp', { n: st.t.hp })];
+      : [t('tip.soaks', { n: fmtNum(st.shield) }), t('tip.lasts', { n: f0(st.life) })];
   } else if (st.k === 'beam') parts = [t('tip.dps', { n: Math.round(st.beam.dps) }), t('tip.lasts', { n: f0(st.beam.dur) })];
   else if (st.k === 'zone') parts = [t('st.k.m', { n: f0(st.zone.r) }), t('tip.lasts', { n: f0(st.zone.sec) })];
   else parts = [t('tip.dmg', { n: st.n > 1 ? `${Math.round(st.dmg)}×${st.n}` : Math.round(st.dmg) }), t('tip.blast', { n: f0(st.splash) })];

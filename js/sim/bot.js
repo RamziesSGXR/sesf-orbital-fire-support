@@ -1,5 +1,6 @@
 // A simple bot that plays the destroyer through the same input API as a human: UAV scans, orbital strikes, SEAF drops,
 // the nuke, and shopping between missions. Used by the headless balance test and the ?bot=1 demo.
+import { canTake } from './strat.js';
 import { CONFIG as C } from '../config.js';
 import { buy, shopItems, seafStats } from '../data/kit.js';
 import { touchSquad } from './seaf.js';
@@ -225,6 +226,9 @@ function utilTarget(m, st) {
 
 function targetFor(m, st) {
   if (st.k === 'util') return utilTarget(m, st);
+  // (0.64) what it sends the squad: a sentry or a dome beside them in a fight, anything to carry or ride as soon as it is ready
+  if (st.k === 'turret' || st.k === 'shield') return m.squad.engaged || (m.squad.base && !m.squad.base.destroyed && m.squad.state === 'hold') ? { x: m.hx + 5, y: m.hy + 5 } : null;
+  if (['weapon', 'pack', 'dog', 'mech', 'frv', 'jump'].includes(st.k)) return m.hdAlive.some((a) => canTake(m, a, st)) ? { x: m.hx, y: m.hy } : null;
   const g = aimGeom(m, st), danger = g.danger;
   const hold = m.squad.state === 'hold' ? m.squad.base : null;
   const base = hold && !hold.destroyed && m.inZone(hold.x, hold.y, -6) && clearOfAllies(m, hold.x, hold.y, danger + hold.r) ? hold : null;

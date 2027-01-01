@@ -366,6 +366,11 @@ export function sentryArt(ctx, s, now, px, hit, col) {
   if (id === 'gat_sentry') { for (const o of [-0.22, 0, 0.22]) ctx.fillRect(r * 0.5, o * r - r * 0.07, r * 1.5, r * 0.14); ctx.fillStyle = '#2a302c'; ctx.fillRect(r * 1.55, -r * 0.32, r * 0.18, r * 0.64); }
   else if (id === 'ac_sentry') { ctx.fillRect(r * 0.5, -r * 0.14, r * 1.9, r * 0.28); ctx.fillStyle = '#ffe600'; ctx.fillRect(r * 2.3, -r * 0.22, r * 0.3, r * 0.44); }
   else if (id === 'rk_sentry') { ctx.fillStyle = '#c3cec7'; ctx.fillRect(-r * 0.2, -r * 0.75, r * 1.4, r * 0.5); ctx.fillRect(-r * 0.2, r * 0.25, r * 1.4, r * 0.5); ctx.fillStyle = '#ff5a3a'; ctx.fillRect(r * 1.1, -r * 0.7, r * 0.15, r * 0.4); ctx.fillRect(r * 1.1, r * 0.3, r * 0.15, r * 0.4); }
+  else if (id === 'solo_silo') {     // (0.64) four doors open round one big missile, until it is gone
+    ctx.fillStyle = '#39413b'; ctx.fillRect(-r * 1.1, -r * 1.1, r * 2.2, r * 2.2); ctx.strokeStyle = '#ffe600'; ctx.lineWidth = r * 0.12; ctx.strokeRect(-r * 1.1, -r * 1.1, r * 2.2, r * 2.2);
+    ctx.fillStyle = '#12150f'; ring(ctx, 0, 0, r * 0.85); ctx.fill();
+    if (s.ammo > 0) { ctx.fillStyle = '#d8e3dc'; ring(ctx, 0, 0, r * 0.55); ctx.fill(); ctx.fillStyle = '#ff5a3a'; ring(ctx, 0, 0, r * 0.26); ctx.fill(); }
+  }
   else if (id === 'tesla') { ctx.fillStyle = `rgba(170,220,255,${0.6 + 0.4 * Math.sin(now * 9)})`; ring(ctx, 0, 0, r * 0.45); ctx.fill(); }
   else if (id === 'flame_sentry') {     // (0.65) a short wide nozzle, two fuel bottles behind
     ctx.fillStyle = '#ff8a3a'; for (const o of [-0.34, 0.34]) { ctx.beginPath(); ctx.ellipse(-r * 0.75, o * r, r * 0.42, r * 0.26, 0, 0, TAU); ctx.fill(); }

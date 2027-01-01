@@ -331,7 +331,7 @@ export function strikeAt(m, d, tgt, o) {
     pat: d.pat, len: d.len || 0, rad: splash, ux, uy, fly: !!d.fly, span: d.span || 0, team: o.team ?? -1 });
   if (d.fly) {
     const L = 520;
-    m.emit('flyby', { x1: tgt.x - ux * L, y1: tgt.y - uy * L, x2: tgt.x + ux * L, y2: tgt.y + uy * L, at: Math.max(t, at0 - 1.6), dur: 3.2 + d.span });
+    m.emit('flyby', { x1: tgt.x - ux * L, y1: tgt.y - uy * L, x2: tgt.x + ux * L, y2: tgt.y + uy * L, at: Math.max(t, at0 - 1.6 - (d.buzzard ? 1 : 0)), dur: (d.buzzard ? 5.2 : 3.2) + d.span, buz: !!d.buzzard });
   }
 }
 
@@ -650,7 +650,7 @@ function vehicleStep(m, s, dt) {
     }
   }
   if (F.gun === 'flame') {     // (0.64) the incinerator
-    if (s.cool <= 0) { const e = m.eGrid.nearest(s.x, s.y, F.gunRange); if (e) { s.cool = F.gunEvery; const f0 = s.face; cone(m, s, e, { range: F.gunRange, cone: 0.5, mult: M(1, 1, 0.5, 0.1), snd: 'flame' }, F.gunDmg * mul(), s.puff = (s.puff || 0) + 1); s.face = f0; } else s.cool = 0.2; }
+    if (s.cool <= 0) { const e = m.eGrid.nearest(s.x, s.y, F.gunRange); if (e) { s.cool = F.gunEvery; const f0 = s.face; cone(m, s, e, { range: F.gunRange, cone: 0.5, mult: M(1, 1, 0.5, 0.1), snd: 'flame' }, F.gunDmg * mul(), s.puff = (s.puff || 0) + 1); s.gunA = s.face; s.face = f0; } else s.cool = 0.2; }
   } else if (s.cool <= 0) {
     let best = dropNear(m, s.x, s.y, F.gunRange), bs = best ? Infinity : -Infinity;
     m.eGrid.near(s.x, s.y, F.gunRange, (e, d2) => { const sc = (e.kind === 'H' ? 60 : e.kind === 'M' ? 20 : 0) - Math.sqrt(d2); if (sc > bs) { bs = sc; best = e; } });

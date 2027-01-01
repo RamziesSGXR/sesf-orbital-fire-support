@@ -13,6 +13,7 @@ import { TEAM_COLOR } from '../data/names.js';
 import { drawPoiArt, drawNukeSite, drawCrash, drawPad, drawLootArt, drawOilSite, drawDome, drawDomeHit, drawHellbomb } from './sites.js';
 import { pelicanBody, pelicanDetail } from './squads.js';
 import { sentryArt } from './posts.js';
+import { drawVehicle, drawSuit, drawPack, drawDog } from './gear.js';
 import { drawDamage, drawWreckCrater } from './sideart.js';
 
 const TAU = Math.PI * 2;
@@ -93,13 +94,14 @@ export function drawZones(ctx, m, now, px) {
   for (const z of m.zones) {
     const left = z.until - t, fade = Math.min(1, left / 2.5), age = Math.min(1, (t - z.born) / 0.6);
     const a = fade * age;
-    if (z.kind === 'fire') {
+    if (z.kind === 'fire' || z.kind === 'burner') {     // (0.64: a stone burner's is blue)
+      const B = z.kind === 'burner', c0 = B ? '215,240,255' : '255,245,210', c1 = B ? '70,150,255' : '255,170,60', c2 = B ? '30,60,255' : '255,90,0', c3 = B ? '190,225,255' : '255,235,170';
       const g = ctx.createRadialGradient(z.x, z.y, 0, z.x, z.y, z.r);
-      g.addColorStop(0, `rgba(255,245,210,${0.55 * a})`); g.addColorStop(0.6, `rgba(255,170,60,${0.32 * a})`); g.addColorStop(1, 'rgba(255,90,0,0)');
+      g.addColorStop(0, `rgba(${c0},${0.55 * a})`); g.addColorStop(0.6, `rgba(${c1},${0.32 * a})`); g.addColorStop(1, `rgba(${c2},0)`);
       ctx.fillStyle = g; ring(ctx, z.x, z.y, z.r); ctx.fill();
       for (let i = 0; i < 7; i++) {
         const ang = i * 2.4 + z.x, d = (0.2 + 0.7 * ((i * 0.37 + 0.13) % 1)) * z.r, fl = 0.5 + 0.5 * Math.sin(now * 11 + i * 3);
-        ctx.fillStyle = `rgba(255,235,170,${0.5 * a * fl})`;
+        ctx.fillStyle = `rgba(${c3},${0.5 * a * fl})`;
         ring(ctx, z.x + Math.cos(ang) * d, z.y + Math.sin(ang) * d, Math.max(1, z.r * 0.1 * (0.6 + fl))); ctx.fill();
       }
     } else if (z.kind === 'gas') {
@@ -399,17 +401,11 @@ export function drawAssets(ctx, m, now, px, labels, scale, pal) {
       const r = Math.max(2.4, px(4)); ctx.fillStyle = '#bfe4ff'; ring(ctx, s.x, s.y, r); ctx.fill();
       hpBar(ctx, s.x, s.y + s.r + px(3), s.r * 1.2, px(3), f, '#8fd0ff');
     } else if (s.kind === 'dog') {
-      const r = Math.max(2.2, px(4));
-      ctx.fillStyle = hit ? '#fff' : ac; ctx.beginPath(); ctx.moveTo(s.x, s.y - r); ctx.lineTo(s.x + r, s.y + r); ctx.lineTo(s.x - r, s.y + r); ctx.closePath(); ctx.fill();
+      drawDog(ctx, s, now, px, hit, ac);
     } else if (s.kind === 'vehicle') {
-      const L = 8, Wd = 4.2;
-      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.face);
-      ctx.fillStyle = s.wreck ? 'rgba(255,120,60,0.8)' : 'rgba(61,169,255,0.9)'; ctx.strokeStyle = hit ? '#fff' : '#e8f6ff'; ctx.lineWidth = px(1.4);
-      ctx.beginPath(); ctx.rect(-L / 2, -Wd / 2, L, Wd); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = px(2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.7, 0); ctx.stroke();
-      ctx.restore();
-      hpBar(ctx, s.x, s.y + 6, 10, px(3), s.hp / s.maxHp, s.hp > s.maxHp * 0.3 ? '#7dff9b' : '#ff4a4a');
-      labels.push({ x: s.x, y: s.y, dy: -L * 0.5 * scale - 12, text: s.wreck ? tr('lab.burning') : tr('lab.frv', { n: s.seats.length }), col: ac , pri: 0 });
+      const L = drawVehicle(ctx, s, now, px, hit, ac) * 2;
+      hpBar(ctx, s.x, s.y + L * 0.5 + 2, L * 1.2, px(3), s.hp / s.maxHp, s.hp > s.maxHp * 0.3 ? '#7dff9b' : '#ff4a4a');
+      labels.push({ x: s.x, y: s.y, dy: -L * 0.5 * scale - 12, text: s.wreck ? tr('lab.burning') : tr('lab.vehicle', { name: String(s.name).toUpperCase(), n: s.seats.length }), col: ac , pri: 0 });
     }
   }
   // Support weapons and exosuits on the Helldivers
@@ -417,20 +413,22 @@ export function drawAssets(ctx, m, now, px, labels, scale, pal) {
     if (a.mounted) continue;
     const r = Math.max(4, px(4.5));
     if (a.mech && a.mech.hp > 0) {
-      const mc = a.mech, c = C.strat.mech, R = Math.max(6.5, px(9));
-      ctx.strokeStyle = t - a.hurtAt < 0.12 ? '#fff' : '#ffb020'; ctx.lineWidth = px(2.2);
-      ctx.strokeRect(a.x - R, a.y - R, R * 2, R * 2);
-      ctx.fillStyle = 'rgba(255,176,32,0.18)'; ctx.fillRect(a.x - R, a.y - R, R * 2, R * 2);
+      const mc = a.mech, R = drawSuit(ctx, a, now, px, t - a.hurtAt < 0.12, '#ffb020');
       hpBar(ctx, a.x, a.y + R + px(2), R * 2.4, px(3), mc.hp / mc.maxHp, '#7dff9b');
-      hpBar(ctx, a.x, a.y + R + px(6), R * 2.4, px(2), mc.gat / c.gatAmmo, '#ffe600');
-      hpBar(ctx, a.x, a.y + R + px(9), R * 2.4, px(2), mc.rkt / c.rktAmmo, '#ff7a4a');
-      labels.push({ x: a.x, y: a.y, dy: -R * scale - 6, text: tr('lab.exosuit'), col: '#ffb020' , pri: 0 });
+      hpBar(ctx, a.x, a.y + R + px(6), R * 2.4, px(2), mc.gat / mc.gatMax, '#ffe600');
+      if (mc.rktMax) hpBar(ctx, a.x, a.y + R + px(9), R * 2.4, px(2), mc.rkt / mc.rktMax, '#ff7a4a');
+      labels.push({ x: a.x, y: a.y, dy: -R * scale - 6, text: (STRATS[mc.id]?.name || tr('lab.exosuit')).toUpperCase(), col: '#ffb020' , pri: 0 });
     } else if (a.sw) {
       ctx.strokeStyle = '#ffe600'; ctx.lineWidth = px(1.4);
       ctx.beginPath(); ctx.moveTo(a.x - r * 0.3, a.y + r * 0.4); ctx.lineTo(a.x + r * 2.2, a.y - r * 0.8); ctx.stroke();
-      const f = a.sw.left / a.sw.ammo;
-      ctx.strokeStyle = f > 0.25 ? '#ffe600' : '#ff4a4a'; ctx.lineWidth = px(2);
+      const hotW = !!a.sw.heat && (a.sw.hot || 0) > 0, f = a.sw.heat ? 1 - (a.sw.hot || 0) : a.sw.left / a.sw.ammo;     // (0.64: for a laser, how cool it is)
+      ctx.strokeStyle = hotW && a.sw.cooling ? '#ff4a4a' : f > 0.25 ? '#ffe600' : '#ff4a4a'; ctx.lineWidth = px(2);
       ctx.beginPath(); ctx.arc(a.x, a.y, r * 2.1, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, f)); ctx.stroke();
+    }
+    if (a.pack && !(a.mech && a.mech.hp > 0)) drawPack(ctx, m, a, now, px);     // (0.64)
+    if (a.sw && a.sw.flag) {     // (0.64) the flag, flying
+      const h = Math.max(4, px(11)); ctx.strokeStyle = '#d8e3dc'; ctx.lineWidth = px(1.4); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x, a.y - h); ctx.stroke();
+      ctx.fillStyle = '#ffe600'; ctx.beginPath(); ctx.moveTo(a.x, a.y - h); for (let k = 1; k <= 5; k++) ctx.lineTo(a.x + k * h * 0.17, a.y - h + Math.sin(now * 6 + k) * h * 0.05); for (let k = 5; k >= 0; k--) ctx.lineTo(a.x + k * h * 0.17, a.y - h * 0.55 + Math.sin(now * 6 + k) * h * 0.05); ctx.closePath(); ctx.fill();
     }
     if (a.hp < a.maxHp) hpBar(ctx, a.x, a.y - r * 2.4, r * 2.6, px(2.4), a.hp / a.maxHp, a.hp > a.maxHp * 0.35 ? '#7dff9b' : '#ff4a4a');
     // a stim: a green pulse while the speed boost lasts, and a rising plus while it heals

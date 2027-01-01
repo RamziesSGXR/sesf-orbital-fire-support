@@ -129,7 +129,9 @@ function fireArty(m, s) {
 }
 
 // The footprint of an orbital for aiming: how big each blast is and how far the shells spread around the aim point.
+const isHelp = (st) => st.k === 'util' || st.k === 'turret' || st.k === 'shield' || GEAR_K.has(st.k);
 export function aimGeom(m, st) {
+  if (st.k !== 'util' && isHelp(st)) return { splash: st.k === 'shield' ? st.r : 3, spread: 0, danger: 0 };     // (0.64) something sent down, not a strike
   const splash = (st.zone ? st.zone.r : st.beam ? st.beam.width / 2 : st.splash || 0) * (st.zone ? 1 : m.biome.splash);
   const spread = st.pat === 'scatter' ? st.len : st.pat === 'line' || st.pat === 'walk' ? st.len / 2 : st.beam ? st.beam.leash : 0;
   return { splash, spread, danger: splash + spread + 5 };
@@ -372,9 +374,9 @@ export function refreshAim(m) {
   info.splash = 0; info.spread = 0; info.lock = false;
   if (s.type === 'orb') {
     const g = aimGeom(m, st);
-    info.lock = st.k !== 'util' && !m.inZone(p.aimX, p.aimY) ? !!m.nearLock(p.aimX, p.aimY) : false;
+    info.lock = !isHelp(st) && !m.inZone(p.aimX, p.aimY) ? !!m.nearLock(p.aimX, p.aimY) : false;
     info.inZone = m.inZone(p.aimX, p.aimY) || info.lock;
-    info.splash = g.splash; info.spread = g.spread + (m.evading && st.k !== 'util' ? C.objective.cannon.scatter : 0);     // (the ship dodging a cannon: wider)
+    info.splash = g.splash; info.spread = g.spread + (m.evading && !isHelp(st) ? C.objective.cannon.scatter : 0);     // (the ship dodging a cannon: wider)
     info.ready = info.inZone && t >= s.readyAt && s.uses > 0 && (st.cat !== 'EAGLE' || eagleReady(m, s));
   } else if (s.type === 'uav') {
     info.inZone = m.inAllyZone(p.aimX, p.aimY, UAV_REACH);
@@ -398,7 +400,7 @@ export function refreshAim(m) {
   info.shielded = s.type !== 'nuke' && s.type !== 'uav' && !!domeAt(m, p.aimX, p.aimY);
   if (info.jammed) info.ready = false;
   info.ok = info.ready;
-  info.util = s.type === 'orb' && st.k === 'util' ? st.util : null;      // help for the squad: no danger-close warning
+  info.util = s.type !== 'orb' ? null : st.k === 'util' ? st.util : isHelp(st) ? 'gear' : null;      // help for the squad: no danger-close warning
   info.dangerR = s.type === 'uav' || s.type === 'gun' || info.util ? 0 : info.splash + info.spread + 5;
   info.danger = false;
   if (info.dangerR > 0) {

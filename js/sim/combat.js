@@ -362,6 +362,7 @@ export function fireShot(m, src, e, prof, by, side = 'a', snd = '') {
     if (b) prof = { ...prof, acc: prof.acc * BANDS.acc[b], dmg: prof.dmg * BANDS.dmg[b] };
   }
   if (src.face !== undefined && !src.kind) { src.aimA = Math.atan2(e.y - src.y, e.x - src.x); src.aimUntil = m.t + 0.7; }   // turn to the target
+  else if (src.kind === 'vehicle') src.gunA = Math.atan2(e.y - src.y, e.x - src.x);     // (0.64: for its turret's picture)
   const rng = m.rng, hit = rng.next() < prof.acc;
   let tx = e.x, ty = e.y;
   if (!hit) { const [ox, oy] = rng.inDisc(4.5); tx += ox; ty += oy; }
