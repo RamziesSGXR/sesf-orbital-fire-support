@@ -6,7 +6,8 @@ const { chromium, devices } = require('playwright');
 const root = new URL('..', import.meta.url).pathname, PORT = 8000 + Math.floor(Math.random() * 900);
 const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 900));
-const b = await chromium.launch();
+const b = await chromium.launch(); let fails = 0;
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : '  (' + detail + ')'}`); if (!ok) fails++; };
 const TRACK = () => {
   const cvs = []; const oc = document.createElement.bind(document);
   document.createElement = (t, o) => { const e = oc(t, o); if (String(t).toLowerCase() === 'canvas') cvs.push(new WeakRef(e)); return e; };
@@ -38,9 +39,18 @@ try {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `/tmp/ios/${tag}-4-hud.png` });
     // controls outside the safe area or the screen
+    const innerW = await page.evaluate(() => innerWidth);
     const out = await page.evaluate((ins) => { const W = innerWidth, H = innerHeight, r = []; for (const e of document.querySelectorAll('button, .wbtn, [role=button], #minimap, .hud-tl, .hud-tr')) { const b = e.getBoundingClientRect(); if (!b.width || !b.height || getComputedStyle(e).visibility === 'hidden' || e.closest('.hidden')) continue; if (b.left < ins.left - 1 || b.right > W - ins.right + 1 || b.top < ins.top - 1 || b.bottom > H - ins.bottom + 1) r.push((e.id || e.className || e.tagName).toString().slice(0, 30) + ' ' + [b.left, b.top, b.right, b.bottom].map(Math.round).join(',')); } return r; }, ins);
-    const fps = await ev(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(Math.round(n / 2)); }; requestAnimationFrame(f); }));
-    console.log(dev, ang, await page.evaluate(() => document.body.className.match(/notch-\w/)?.[0] || ''), '| clipped', await page.evaluate(() => [...document.querySelectorAll('#hud button')].filter((e) => e.offsetParent && [e, ...e.querySelectorAll('*')].some((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 1)).map((e) => e.innerText.replace(/\n/g, '/')).slice(0, 6)), '| safe-area', sa, envTop, '| canvas', JSON.stringify(await ev(() => window.__cvMem())), '| fps', fps, '| errs', errs, '\n  outside safe area:', out.slice(0, 15));
+    const clipped = await page.evaluate(() => [...document.querySelectorAll('#hud button')].filter((e) => e.offsetParent && e.innerText.trim() && [e, ...e.querySelectorAll('*')].some((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 1)).map((e) => e.innerText.replace(/\n/g, '/')));
+    const mem = await ev(() => window.__cvMem()), notch = await page.evaluate(() => document.body.className.match(/notch-\w/)?.[0] || ''), name = `${dev}${ang ? ' ' + ang : ''}`;
+    // (on its side, only what lies under the notch counts: the far edge has the same inset and nothing in it)
+    const under = ins.left && notch ? out.filter((o) => { const [l, , r] = o.split(' ').pop().split(',').map(Number); return notch === 'notch-l' ? l < ins.left - 1 : r > innerW - ins.right + 1; }) : out;
+    check(`${name}: nothing under the notch or the home bar`, sa === 'ok' && !under.length, sa + ' ' + under.slice(0, 5).join(' | '));
+    check(`${name}: no button's words are cut off`, !clipped.length, clipped.slice(0, 5).join(' | '));
+    check(`${name}: the canvases stay well under what Safari allows`, mem.mb < 120, `${mem.mb} MB`);
+    check(`${name}: no page errors`, !errs.length, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }
 } finally { await b.close(); srv.kill(); }
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);

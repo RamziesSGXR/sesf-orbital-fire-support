@@ -14,7 +14,8 @@ if (mode === 'laptop') await page.addInitScript(() => { const mm = window.matchM
 if (mode === 'tablet') await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' }).catch(() => {});
 const ev = (f, a) => page.evaluate(f, a);
 const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
-const tapXY = async (x, y) => { await T('touchStart', [[x, y]]); await page.waitForTimeout(40); await T('touchEnd', []); await page.waitForTimeout(160); };
+// (sent together: on a busy machine a pause in between can outlast the 350 ms that still count as a tap)
+const tapXY = async (x, y) => { await Promise.all([T('touchStart', [[x, y]]), T('touchEnd', [])]); await page.waitForTimeout(160); };
 const box = (sel) => ev((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width && cs.visibility !== 'hidden' && cs.display !== 'none' ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.round(r.width), h: Math.round(r.height) } : null; }, sel);
 const tap = async (sel) => { const q = await box(sel); if (!q) { console.log('   (not visible:', sel + ')'); return false; } const hit = await ev(([x, y, sel]) => { const t = document.elementFromPoint(x, y); return !!t && !!t.closest(sel); }, [q.x, q.y, sel]); if (!hit) console.log('   (covered:', sel + ')'); await tapXY(q.x, q.y); return hit; };
 const log = []; const ok = (c, m, d) => { log.push((c ? 'ok   ' : 'FAIL ') + m + (d !== undefined ? '  ' + JSON.stringify(d) : '')); };
@@ -79,9 +80,9 @@ if (sd) { await tapXY(sd.x, sd.y); await page.waitForTimeout(300);
 }
 await ev(() => { const m = window.__game.mission; for (let i = 0; i < 30 * 25 && !m.seafAlive.length; i++) m.step(1 / 30); });
 const ns = await ev(() => window.__game.mission.seafAlive.length); ok(ns > 0, 'SEAF called in by touch', ns);
-// tap a trooper to select
-if (ns) { const p = await ev(() => { const g = window.__game, a = g.mission.seafAlive[0], c = document.querySelector('canvas'); g.cam.follow = false; g.cam.x = a.x; g.cam.y = a.y; return { x: a.x, y: a.y }; }); await page.waitForTimeout(300);
-  const sp = await ev((p) => window.__game.renderer.worldToScreen(p.x, p.y, document.querySelector('canvas')), p); await tapXY(sp.x, sp.y); await page.waitForTimeout(300);
+// tap a trooper to select (where he has walked to by then)
+if (ns) { await ev(() => { const g = window.__game, a = g.mission.seafAlive[0], c = document.querySelector('canvas'); g.cam.follow = false; g.cam.x = a.x; g.cam.y = a.y; }); await page.waitForTimeout(300);
+  const sp = await ev(() => { const g = window.__game, a = g.mission.seafAlive[0]; return g.renderer.worldToScreen(a.x, a.y, document.querySelector('canvas')); });     await tapXY(sp.x, sp.y); await page.waitForTimeout(300);
   ok((await ev(() => (window.__game.mission.seaf.pick || []).length > 0 || window.__game.mission.seaf.sel >= 0)), 'tapping a trooper selects him (0.63: his squad)'); }
 // pause and resume
 await tap('#btn-pause') || await tap('#btn-menu'); await page.waitForTimeout(400);

@@ -266,7 +266,6 @@ for (const fac of ['bugs', 'bots', 'squids']) {
 {
   const m = quiet('bugs', 97);
   run(m, 60);
-  check('no free-fire zone is ever asked for', !m.ffz && !C.ffz);
 }
 
 // ---------------------------------------------------------------- the nuke

@@ -162,10 +162,13 @@ function quiet(faction = 'bugs', seed = 77, opts = {}) {
   for (const h of m.alive) { h.x = e.x + 400; h.y = e.y + 400; }
   run(m, C.boss.squids.regenDelay + 3);
   check('and comes back once it is left alone', e.shield > s1, `${Math.round(s1)} then ${Math.round(e.shield)}`);
-  // a session's worth of missions with a boss forced in: a hard fight, but winnable
+  // missions with a super heavy forced in, at the first level that has them, with what a run has bought by its sixth mission
+  // (test/curve-kits.json; a new kit never meets one): a hard fight, but winnable. (0.64: 17 of 18 had the objective done.)
+  const kits = JSON.parse((await import('node:fs')).readFileSync(new URL('./curve-kits.json', import.meta.url), 'utf8')).filter((k) => k.n === 6);
   let wins = 0, killed = 0;
-  for (const [fac, seed] of [['bugs', 7101], ['bots', 7102], ['squids', 7103]]) {
-      const mm = new Mission({ seed, faction: fac, biome: 'grass', sessionMinutes: 20, boss: true, bossAt: 200 });
+  for (const [i, fac] of ['bugs', 'bots', 'squids'].entries()) {
+    const k = kits[i % kits.length];
+    const mm = new Mission({ seed: 7201 + i, faction: fac, biome: ['grass', 'ice', 'desert'][i], sessionMinutes: 0, missionN: 6, difficulty: C.boss.minLevel, boss: true, bossAt: 200, kit: k.kit, wallet: { ...k.wallet } });
     const { makeBot, botStep } = await import('../js/sim/bot.js');
     const bot = makeBot();
     for (let s = 0; !mm.over && s < 30 * 60 * 30; s++) { botStep(mm, bot); mm.step(dt); mm.events.length = 0; }

@@ -38,7 +38,7 @@ const run = (m, sec, each) => { for (let i = 0, n = Math.round(sec / dt); i < n 
   check('the session\'s own minutes add a share; without a level it is the session minutes (tests, tools)', warMinutes(3, 100) === warAt(3) + C.difficulty.sessionRamp * 100 && warMinutes(null, 37) === 37);
   check('past 10 a level has a name too', levelName(12)[0] === 'diff.beyond' && levelName(12)[1].n === 2 && levelName(7)[0] === 'diff.7');
   const s = newSession('', 3, null, true);     // (0.64: RISING DIFFICULTY on)
-  check('a session knows the level of its next mission and the highest it flew', levelNow(s) === 3 && (s.missions.push({}, {}, {}), levelNow(s) === levelAt(3, 4)) && levelReached(s) === levelAt(3, 3));
+  check('a session knows the level of its next mission and the highest it flew', levelNow(s) === 3 && (s.missions.push({ level: 3 }, { level: 3 }, { level: levelAt(3, 3) }), levelNow(s) === levelAt(3, 4)) && levelReached(s) === levelAt(3, 3));
   // a mission at a level is tougher than one at a lower level from the same seed
   const a = new Mission({ seed: 77, faction: 'bots', biome: 'grass', events: false, difficulty: 3, boss: false });
   const b = new Mission({ seed: 77, faction: 'bots', biome: 'grass', events: false, difficulty: 12, boss: false });

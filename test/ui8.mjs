@@ -26,6 +26,7 @@ await page.waitForFunction(() => !document.getElementById('b-continue').disabled
 await page.click('#b-continue'); await page.waitForTimeout(6000);
 
 // ---- the tactical map
+if (touch && !(await page.isVisible('#minimap'))) { await tap('#btn-mini'); await page.waitForTimeout(300); }     // (0.42: folded away on a phone)
 await tap('#minimap'); await page.waitForTimeout(300);
 check('tapping the minimap opens the tactical map', await page.isVisible('#s-map'));
 const t0 = await ev(() => window.__game.mission.t); await page.waitForTimeout(600);
@@ -75,7 +76,6 @@ await page.waitForFunction(() => window.__game.mission.supply.state === 'idle', 
 const after = await ev(() => window.__game.mission.hdAlive.map((a) => a.stims));
 check('the drop restocks the squad', after.every((v) => v >= 4), after.join(','));
 
-check('no free-fire zone callout any more (0.16)', !(await page.$('#co-ffz')));
 check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

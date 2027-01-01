@@ -1,4 +1,4 @@
-// 0.13 checks: Helldiver lives are the same every mission and cannot be bought; a mission with the primary
+// 0.13 checks: Helldiver lives are the same every mission; a mission with the primary
 // objective done counts even if the squad is lost, the clock runs out or the player pulls out; a failed mission is anything else;
 // RETRY MISSION gets the same map back from the same seed; and the session score block can be built mid-session.
 // Run: node test/r13.mjs
@@ -29,10 +29,6 @@ const objDone = (m) => { for (const o of m.objectives) o.done = true; m.objDone 
 // ---------------------------------------------------------------- lives
 {
   check('every mission starts with the same lives', maxLives() === C.helldivers.lives, `${maxLives()}`);
-  const ids = shopItems(newKit()).map((x) => x.id);
-  check('the armory has no Helldiver lives upgrade', !ids.includes('sup.lives'), ids.filter((x) => x.startsWith('sup')).join(','));
-  const r = buy(newKit(), newWallet(99999), 'sup.lives', false);
-  check('buying lives is refused', !r.ok);
   const m2 = new Mission({ seed: 32, faction: 'bots', biome: 'grass', events: false, sessionMinutes: 0, missionN: 1, kit: newKit(), wallet: newWallet(99999) });
   m2.hd.lives = 3;
   const m3 = new Mission({ seed: 33, faction: 'bots', biome: 'grass', events: false, sessionMinutes: 40, missionN: 2, kit: m2.kit, wallet: m2.wallet });

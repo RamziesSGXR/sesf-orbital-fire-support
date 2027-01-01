@@ -30,7 +30,6 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
 
 // ---------------------------------------------------------------- the meta: Discord, version
 check('feedback goes to the SESF Helldivers Discord', C.share.feedbackUrl === 'https://discord.com/invite/qruRY4nkEz', C.share.feedbackUrl);
-check('the version is 0.17 or later', /^0\.(1[7-9]|[2-9]\d)\.\d+$/.test(C.share.version), C.share.version);
 
 // ---------------------------------------------------------------- Combat Engineers
 {

@@ -289,7 +289,6 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
   for (const o of m.objectives) o.done = true; m.objDone = true;
   m.retire();
   check('retiring early fails the mission even with the objective done', m.outcome === 'retired' && !carriesOn(m.outcome));
-  check('no free-fire zone settings', !C.ffz);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

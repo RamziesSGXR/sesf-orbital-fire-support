@@ -69,13 +69,13 @@ const before = await ev(() => {
   const grp = window.__game.spawnGroup(hd0.x - 90, hd0.y + 30, { kinds: ['L', 'L', 'L', 'L'] }); grp.state = 'hunt'; grp.target = { x: hd0.x, y: hd0.y };
   Object.defineProperty(m.alive[0], 'atk', { get() { throw new Error('test: a trooper with a bad order'); }, set() {}, configurable: true });
   const e = m.enemies.filter((q) => !q.dead);
-  return { t: m.t, n: e.length, sum: e.reduce((a, q) => a + q.x + q.y, 0) };
+  return { t: m.t, n: e.length, at: e.map((q) => [q.id, q.x, q.y]) };
 });
 await page.waitForTimeout(1500);
-const after = await ev(() => { const m = window.__game.mission, e = m.enemies.filter((q) => !q.dead); return { t: m.t, n: e.length, sum: e.reduce((a, q) => a + q.x + q.y, 0), faults: m.faults || 0 }; });
+const after = await ev((at) => { const m = window.__game.mission; return { t: m.t, moved: at.reduce((a, [id, x, y]) => { const q = m.enemies.find((o) => o.id === id); return a + (q ? Math.hypot(q.x - x, q.y - y) : 0); }, 0), faults: m.faults || 0 }; }, before.at);
 check('the allies\' part did throw', after.faults > 5, `${after.faults} faults`);
 check('the mission clock runs on at its own pace', after.t - before.t > 1 && after.t - before.t < 2.2, `${(after.t - before.t).toFixed(2)} s in 1.5`);
-check('and the enemies go on moving', after.n !== before.n || Math.abs(after.sum - before.sum) > 5, `positions moved by ${Math.abs(after.sum - before.sum).toFixed(0)}`);
+check('and the enemies go on moving', after.moved > 5, `${after.moved.toFixed(0)} m walked between them`);
 check('the readout opens by itself, with the warning', (await shown()) && !(await ev(() => document.getElementById('debug-warn').classList.contains('hidden'))), await ev(() => document.getElementById('debug-warn').textContent));
 check('and names the part and the error', /sim:allies/.test(await ev(() => document.getElementById('debug-t').textContent)) && /bad order/.test(await ev(() => document.getElementById('debug-t').textContent)));
 

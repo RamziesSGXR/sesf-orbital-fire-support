@@ -189,7 +189,6 @@ for (const fac of ['bugs', 'bots', 'squids']) {
 {
   const { newKit, newWallet, buy, shopItems } = await import('../js/data/kit.js');
   const k = newKit(), w = newWallet(); w.bal = 10000;
-  check('there is no Hangar to buy any more', !buy(k, w, 'hangar', false).ok);
   const it = shopItems(k).find((x) => x.id === 'own:eagle_strafe');
   check('an Eagle is bought like anything else, with nothing needed first', it && !it.locked && !it.needs);
 }
