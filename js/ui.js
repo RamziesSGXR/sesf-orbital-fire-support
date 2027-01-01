@@ -1128,6 +1128,9 @@ export class Hud {
   }
   // (0.18) the troops mode: the orders (as the HUD's, with what each squad is doing), and the squads the selection can join
   _tacUnits(m) {
+    // the orders wait for the first troops of the mission; until then SEAF DROP is the only one there is
+    if (m.seafAlive.length) this.hadSeaf = m;
+    $('tactical').classList.toggle('no-troops', this.hadSeaf !== m);
     const sf = m.seaf, any = m.seafAlive.length > 0, selN = sf.sel === -2 ? (sf.pick || []).length : sf.sel >= 0 ? sf.squads[sf.sel].n : 0;
     document.querySelectorAll('#tactical .tco').forEach((b) => {
       const o = b.dataset.o, src = this.ord[o], ps = document.body.classList.contains('softpaused');

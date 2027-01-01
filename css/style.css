@@ -2958,3 +2958,7 @@ body.rts.lay-phone #hud #weapons .wbtn.gun-w .sub, body.rts.lay-phone #hud #weap
 .sc .g { display: flex; align-items: center; justify-content: center; height: 100%; line-height: 0; } .sc .g .ico { width: 100%; height: 100%; max-width: 22px; vertical-align: 0; }
 .chip .g { min-width: 0; line-height: 0; } .chip .g .ico { width: 22px; height: 22px; }
 .la-tab .ico { width: 14px; height: 14px; margin-right: 4px; } .la-n .ico { width: 14px; height: 14px; margin-right: 5px; color: var(--sc); }
+
+/* before the mission's first troops: only SEAF DROP, no greyed-out orders */
+body #hud #tactical.no-troops #squads#squads, #hud #tactical.no-troops .tac-sq.tac-sq.tac-sq { display: none !important; }
+#hud #tactical.no-troops .tco:not(.seaf):not(.pause) { visibility: hidden; }

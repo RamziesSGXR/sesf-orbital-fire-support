@@ -15,9 +15,9 @@ export function bark(m, a, kind, n = '', force = false) {
   }
   const lines = tl((H ? 'hd.' : 'seaf.') + kind);
   if (!lines.length) return false;
-  let text = fill(pickLine(m.crng, lines), n);
-  if (H && kind !== 'hurt' && kind !== 'heavy' && m.crng.next() < 0.45) text += ' ' + pickLine(m.crng, tl('motto.hd'));
-  else if (!H && (kind === 'engage' || kind === 'attack') && m.crng.next() < 0.3) text += ' ' + pickLine(m.crng, tl('motto.seaf'));
+  // A slogan is a line of its own, when there is something to shout about. It is never added to the end of another line.
+  const slogans = H ? (kind === 'land' || kind === 'extract' ? 'motto.hd' : '') : kind === 'engage' || kind === 'attack' ? 'motto.seaf' : '';
+  const text = slogans && m.crng.next() < 0.3 ? pickLine(m.crng, tl(slogans)) : fill(pickLine(m.crng, lines), n);
   a.say = { text, until: t + (H ? CH.hdSec : CH.seafSec), small: !H };
   a.sayAt = t + (H ? CH.hdCool : CH.seafCool) * (0.8 + 0.4 * m.crng.next());
   if (H) g.hd = t + CH.hdGlobalGap; else g.seaf = t + CH.seafGlobalGap;

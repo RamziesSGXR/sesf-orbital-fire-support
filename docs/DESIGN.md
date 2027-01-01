@@ -712,5 +712,5 @@ flowchart TD
 1. **Decide.** Big changes are decided and written down first, in the *difficulty policy decisions* doc, with the principle behind them.
 2. **Measure.** Balance is measured with the bot gunner over 6 to 12 missions per case, never judged from one run. A change that makes something else worse is reverted.
 3. **Reproduce and test.** Every bug from a player's report gets a test that fails before the fix and passes after it.
-4. **Release.** Each release goes through its own pull request. It gets a plain-words *What's new* entry in the README, a version bump, the bundle and the full test suite. It is pushed live at each milestone, so finished work is never left unpublished.
+4. **Release.** Each release goes through its own pull request. It gets a plain-words entry in [CHANGELOG.md](../CHANGELOG.md), a version bump, the bundle and the full test suite. It is pushed live at each milestone, so finished work is never left unpublished.
 5. **Credit.** Testers are credited by name. Any outside asset would be added to the credits with its licence.
