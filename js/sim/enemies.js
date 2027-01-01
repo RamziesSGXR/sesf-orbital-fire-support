@@ -1056,7 +1056,7 @@ export function updateEnemies(m, dt) {
       reveal(m, e);                                                      // and gives its position away
       const smoke = inZoneKind(m, a.x, a.y, 'smoke') ? 0.35 : 1;
       const band = p.range > 8 ? bandOf(Math.hypot(a.x - e.x, a.y - e.y), p.range) : 0;   // short, medium or long range
-      const hit = rng.next() < p.acc * smoke * bandAcc(band);
+      const hit = rng.next() < p.acc * smoke * bandAcc(band) * (e.gasUntil > t ? C.strat.gasAcc : 1);
       let tx = a.x, ty = a.y;
       if (!hit) { const [ox, oy] = rng.inDisc(3.5); tx += ox; ty += oy; }
       const melee = melee0;

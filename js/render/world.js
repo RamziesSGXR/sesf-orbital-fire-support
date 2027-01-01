@@ -381,12 +381,12 @@ export function drawAssets(ctx, m, now, px, labels, scale, pal) {
     if (s.dead) continue;
     const hit = t - s.hurtAt < 0.12;
     if (s.kind === 'turret') {
-      let r = 0; raise(ctx, s, s.x, s.y, Math.max(5, px(22)), 1.1, (c) => { r = sentryArt(c, s, now, px, hit, ac); s._r = r; }, { wall: 0.56, live: true, sig: Math.round((s.face || 0) * 12) * 2 + (hit ? 1 : 0) }); r = r || s._r || Math.max(2, px(8));
+      let r = 0; raise(ctx, s, s.x, s.y, Math.max(5, px(22)), 1.1, (c) => { r = sentryArt(c, s, now, px, hit, ac); s._r = r; }, { wall: 0.56, live: true, sig: Math.round((s.face || 0) * 12) * 2 + (hit ? 1 : 0) + (s.manned ? 1000 : 0) + (s.p.heat ? Math.round((s.hot ? 1 : s.heat || 0) * 8) * 2000 : 0) }); r = r || s._r || Math.max(2, px(8));
       const f = s.hp / s.maxHp;
       if (f < 0.999) hpBar(ctx, s.x, s.y + r * 2 + px(2), r * 2.6, px(2.4), f, f > 0.35 ? '#7dff9b' : '#ff4a4a');
       labels.push({ x: s.x, y: s.y, dy: -r * 1.8 * scale - 8, text: tr(`strat.${s.sid}.tag`), col: ac , pri: 0 });
     } else if (s.kind === 'mines') {
-      ctx.strokeStyle = 'rgba(61,169,255,0.55)'; ctx.lineWidth = px(1);
+      ctx.strokeStyle = s.d && s.d.gas ? 'rgba(190,255,120,0.75)' : s.d && s.d.fire ? 'rgba(255,160,70,0.75)' : s.d && s.d.heavyOnly ? 'rgba(255,230,0,0.75)' : 'rgba(61,169,255,0.55)'; ctx.lineWidth = px(1);     // (0.65: its colour says which mine)
       for (const mn of s.mines) {
         if (mn.dead) continue;
         const r = Math.max(0.9, px(2));

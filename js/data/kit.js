@@ -18,7 +18,7 @@ const ORB_BASE = {
   util_smoke: 550, util_med: 700, util_shield: 1000, util_sentry: 1200,
   // (0.23) Eagles (the Hangar has to be bought first) and the gunner's minefields
   eagle_smoke: 450, eagle_strafe: 550, eagle_air: 700, eagle_cluster: 750, eagle_napalm: 900, eagle_rockets: 950, eagle_500: 1250,
-  mine_ap: 600, mine_inc: 800, mine_at: 1000,
+  mine_ap: 600, mine_gas: 700, mine_inc: 800, mine_at: 1000,
   // (0.25) classified: one level each, for the last ranks
   orb_storm: 2800, eagle_squad: 3000, orb_lance: 3400, orb_final: 4200,
 };
@@ -208,7 +208,7 @@ export const slotCost = (n) => price(n === 4 ? 700 : 1500);
 const ITEM_TIER = {
   'slot:4': 0, util_smoke: 0, orb_ems: 0, 'gun.dmg': 0, 'gun.ammo': 0, uav: 0, 'seaf.cap': 0, 'seaf.drop': 0, 'seaf.hp': 0, 'bld:bastion': 0, 'bld:mg': 0,
   util_med: 1, orb_gas: 1, orb_walk: 1, 'gun.regen': 1, 'gun.pen': 1, 'uavb.speed': 1, 'seaf.build': 1, 'seaf.gren': 1, 'bld:lookout': 1, 'bld:bridge': 1, 'sup.zone': 1,
-  pel: 2, eagle_smoke: 2, eagle_strafe: 2, eagle_air: 2, mine_ap: 2, orb_napalm: 2, util_shield: 2, 'gun.spread': 2, 'uavb.dodge': 2, 'seaf.rocket': 2, 'seaf.medic': 2, 'bld:tower': 2,
+  pel: 2, eagle_smoke: 2, eagle_strafe: 2, eagle_air: 2, mine_ap: 2, mine_gas: 2, orb_napalm: 2, util_shield: 2, 'gun.spread': 2, 'uavb.dodge': 2, 'seaf.rocket': 2, 'seaf.medic': 2, 'bld:tower': 2,
   'slot:5': 3, eagle_cluster: 3, eagle_napalm: 3, mine_inc: 3, orb_380: 3, util_sentry: 3, 'seaf.spot': 3, 'bld:sam': 3,
   eagle_rockets: 4, mine_at: 4, orb_rail: 4,
   orb_laser: 5, eagle_500: 5, 'bld:arty': 5,

@@ -367,7 +367,23 @@ export function sentryArt(ctx, s, now, px, hit, col) {
   else if (id === 'ac_sentry') { ctx.fillRect(r * 0.5, -r * 0.14, r * 1.9, r * 0.28); ctx.fillStyle = '#ffe600'; ctx.fillRect(r * 2.3, -r * 0.22, r * 0.3, r * 0.44); }
   else if (id === 'rk_sentry') { ctx.fillStyle = '#c3cec7'; ctx.fillRect(-r * 0.2, -r * 0.75, r * 1.4, r * 0.5); ctx.fillRect(-r * 0.2, r * 0.25, r * 1.4, r * 0.5); ctx.fillStyle = '#ff5a3a'; ctx.fillRect(r * 1.1, -r * 0.7, r * 0.15, r * 0.4); ctx.fillRect(r * 1.1, r * 0.3, r * 0.15, r * 0.4); }
   else if (id === 'tesla') { ctx.fillStyle = `rgba(170,220,255,${0.6 + 0.4 * Math.sin(now * 9)})`; ring(ctx, 0, 0, r * 0.45); ctx.fill(); }
-  else if (id === 'mortar' || id === 'ems_mortar') { ctx.fillStyle = '#c3cec7'; ring(ctx, r * 0.35, 0, r * 0.38); ctx.fill(); ctx.fillStyle = '#1a1f1c'; ring(ctx, r * 0.35, 0, r * 0.22); ctx.fill(); }
+  else if (id === 'flame_sentry') {     // (0.65) a short wide nozzle, two fuel bottles behind
+    ctx.fillStyle = '#ff8a3a'; for (const o of [-0.34, 0.34]) { ctx.beginPath(); ctx.ellipse(-r * 0.75, o * r, r * 0.42, r * 0.26, 0, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#d8e3dc'; ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.14); ctx.lineTo(r * 1.35, -r * 0.36); ctx.lineTo(r * 1.35, r * 0.36); ctx.lineTo(r * 0.5, r * 0.14); ctx.fill();
+  } else if (id === 'laser_sentry') {     // a long glass barrel between two cooling fins: red when it is too hot to fire
+    const h = s.hot ? 1 : s.heat || 0; ctx.fillStyle = '#7c8a82'; ctx.fillRect(-r * 0.5, -r * 0.8, r * 1.1, r * 0.2); ctx.fillRect(-r * 0.5, r * 0.6, r * 1.1, r * 0.2);
+    ctx.fillStyle = `rgb(${Math.round(150 + 105 * h)},${Math.round(230 - 160 * h)},${Math.round(255 - 200 * h)})`; ctx.fillRect(r * 0.3, -r * 0.13, r * 1.9, r * 0.26); ring(ctx, r * 2.2, 0, r * 0.2); ctx.fill();
+  } else if (s.p && s.p.crew) {     // an emplacement: a curved armoured shield, the gun through it, a seat behind
+    ctx.fillStyle = s.manned ? '#9fb3a6' : '#6b776f'; ctx.beginPath(); ctx.arc(-r * 0.2, 0, r * 1.7, -0.95, 0.95); ctx.arc(-r * 0.2, 0, r * 1.3, 0.95, -0.95, true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = r * 0.08; ctx.stroke(); ctx.fillStyle = '#2a302c'; ctx.fillRect(-r * 1.25, -r * 0.35, r * 0.5, r * 0.7);
+    ctx.fillStyle = '#d8e3dc';
+    if (id === 'at_nest') { ctx.fillRect(r * 0.3, -r * 0.17, r * 2.7, r * 0.34); ctx.fillStyle = '#2a302c'; ctx.fillRect(r * 2.75, -r * 0.28, r * 0.3, r * 0.56); }
+    else if (id === 'gren_nest') { ctx.fillRect(r * 0.4, -r * 0.3, r * 1.3, r * 0.6); ctx.fillStyle = '#ffb020'; ring(ctx, 0, 0, r * 0.42); ctx.fill(); }
+    else for (const o of [-0.2, 0.2]) ctx.fillRect(r * 0.4, o * r - r * 0.09, r * 2, r * 0.18);
+  } else if (id === 'ems_mortar' || id === 'gas_mortar') {     // (0.65) the tube of a mortar, its charge showing in the mouth
+    ctx.fillStyle = '#c3cec7'; ring(ctx, r * 0.35, 0, r * 0.44); ctx.fill(); ctx.fillStyle = id === 'ems_mortar' ? `rgba(150,205,255,${0.7 + 0.3 * Math.sin(now * 8)})` : '#b6f06a'; ring(ctx, r * 0.35, 0, r * 0.26); ctx.fill();
+  }
+  else if (id === 'mortar') { ctx.fillStyle = '#c3cec7'; ring(ctx, r * 0.35, 0, r * 0.38); ctx.fill(); ctx.fillStyle = '#1a1f1c'; ring(ctx, r * 0.35, 0, r * 0.22); ctx.fill(); }
   else { ctx.fillRect(r * 0.5, -r * 0.09, r * 1.6, r * 0.18); }
   ctx.restore();
   if (s.maxAmmo && s.maxAmmo !== Infinity) {

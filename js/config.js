@@ -703,7 +703,7 @@ export const CONFIG = {
   strat: {
     // callSec: every call takes this long on top of the stratagem's own delay (the beacon is thrown and the ship lines up), so the
     // marked ground shows for longer; the Helldivers aim where the enemy will be by then, and only inside their own strike zone.
-    slots: 16, groups: 4, perGroup: 4, dmgMul: 0.2, swMul: 0.37, cdMul: 1.5, callGapSec: 1.2, startDelaySec: [8, 30], callSec: 2.2, leadMax: 45,
+    slots: 16, groups: 4, perGroup: 4, dmgMul: 0.2, swMul: 0.37, gasAcc: 0.5, cdMul: 1.5, callGapSec: 1.2, startDelaySec: [8, 30], callSec: 2.2, leadMax: 45,
     // (0.26) heavy weapons in the draw: each Helldiver gets one this often, and in the rest of the draw one is this many times as
     // likely as anything else (about 1.2 each on average)
     heavyW: { each: 0.9, weight: 3 },
