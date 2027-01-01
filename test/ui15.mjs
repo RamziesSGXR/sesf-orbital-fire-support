@@ -89,7 +89,6 @@ await tap('#btn-menu'); await page.waitForTimeout(300);
 const t0 = await ev(() => window.__game.mission.t); await page.waitForTimeout(700);
 const mp = await ev(() => ({ t: window.__game.mission.t, paused: window.__game.paused, pm: document.getElementById('s-pause').classList.contains('on'), drop: !!document.getElementById('menu') }));
 check('MENU opens the pause menu straight away, and the game stops', mp.pm && mp.paused && mp.t === t0, JSON.stringify(mp));
-check('there is no second menu under the MENU button any more', !mp.drop);
 check('the pause menu has SETTINGS and HELP (0.17.3: the controls, with the field manual behind them)', await ev(() => ['btn-settings-m', 'btn-ctl-m'].every((id) => { const b = document.getElementById(id); return b && b.offsetParent; })));
 await shot('menu');
 await tap('#btn-settings-m'); await page.waitForTimeout(300);

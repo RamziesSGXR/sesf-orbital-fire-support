@@ -68,6 +68,10 @@ check('(0.53.4) the tactical panel says what the lab is for (not "defence positi
 await page.screenshot({ path: '/tmp/ui531-tac.png' });
 await page.keyboard.press('Space'); await wait(300);
 await page.screenshot({ path: '/tmp/ui531-worked.png' });
+check('the work site can\'t be blown up', await ev(() => !window.__game.mission.demolishPost(window.__game.mission.workSite).ok));
+await ev(() => window.__game.mission.finish('victory'));
+await page.waitForFunction(() => document.getElementById('s-debrief').classList.contains('on'), null, { timeout: 30000 }); await wait(300);
+check('the debrief lists what the work site earned', /Work site/.test(await ev(() => document.getElementById('d-credits').textContent)));
 check('no page errors', !errs.length, errs.join(' | '));
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

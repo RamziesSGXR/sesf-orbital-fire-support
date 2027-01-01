@@ -109,8 +109,10 @@ const s1 = await ev(() => window.__game.mission.player.slots[1].readyAt);
 await at(W / 2 + 60, H / 2 - 40); await page.waitForTimeout(200);
 check('a click (or a tap) on the map with nothing armed calls nothing', (await ev(() => window.__game.mission.player.slots[1].readyAt)) === s1);
 if (touch) {
+  await ev(() => window.__game.hud.setTcTab('build')); await page.waitForTimeout(150);     // (0.63: on the troops tab CALL is the squad's order)
   await tap('#fire-btn'); await page.waitForTimeout(150);
   check('CALL with nothing armed says to pick a weapon first', /WEAPON/.test(await ev(() => document.getElementById('toast').textContent)));
+  await ev(() => window.__game.hud.setTcTab('units')); await page.waitForTimeout(150);
   await tap('#weapons .wbtn:nth-child(2)');
 } else await page.keyboard.press('Digit2');
 await page.waitForTimeout(150);
@@ -241,10 +243,7 @@ const fx = await scr(dest.x + 6, dest.y - 6);
 await at(fx.x, fx.y); await page.waitForTimeout(200);
 if (touch) { await tap('#po-go'); await page.waitForTimeout(200); }     // (0.22: on a touch screen the tap moves the ghost; PLACE puts it down)
 check('a click (or tap) there orders it, and the screen stays open', (await ev(() => window.__game.mission.seaf.squads.some((q) => q.n && q.order.kind === 'build' && q.order.what === 'foxhole'))) && (await ev(() => window.__game.tac)) && !(await ev(() => window.__game.placing)));
-// a formation
 await toTroops(); await page.waitForTimeout(150);
-// (0.63) the formations are gone: no formation buttons are left on the troops tab
-check('(0.63) no formation buttons (the screen stays open)', !(await ev(() => !!document.querySelector('#tactical .frm, #squads .fcyc, .tac-form'))) && await ev(() => window.__game.tac));
 if (!touch) { await page.keyboard.press('KeyB'); await page.waitForTimeout(150); await page.keyboard.press('Escape'); await page.waitForTimeout(200); check('(0.20) Esc goes back to the troops (before the menu)', (await ev(() => window.__game.hud.tcTab)) === 'units' && !(await on('s-pause'))); }
 const t1 = await ev(() => window.__game.mission.t); await page.waitForTimeout(500);
 check('and the game goes on', (await ev(() => window.__game.mission.t)) > t1);

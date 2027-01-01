@@ -129,7 +129,7 @@ if ((await card()).h === MT) await ev(() => { window.__game.mission.stats.seafCa
 check('a SEAF drop does it: picking troops is next', await waitStep('PICK YOUR TROOPS', 9000));
 { const hl = await ev(() => [...document.querySelectorAll('.tut-hl')].map((e) => e.id || e.className).join(',')), bs = await beside('#squads');
   check('the squad bar (in the sheet\'s TROOPS tab) is pointed out, the card beside it', /^squads$|,squads|squads,/.test(hl) && bs === true, hl + ' ' + bs); }
-check('...and it says how to pick one man, his squad, or more', touch ? /double-tap/.test((await card()).b) && /hold a finger/.test((await card()).b) : /double-click/.test((await card()).b) && /Shift\+click/.test((await card()).b));
+check('...and it says how to pick one man, his squad, or more', touch ? /whole squad/.test((await card()).b) && /just him/.test((await card()).b) && /Hold a finger/.test((await card()).b) : /double-click/.test((await card()).b) && /Shift\+click/.test((await card()).b));
 await shot('select-card');
 await tap('#tut-ok'); await page.waitForTimeout(200);
 if (touch) await ev(() => window.__game.selectSquad(0)); else await page.keyboard.press('Shift+Digit1');

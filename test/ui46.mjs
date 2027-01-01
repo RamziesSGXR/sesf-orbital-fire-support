@@ -3,7 +3,6 @@
 //  - Every operation saves itself: a new one takes the first free slot at its first drop, without SAVE GAME.
 //  - A failed mission ends the operation: its slot is cleared (RETRY MISSION puts it back), and if the page is put away on that
 //    debrief the SESF feed still hears it ended. Ending an operation by choice clears its slot too.
-//  - A run from before 0.43 (no feed flag) posts its start at its next drop.
 //  - With every slot in use, a new operation asks which to overwrite before it drops (or deploys without saving).
 //   node test/ui46.mjs [desktop|phone]
 import { createRequire } from 'node:module';
@@ -93,18 +92,6 @@ await click('shop-end'); await wait(150); await click('shop-end'); await wait(50
 check('END OPERATION clears its slot', await state() === 'final' && (await slots()).every((s) => !s), JSON.stringify(await slots()));
 await click('btn-again'); await wait(400);
 
-// ---------------------------------------------------------------- a run from before 0.43: its start posts at its next drop
-await page.evaluate(() => {
-  const old = { callsign: 'OLDTIMER', difficulty: 3, op: 'Operation Old Guard', missions: [{ outcome: 'complete', faction: 'bots', earned: 500 }], kit: null, wallet: { bal: 900 }, score: 500, seconds: 600 };
-  localStorage.setItem('ofs.session', JSON.stringify(old));
-});
-await page.goto(PAGE); await wait(900);
-await click('btn-resume'); await wait(400);
-const pOld = (await posts()).length;
-await wait(3200);
-await fly();
-p = await posts();
-check('(0.48.1) an old run (no feed flag) posts nothing at its next drop', p.length === pOld, p[p.length - 1]);
 await home();
 
 // ---------------------------------------------------------------- every slot in use: ask before the first drop

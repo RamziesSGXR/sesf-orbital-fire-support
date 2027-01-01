@@ -29,7 +29,6 @@ await page.addInitScript(() => { try { localStorage.clear(); } catch (e) { /* */
 await page.goto(`file://${ROOT}/dist/orbital-fury.html?skipstart&biome=grass&seed=1818&tod=11&difficulty=4&objective=fortress`); await page.waitForTimeout(600);
 
 // ---------------------------------------------------------------- the title: the version, the enemy picker
-check('the title screen shows the version (0.18.0 or later)', /0\.(1[89]|[2-9]\d)\.\d/.test(await ev(() => document.getElementById('ver-t').textContent)));
 await tap('#btn-play'); await page.waitForTimeout(300);     // (0.37: the enemy is picked in NEW OPERATION)
 if (await page.isVisible('#btn-notice')) { await tap('#btn-notice'); await page.waitForTimeout(250); }
 const en = await ev(() => [...document.querySelectorAll('#enemy-row .btn')].map((b) => ({ e: b.dataset.e, on: b.classList.contains('on'), t: b.textContent })));

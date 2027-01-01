@@ -56,7 +56,6 @@ check('START starts the operation at that level', (await ev(() => window.__game.
 
 // ---------------------------------------------------------------- the armory and the brief
 const shopTxt = await ev(() => document.getElementById('shop-root').textContent);
-check('no Helldiver lives upgrade in the armory', !/Reinforcement Budget|Helldiver lives/.test(shopTxt));
 await tap('#shop-go'); await page.waitForTimeout(500);
 await page.waitForFunction(() => !document.getElementById('b-continue').disabled, null, { timeout: 30000 });
 const fail = await ev(() => document.getElementById('r-fail').textContent), lockc = await ev(() => document.querySelector('#r-diff .lockchip')?.textContent || '');

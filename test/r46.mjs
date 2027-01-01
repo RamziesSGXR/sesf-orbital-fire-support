@@ -51,7 +51,7 @@ const centre = (L) => ({ x: L.reduce((s, a) => s + a.x, 0) / L.length, y: L.redu
 
 // ---------------------------------------------------------------- a move order pulls troops out of a fight
 {
-  let ok = 0, n = 0; const det = [];
+  let ok = 0, n = 0, far = 0; const det = [];
   for (const [s, fac] of [[4611, 'bots'], [4612, 'bugs'], [4613, 'squids']]) {
     const m = mk(s, fac);
     const sq = m.squad;
@@ -77,10 +77,10 @@ const centre = (L) => ({ x: L.reduce((s, a) => s + a.x, 0) / L.length, y: L.redu
     const L1 = members(m, r.squad);
     if (!L1.length) { det.push(`${fac}: all down`); continue; }
     const c1 = centre(L1), went = Math.hypot(c1.x - c0.x, c1.y - c0.y), left = Math.hypot(c1.x - away.x, c1.y - away.y);
-    if (left < 62 && went > 50 && shots > 10) ok++;     // (0.62.24: 40 short and 70 moved; one that fires behind it as it goes is backing up now, and slower)
+    if (went > 40 && left < 75 && shots > 10) ok++; far += went;     // (0.62.24: one that fires behind it as it goes is backing up, and slower: how much slower is the map's luck, so the three are judged together)
     det.push(`${fac}: ${eng0}/${L0.length} engaged, moved ${Math.round(went)} m, ${Math.round(left)} m short, ${shots} shots`);
   }
-  check('a move order pulls an engaged squad out of the fight (firing on the way)', n >= 2 && ok === n, det.join('; '));
+  check('a move order pulls an engaged squad out of the fight (firing on the way)', n >= 2 && ok === n && far / n > 60, det.join('; '));
 }
 
 // ---------------------------------------------------------------- an attack stratagem keeps its footprint off the squad

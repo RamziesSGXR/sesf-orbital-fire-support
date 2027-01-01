@@ -45,7 +45,7 @@ await page.keyboard.down('d'); await page.waitForTimeout(500); await page.keyboa
 q = await st(); check('moved by hand, it lets go', !q.follow, JSON.stringify(q));
 const shown = () => page.evaluate(() => [...document.querySelectorAll('#tactical .tco, #tactical .sqa, #tactical .tcq')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => e.className.split(' ')[1] || e.textContent));
 check('with troops on the ground their orders are there', (await st()).seaf > 0 && (await shown()).includes('move'), (await shown()).length);
-await page.evaluate(() => { const g = window.__game, m = g.mission; g.hud.hadSeaf = null; for (const a of m.seafAlive.slice()) a.pinned = true; });
+await page.evaluate(() => { const g = window.__game, m = g.mission; g.hud.hadSeaf = null; for (const a of m.seafAlive.slice()) a.pinned = true; m._refreshAlive(); });
 await page.waitForTimeout(600);
 let s = await shown(); check('before the first troops only SEAF DROP is', s.length === 1 && s[0] === 'seaf', s.join(' '));
 check('no page errors', !errs.length, errs[0]);
