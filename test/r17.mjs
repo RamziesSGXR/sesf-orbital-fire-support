@@ -42,7 +42,6 @@ check('the version is 0.17 or later', /^0\.(1[7-9]|[2-9]\d)\.\d+$/.test(C.share.
   for (let i = 0; i < 4; i++) buy(kit, w, 'seaf.build');
   const s4 = seafStats(kit).buildSpeed, top = shopItems(kit).find((x) => x.id === 'seaf.build');
   check('each level builds a quarter faster, four levels', s0 === 1 && Math.abs(s4 - 2) < 1e-9 && top.cost === null, `x${s0} -> x${s4}`);
-  check('older saves without it load at level 0', fixKit({ ...newKit(), seaf: { cap: 1, drop: 0, hp: 0, gren: 0, rocket: 0, medic: 0, spot: 0 } }).seaf.build === 0);
   // the same build, with and without
   const time = (lvl) => {
     const m = quiet(1702); m.kit.seaf.build = lvl; m.wallet.bal = 9999;

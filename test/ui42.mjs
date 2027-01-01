@@ -67,11 +67,12 @@ await page.waitForTimeout(300);
 await page.touchscreen.tap(Math.round(W * 0.3), Math.round(H * 0.42)); await page.waitForTimeout(400);
 const after = await ev(() => { const g = window.__game, m = g.mission, sq = m.seaf.squads[0]; return { order: JSON.stringify(sq.order || null), armed: g.armed, sel: m.seaf.sel, cx: g.cam.x, cy: g.cam.y }; });
 check('with a stratagem armed, a tap on the map aims it (the map slides to put the reticle there) and the selected SEAF stay put', before.armed && before.sel === 0 && before.n > 0 && after.armed && after.order === before.order && (Math.abs(after.cx - before.cx) + Math.abs(after.cy - before.cy)) > 5, `${before.order} → ${after.order}; cam moved ${(Math.abs(after.cx - before.cx) + Math.abs(after.cy - before.cy)).toFixed(0)}`);
-// the same tap with nothing armed still orders them (on the command panel)
+// the same tap with nothing armed marks the spot, and CALL sends them there (0.63, on the command panel)
 await ev(() => { const g = window.__game; g.disarm(); g.setTac(true); g.mission.selectSquad(0); }); await page.waitForTimeout(300);
 await page.touchscreen.tap(Math.round(W * 0.3), Math.round(H * 0.42)); await page.waitForTimeout(400);
+await page.tap('#fire-btn'); await page.waitForTimeout(300);
 const ord = await ev(() => JSON.stringify(window.__game.mission.seaf.squads[0].order || null));
-check('...while with nothing armed, the tap still orders the squad (on the command panel)', ord !== before.order, ord);
+check('...while with nothing armed, the tap and CALL order the squad (on the command panel)', ord !== before.order, ord);
 
 // the frame rate: AUTO is 30 a second on a phone
 await ev(() => window.__game.setTac(false)); await page.waitForTimeout(300);

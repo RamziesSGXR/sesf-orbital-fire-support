@@ -105,7 +105,7 @@ check('the briefing: two taps end it', (await st()) === 'final');
 check('no second coin for the same run', /already paid one/.test(await txt('f-coin')) && (await coins()).n === 0, await txt('f-coin'));
 
 // ---------------------------------------------------------------- three held: no more
-await ev(() => { const c = JSON.parse(localStorage.getItem('ofs.coins')); c.n = 3; localStorage.setItem('ofs.coins', JSON.stringify(c)); });
+await ev(() => { const c = JSON.parse(localStorage.getItem('ofs.coins')); c.n = 3; c.vals = [500, 500, 500]; localStorage.setItem('ofs.coins', JSON.stringify(c)); });
 await click('btn-again'); await wait(400);
 await newOp('coin_three'); await won(); await wait(200);
 check('three held: COINS FULL', /COINS FULL \(3\)/.test(await txt('shop-end')), await txt('shop-end'));
@@ -115,7 +115,7 @@ check('and the final screen says why', /already hold 3/.test(await txt('f-coin')
 // ---------------------------------------------------------------- a failed mission's OPERATION REPORT pays nothing
 await click('btn-again'); await wait(400);
 await newOp('coin_four');
-await ev(() => { const c = JSON.parse(localStorage.getItem('ofs.coins')); c.n = 0; localStorage.setItem('ofs.coins', JSON.stringify(c)); });
+await ev(() => { const c = JSON.parse(localStorage.getItem('ofs.coins')); c.n = 0; c.vals = []; localStorage.setItem('ofs.coins', JSON.stringify(c)); });
 await click('shop-go');
 await page.waitForFunction(() => !document.getElementById('b-continue').disabled, null, { timeout: 30000 });
 await click('b-continue'); await wait(800);
@@ -128,7 +128,7 @@ check('a failed operation pays no coin', !(await shown('f-coin')) && (await coin
 // ---------------------------------------------------------------- at the top rank: the Classified ones are open, and still no coin
 await click('btn-again'); await wait(400);
 await newOp('coin_five');
-await ev(() => { localStorage.setItem('ofs.coins', JSON.stringify({ n: 1, paid: [] })); });
+await ev(() => { localStorage.setItem('ofs.coins', JSON.stringify({ n: 1, paid: [], vals: [750] })); });
 for (let i = 0; i < 30; i++) await ev(() => window.__game.session.missions.push({ op: 'x', faction: 'bots', biome: 'grass', outcome: 'victory', score: 1, seconds: 1, bases: 0, baseTotal: 0, pois: 0, kills: 0, lostH: 0, lostS: 0, earned: 0, spent: 0, boss: null }));
 await ev(() => window.__game.goShop()); await wait(150);
 if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${vp}-armory-coin.png` });

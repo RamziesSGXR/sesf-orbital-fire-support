@@ -122,8 +122,6 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
   check('the armory lists the buildables (not the foxhole)', items.map((x) => x.build).join(',') === 'bastion,mg,lookout,bridge,tower,sam,arty', items.map((x) => x.build).join(','));
   check('bastions, MG posts, bunkers and towers start at level 1; SAM and cannon are unlocked there',
     items.filter((x) => x.build !== 'arty' && x.build !== 'sam').every((x) => x.level === 1) && items.find((x) => x.build === 'sam').level === 0 && items.find((x) => x.build === 'arty').level === 0);
-  const old = fixKit({ slots: 3, loadout: ['orb_airburst'], owned: { orb_airburst: 1 }, build: { wall: 3, mg: 2, beacon: 4, arty: 1 } });
-  check('an old save keeps its wall and beacon levels as bastions and towers', old.build.bastion === 3 && old.build.tower === 4 && old.build.mg === 2 && old.build.arty === 1 && old.build.wall === undefined);
   check('the tower costs more and takes longer than the old beacon', C.build.tower.cost > 200 && C.build.tower.sec > 20);
   check('the foxhole is free', C.build.foxhole.cost === 0);
 

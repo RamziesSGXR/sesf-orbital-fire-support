@@ -24,7 +24,7 @@ try {
     const scr = (w) => ev((w) => window.__game.renderer.worldToScreen(w.x, w.y, document.querySelector('canvas')), w);
     const step = (s) => ev((s) => { const m = window.__game.mission; for (let i = 0; i < 30 * s; i++) m.step(1 / 30); }, s);
     const F = 'file://' + new URL('../dist/orbital-fury.html', import.meta.url).pathname + '?skipstart&seed=4141&faction=bots&biome=grass&tod=12&difficulty=2';
-    await page.goto(F); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.saveVer', '2'); localStorage.setItem('ofs.notice', 'true'); }); await page.goto(F); await page.waitForTimeout(900);
+    await page.goto(F); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.saveVer', '3'); localStorage.setItem('ofs.notice', 'true'); }); await page.goto(F); await page.waitForTimeout(900);
     await ev(() => document.getElementById('btn-play').click()); await page.waitForTimeout(300);
     await ev(() => { document.getElementById('callsign').value = 'fx'; document.getElementById('btn-lock').click(); }); await page.waitForTimeout(400);
     await ev(() => document.getElementById('shop-go').click());

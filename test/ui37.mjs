@@ -16,7 +16,7 @@ const ev = (f, a) => page.evaluate(f, a);
 const tap = (q) => (touch ? page.tap(q) : page.click(q));
 // a campaign run that cleared chapters 1 and 2 (the checkpoint after each), and a run under way at chapter 3
 const run = (n) => ({ startedAt: Date.now(), callsign: 'VISTA', difficulty: 4, op: 'Operation Sweet Liberty', story: { id: 'liberty', ch: 1 }, missions: Array.from({ length: n }, (_, i) => ({ op: 'Operation Sweet Liberty: X', faction: 'bugs', biome: 'desert', outcome: 'victory', score: 500, seconds: 300, kills: 50 })), score: 500 * n, seconds: 300 * n });
-await page.addInitScript(([c1, c2]) => { try { if (sessionStorage.getItem('ui37')) return; sessionStorage.setItem('ui37', '1'); localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2');
+await page.addInitScript(([c1, c2]) => { try { if (sessionStorage.getItem('ui37')) return; sessionStorage.setItem('ui37', '1'); localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3');
   localStorage.setItem('ofs.campaign', JSON.stringify({ done: [1, 2], ck: { 1: c1, 2: c2 } })); localStorage.setItem('ofs.campRun', JSON.stringify(c2)); } catch (e) { /* */ } }, [run(1), run(2)]);
 await page.goto(`file://${ROOT}/dist/orbital-fury.html`); await page.waitForTimeout(1000);
 

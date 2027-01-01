@@ -2,6 +2,8 @@
 
 Every change to Orbital Fury, newest first. The guide to the game is in the [README](README.md).
 
+**A fresh start for everyone (0.64).** This version changes too much to carry old games over, so saved operations, campaign progress, the score list and SESF coins are cleared, once. Settings, names and keys are kept. Save codes from older versions no longer load.
+
 **The opening minute (0.64).**
 - **The camera follows the squad from the drop.** Move it, or start picking and ordering troops, and it stays where it is, as before. `F` (or **RE-CENTER** on a phone) locks it on again.
 - **Troop orders appear with your first troops.** Until then the panel shows only **SEAF DROP**, not a row of greyed-out buttons.
@@ -14,7 +16,7 @@ Every change to Orbital Fury, newest first. The guide to the game is in the [REA
 - **You can pick levels up to 15** (it was 10). Levels 7 to 15 are easier than they were, each still harder than the one before. Past 15 it gets steep fast.
 - **Starting high comes with credits:** 2,500 more for every level above 6, to spend before the first drop.
 - **After each mission, the first offer is at your difficulty.** The other two are +1 and +2, for more pay. It used to be +1, +2 or +3, so there was no way to stay level.
-- **The campaign stays at your level too.** An operation already under way goes on at the level you started it at.
+- **The campaign stays at your level too.**
 
 **Music (0.64).** The game has a soundtrack: orchestral recordings by [Scott Buckley](https://www.scottbuckley.com.au).
 - **It follows the mission.** A quiet track until a fight builds up, then the enemy's own, a bigger one for a super heavy or a mothership, and one each for a win and a loss.

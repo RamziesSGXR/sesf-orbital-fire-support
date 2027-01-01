@@ -36,7 +36,7 @@ const nearHd = (m, a, d, ang = 0) => ({ x: a.x + Math.cos(ang) * d, y: a.y + Mat
 {
   check('no orbital gatling in the catalog', !STRATS.orb_gatling && !('orb_gatling' in ORB_PRICE));
   const k = fixKit({ owned: { orb_gatling: 1, orb_120: 1 }, loadout: ['orb_gatling', 'orb_120', ''], slots: 3 });
-  check('an old save with the orbital gatling is cleaned up', !k.owned.orb_gatling && k.loadout.every((id) => !id || STRATS[id]) && k.loadout.slice(0, 3).every(Boolean), k.loadout.join(','));
+  check('a kit with an orbital the catalog does not have is cleaned up', !k.owned.orb_gatling && k.loadout.every((id) => !id || STRATS[id]) && k.loadout.slice(0, 3).every(Boolean), k.loadout.join(','));
   check('free starting orbitals are all real', C.kit.startLoadout.every((id) => STRATS[id] && ORB_PRICE[id] === 0), C.kit.startLoadout.join(','));
 }
 

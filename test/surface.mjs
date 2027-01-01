@@ -19,7 +19,7 @@ const box = (sel) => ev((sel) => { const e = document.querySelector(sel); if (!e
 const tap = async (sel) => { const q = await box(sel); if (!q) { console.log('   (not visible:', sel + ')'); return false; } const hit = await ev(([x, y, sel]) => { const t = document.elementFromPoint(x, y); return !!t && !!t.closest(sel); }, [q.x, q.y, sel]); if (!hit) console.log('   (covered:', sel + ')'); await tapXY(q.x, q.y); return hit; };
 const log = []; const ok = (c, m, d) => { log.push((c ? 'ok   ' : 'FAIL ') + m + (d !== undefined ? '  ' + JSON.stringify(d) : '')); };
 const F = 'file://' + new URL('../dist/orbital-fury.html', import.meta.url).pathname + '?skipstart&seed=4141&faction=bots&biome=grass&tod=12&difficulty=2';
-await page.goto(F); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.saveVer', '2'); }); await page.goto(F); await page.waitForTimeout(900);
+await page.goto(F); await ev(() => { localStorage.clear(); localStorage.setItem('ofs.saveVer', '3'); }); await page.goto(F); await page.waitForTimeout(900);
 ok(true, 'reports pointer coarse: ' + (await ev(() => matchMedia('(pointer: coarse)').matches)) + ', any-pointer coarse ' + (await ev(() => matchMedia('(any-pointer: coarse)').matches)));
 await page.screenshot({ path: `/tmp/sf_${mode}_0title.png` });
 ok(await tap('#btn-play'), 'title: QUICK PLAY tapped'); await page.waitForTimeout(400);

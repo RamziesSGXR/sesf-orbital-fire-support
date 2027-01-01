@@ -615,7 +615,7 @@ function commandWorld(w, o) {
   if (res && res.canGarrison) doorPin(od.man, res.squad);      // (0.27.3: a small GO INSIDE over it, no question; 0.63: only if they could not go in)
   return res || { ok: true };
 }
-// (0.22) Nobody goes into a building unless told to: sent to one, the squad holds beside it. (0.27.3) No question any more: a
+// (0.63) A squad sent to a building goes in by itself (orderAt). When it couldn't, as when the building is full, a
 // small GO INSIDE button sits over the building for a few seconds (the selected building's door does the same any time).
 function doorPin(post, squad) {
   if (!post || post.dead || bot) return;
@@ -1117,7 +1117,6 @@ function askLock(mode = 'quick', o = {}) {
   lockMode = mode; lockCtx = o;
   $('callsign').value = S.load('callsign', '');
   rollOpName();     // (0.45) QUICK PLAY: a name ready to keep, change or roll again
-{ const old = S.load('session', null); if (old && old.story && !S.load('campRun', null)) { S.save('campRun', old); S.drop('session'); } }     // (0.37: runs from before are kept apart)
   drawDiff(); fillLockNow();
   UI.overlay('s-lock', true);
   $('btn-lock').focus({ preventScroll: true });
@@ -1350,8 +1349,7 @@ const BIOME_OK = (b) => ['ice', 'grass', 'desert', 'jungle', 'moon', 'mars', 'ci
 function deploy() {
   audio.unlock();
   holdMission();     // (0.41) the run is kept as it is now, with this mission waiting in it, until the mission is over
-  // (0.48.1) every run has an id the SESF feed posts by, once each for its start and its end (feed.js); an old run without the flag
-  // posts nothing more (0.46 gave it a start post, and loading old saves posted again)
+  // (0.48.1) every run has an id the SESF feed posts by, once each for its start and its end (feed.js)
   if (!session.opId) session.opId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
   if (session.feed === 1) session.feed = 2;     // (0.50.1: the start is no longer posted; one post an operation, at its end)
   startSnap = JSON.stringify(session);      // what RETRY MISSION puts back: credits, kit, score and time as they were at the drop
@@ -2181,7 +2179,6 @@ $('btn-copy-g').onclick = () => { audio.click(); copyScore('g-text', 'g-msg'); }
 $('btn-post').onclick = async () => { await copyScore(); window.open(C.share.channelUrl, '_blank', 'noopener'); };
 $('btn-share').onclick = async () => { try { await navigator.share({ text: $('f-text').value }); } catch { /* user cancelled */ } };
 $('callsign').value = S.load('callsign', '');
-{ const old = S.load('session', null); if (old && old.story && !S.load('campRun', null)) { S.save('campRun', old); S.drop('session'); } }     // (0.37: runs from before are kept apart)
 document.addEventListener('visibilitychange', () => { if (document.hidden && live()) togglePause(true); });
 // (0.46) A failed mission ends the operation unless it is retried. If the page is closed on that debrief, before CONTINUE, the
 // SESF feed still hears it ended (fetch keepalive outlives the page). (0.48.1: only when the page is closed, not when it is just
@@ -2416,7 +2413,10 @@ function logError(err, where) {
   if (last && last.msg === msg && last.where === where && last.v === C.share.version) { last.n = (last.n || 1) + 1; last.at = new Date().toISOString(); }
   else { errLog.push({ at: new Date().toISOString(), v: C.share.version, where, msg, stack, game: (() => { try { return gameLine(); } catch { return '?'; } })(), n: 1 }); if (errLog.length > ERRLOG_MAX) errLog.shift(); }
   debugBroke = true;
-  if (!logError.saveAt || performance.now() - logError.saveAt > 2000) { logError.saveAt = performance.now(); try { localStorage.setItem(ERRLOG_KEY, JSON.stringify(errLog)); } catch { /* storage full or off: the log stays in memory */ } }
+  // the first is kept at once; any more in the next two seconds are kept together at the end of them, so the last is never lost
+  if (logError.timer) return;
+  const keep = () => { try { localStorage.setItem(ERRLOG_KEY, JSON.stringify(errLog)); } catch { /* storage full or off: the log stays in memory */ } };
+  keep(); logError.timer = setTimeout(() => { logError.timer = 0; keep(); }, 2000);
 }
 function simBroke(err, part = 'step') { simFails++; if (simFails <= 5) console.error('[sim] ' + part + ' failed (' + simFails + ')', err); logError(err, 'sim:' + part); }
 // (0.62.3) and a frame that throws while drawing: logged, and the canvas is put back as it was before the frame (a throw part
@@ -2647,7 +2647,7 @@ function simulate(dt, now) {
 UI.fillVersion();
 applySettings();
 renderer.resize();
-// (0.53) operations saved before the new campaign are cleared, once; the title says so
+// saves from before this release's content are cleared, once; the title says so
 const wipedOld = S.resetOldSaves();
 toTitle();
 if (wipedOld) { $('tt-wiped').textContent = t('title.wiped'); $('tt-wiped').classList.remove('hidden'); }

@@ -4,7 +4,7 @@
 import { CONFIG as C } from '../js/config.js';
 import { Mission } from '../js/sim/mission.js';
 import { applyDifficulty, appliedLevel, clampLevel, levelFactors, reward, LEVELS } from '../js/difficulty.js';
-import { newSession, fixSession, scoreBlock } from '../js/session.js';
+import { newSession, scoreBlock } from '../js/session.js';
 
 let fails = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); if (!ok) fails++; };
@@ -104,8 +104,6 @@ const TUNED = snap();
   const s = newSession('TEST', 6);
   check('a new session keeps the level it was started at', s.difficulty === 6);
   check('a session without a level gets the starting one', newSession('X').difficulty === C.difficulty.start);
-  const old = fixSession({ missions: [{ op: 'Operation Old', outcome: 'victory', score: 10 }], score: 10, seconds: 60 });
-  check('a session saved before levels existed counts as level 10', old.difficulty === 10);
   const block = scoreBlock(s, { id: '20261028-000000Z', callsign: 'TEST', wins: 0 });
   check('the score block names the level, in English', /DIFFICULTY 6 EXTREME/.test(block), block.split('\n')[1]);
 }

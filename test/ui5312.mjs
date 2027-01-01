@@ -21,7 +21,7 @@ fs.mkdirSync(path.join(ROOT, 'test', 'shots'), { recursive: true });
 const shot = (tag) => page.screenshot({ path: path.join(ROOT, 'test', 'shots', `ui5312_${mode}_${tag}.png`) });
 // (storage is cleared once, here; the reloads below keep it)
 await page.goto(`file://${ROOT}/dist/orbital-fury.html?skipstart`); await page.waitForTimeout(500);
-await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
 await page.goto(`file://${ROOT}/dist/orbital-fury.html?skipstart&seed=5312&faction=bots&biome=grass&tod=12`); await page.waitForTimeout(1500);
 const slots = () => ev(() => JSON.parse(localStorage.getItem('ofs.slots') || '[]'));
 const rows = () => ev(() => [...document.querySelectorAll('#sv-list .sv-slot')].map((li) => ({ txt: li.textContent, empty: li.classList.contains('empty'), cur: li.classList.contains('cur'), btns: [...li.querySelectorAll('button')].map((b) => b.textContent) })));
@@ -70,7 +70,7 @@ check('(typing in the box takes the second tap back)', /^LOAD CODE$/.test((await
 await tap('#sv-back'); await page.waitForTimeout(200);
 
 // ---------------------------------------------------------------- another browser: nothing saved, a code pasted in
-await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '2'); });
+await ev(() => { localStorage.clear(); localStorage.setItem('ofs.notice', 'true'); localStorage.setItem('ofs.saveVer', '3'); });
 await toTitle();
 await tap('#btn-load-t'); await page.waitForTimeout(400);
 check('with nothing saved, LOAD GAME still has the code box', (await box()).on);
