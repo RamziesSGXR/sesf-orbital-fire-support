@@ -1,0 +1,2 @@
+// The armory's tabs, and which sections each holds. (Their names: arm.tab.<id>; their icons: tab.<id> in js/icons.js.)
+export const SHOP_TABS = [{ id: 'orb', secs: ['loadout', 'orbitals', 'utilities', 'defense'] }, { id: 'eagle', secs: ['hangar', 'eagles'] }, { id: 'ship', secs: ['gun', 'uav', 'support'] }, { id: 'seaf', secs: ['seaf', 'specialists'] }, { id: 'build', secs: ['build'] }, { id: 'classified', secs: ['classified'] }];
