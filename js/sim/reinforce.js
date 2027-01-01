@@ -127,8 +127,8 @@ export function callReinforcements(m, x, y, why = 'flare', opts = {}) {
         hardUntil: t + B.warnSec + B.minOpen, heavy: only || rollReinfHeavy(m) });
     } else {
       const D = R[fac], a = m.rng.angle();
-      const sx = p.x - Math.cos(a) * D.approach, sy = p.y - Math.sin(a) * D.approach;
-      m.drops.push({ id, drop: true, kind: fac === 'bots' ? 'ship' : 'warp', x: sx, y: sy, tx: p.x, ty: p.y, dx: Math.cos(a), dy: Math.sin(a), state: 'in',
+      const sx = p.x - Math.cos(a) * D.approach, sy = p.y - Math.sin(a) * D.approach, from = opts.from;     // (0.64) from: out of the Fleet Carrier overhead
+      m.drops.push({ id, drop: true, kind: fac === 'bots' ? 'ship' : 'warp', x: from ? from.x : sx, y: from ? from.y : sy, tx: p.x, ty: p.y, dx: Math.cos(a), dy: Math.sin(a), state: 'in',
         alt: 1, hp: D.hp, maxHp: D.hp, r: D.r, left: nk, total: nk, dropT: 0, hoverT: 0, outT: 0, low: false, dead: false, hurtAt: -9, born: t, why, vis: 0, face: a,
         ...(D.shield ? { shield: D.shield, maxShield: D.shield, shieldAt: -99 } : {}), heavy: only || (fac === 'bots' && rollReinfHeavy(m)) });     // (0.31: a warp ship's shield)
     }

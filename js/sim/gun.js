@@ -7,16 +7,20 @@
 import { CONFIG as C } from '../config.js';
 import { t as tr } from '../i18n.js';
 import { spawnGroup, unseenSpot } from './director.js';
+import { callReinforcements } from './reinforce.js';
 
 const K = () => C.objective.gun;
+// (0.64) Against the bots it is their Fleet Carrier overhead: every hit on it, and it sends a dropship at the squad.
+const carrier = (m) => m.faction.id === 'bots';
+export const gunWord = (key, fac) => tr(fac === 'bots' ? key + '.bots' : key);
 const squadAt = (m, x, y, r) => m.hdAlive.some((a) => !a.mounted && (a.x - x) ** 2 + (a.y - y) ** 2 <= r * r);
 
 export function setupGun(m, p) {
   const G = K();
   const gun = { id: m.nextId++, kind: 'defgun', sid: 'defgun', x: p.x, y: p.y, r: G.r, hp: G.hp, maxHp: G.hp, dead: false, hurtAt: -9, aim: -Math.PI / 2, firedAt: -99, charge: 0, dormant: true };     // (shut down until the squad gets there)
   m.assets.push(gun);
-  return { type: 'gun', state: 'travel', x: p.x, y: p.y, r: G.zone, gun, shots: 0, need: G.shots, ship: { hp: G.shots, x: p.x + G.shipOff[0], y: p.y + G.shipOff[1] }, dropT: G.dropFirst,
-    get text() { return tr('c.obj.gun'); } };
+  return { type: 'gun', state: 'travel', x: p.x, y: p.y, r: G.zone, gun, shots: 0, need: G.shots, ship: { hp: G.shots, x: p.x + G.shipOff[0], y: p.y + G.shipOff[1] + (carrier(m) ? G.carrierDy : 0), kind: carrier(m) ? 'carrier' : 'mother' }, dropT: G.dropFirst,
+    get text() { return gunWord('c.obj.gun', m.faction.id); } };
 }
 
 export function updateGun(m, o, dt, fns) {
@@ -55,12 +59,13 @@ export function updateGun(m, o, dt, fns) {
     if (o.shots >= o.need) {
       o.doneAt = t;
       m.emit('mothership_down', { x: o.ship.x, y: o.ship.y });
-      m.radio(tr('c.gun.kill'), 'gunkill', 0);
+      m.radio(gunWord('c.gun.kill', m.faction.id), 'gunkill', 0);
       fns.complete(m, o);
       return;
     }
     m.notice(tr('n.gunShot', { n: o.shots, of: o.need }), 'good');
-    m.radio(tr('c.gun.shot', { n: o.shots, of: o.need }), 'gunshot', 0);
+    m.radio(tr(carrier(m) ? 'c.gun.shot.bots' : 'c.gun.shot', { n: o.shots, of: o.need }), 'gunshot', 0);
+    if (carrier(m)) callReinforcements(m, m.hx, m.hy, 'carrier', { maxN: G.carrierN, from: { x: o.ship.x, y: o.ship.y } });
   }
 }
 

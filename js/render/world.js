@@ -13,6 +13,7 @@ import { TEAM_COLOR } from '../data/names.js';
 import { drawPoiArt, drawNukeSite, drawCrash, drawPad, drawLootArt, drawOilSite, drawDome, drawDomeHit, drawHellbomb } from './sites.js';
 import { pelicanBody, pelicanDetail } from './squads.js';
 import { sentryArt } from './posts.js';
+import { drawCarrier, carrierShadow, underCarrier } from './carrier.js';
 import { drawVehicle, drawSuit, drawPack, drawDog } from './gear.js';
 import { drawDamage, drawWreckCrater } from './sideart.js';
 
@@ -37,9 +38,13 @@ function rgba(hex, a) {
 // (render/jelly.js), tipped toward the camera, its shadow across the city; it is drawn over everything else (drawGunSky), its
 // shadow here on the ground. Every shot cracks it; it burns and falls when the last one lands.
 let jellyAt = -1, jellyM = null;
+function carrierView(m, o, now) {
+  const sh = o.ship, fall = o.done ? Math.min(1, (m.t - (o.doneAt ?? m.t)) / 7) : 0;
+  return fall >= 1 ? null : { x: sh.x + Math.sin(now * 0.07) * 6 - fall * 60, y: sh.y + fall * 46, ang: -0.16 + Math.sin(now * 0.05) * 0.02 - fall * 0.35, s: 0.8 * (1 - fall * 0.18), hits: o.shots, of: o.need, burn: o.done ? 0.5 + fall * 0.5 : 0, fall };
+}
 function shipView(m, o, now) {
   const sh = o.ship;
-  if (!sh) return null;
+  if (!sh || sh.kind === 'carrier') return null;
   const fall = o.done ? Math.min(1, (m.t - (o.doneAt ?? m.t)) / 6) : 0;
   if (fall >= 1) return null;
   if (jellyAt !== now) { jellyAt = now; jellyM = jellyModel(now); }
@@ -52,6 +57,15 @@ const RAISE_L = { wall: 0.56, live: true };     // (0.62.1) for what moves: its 
 export function drawGunSky(ctx, m, now, px) {
   for (const o of m.objectives) {
     if (o.type !== 'gun') continue;
+    if (o.ship && o.ship.kind === 'carrier') {     // (0.64)
+      const v = carrierView(m, o, now), sh = o.ship; if (!v) continue;
+      const busy = m.alive.some((a) => !a.dead && underCarrier(v, a.x, a.y)) || m.enemies.some((e) => !e.dead && e.vis > 0 && underCarrier(v, e.x, e.y));
+      const dt = Math.min(0.1, Math.max(0, now - (sh._fadeAt ?? now))); sh._fadeAt = now;
+      sh._fade = (sh._fade ?? 1) + ((busy ? 0.4 : 0.96) - (sh._fade ?? 1)) * Math.min(1, dt * 4);
+      drawCarrier(ctx, { ...v, alpha: sh._fade * (1 - v.fall * 0.9) }, now);
+      if (m.t - o.gun.firedAt < 1.2) gunBolt(ctx, o.gun, [v.x, v.y], 1 - (m.t - o.gun.firedAt) / 1.2, px);
+      continue;
+    }
     const v = shipView(m, o, now);
     if (!v) continue;
     const sh = o.ship, f = jellyFoot(v.o);
@@ -62,21 +76,25 @@ export function drawGunSky(ctx, m, now, px) {
     drawJelly(ctx, v.M, { ...v.o, alpha: sh._fade * (1 - v.fall * 0.85) });
     const g = o.gun, since = m.t - g.firedAt;
     if (since < 1.2) {
-      const a = 1 - since / 1.2, tip = f.tip;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = `rgba(160,230,255,${a})`; ctx.lineWidth = px(10) * a + 2; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
-      ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = px(3) * a + 1; ctx.stroke();
-      const fr = 14 + 40 * a, gr = ctx.createRadialGradient(tip[0], tip[1], 0, tip[0], tip[1], fr);
-      gr.addColorStop(0, `rgba(255,240,255,${a})`); gr.addColorStop(1, 'rgba(200,150,255,0)');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tip[0], tip[1], fr, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(200,240,255,${0.5 * a})`; ctx.beginPath(); ctx.arc(g.x, g.y, g.r + 10 * (1 - a), 0, TAU); ctx.fill();
-      ctx.lineCap = 'butt';
+      gunBolt(ctx, g, f.tip, 1 - since / 1.2, px);
     }
   }
+}
+// one shot of the gun: a column of light from it to where it strikes (a: 1 fading to 0)
+function gunBolt(ctx, g, tip, a, px) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(160,230,255,${a})`; ctx.lineWidth = px(10) * a + 2; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = px(3) * a + 1; ctx.stroke();
+  const fr = 14 + 40 * a, gr = ctx.createRadialGradient(tip[0], tip[1], 0, tip[0], tip[1], fr);
+  gr.addColorStop(0, `rgba(255,240,255,${a})`); gr.addColorStop(1, 'rgba(200,150,255,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tip[0], tip[1], fr, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(200,240,255,${0.5 * a})`; ctx.beginPath(); ctx.arc(g.x, g.y, g.r + 10 * (1 - a), 0, TAU); ctx.fill();
+  ctx.lineCap = 'butt';
 }
 function drawGun(ctx, m, o, now, px) {
   const g = o.gun;
   const v = shipView(m, o, now);
+  if (o.ship && o.ship.kind === 'carrier') { const c = carrierView(m, o, now); if (c) carrierShadow(ctx, { ...c, x: c.x + 60 * (1 - c.fall), y: c.y + 120 * (1 - c.fall), alpha: 0.34 * (1 - c.fall) }); }
   if (v) drawJellyShadow(ctx, v.M, v.shadow);     // (the shadow on the ground, under everything)
   // the gun
   ctx.save(); ctx.translate(g.x, g.y);
