@@ -8,7 +8,7 @@ It runs in your browser on a computer, phone or tablet. There is nothing to inst
 
 **Languages:** English, Français, Español and 简体中文 (Simplified Chinese). Pick one on the title screen or in **Settings**. Operation names, callsigns, ship names and the reports you post stay as they are, so posts read the same in the channel whoever wrote them.
 
-> Unofficial fan project. Not affiliated with or endorsed by Arrowhead Game Studios or Sony Interactive Entertainment. It uses no game assets, text or audio: all art is drawn in code and all sound is synthesised.
+> Unofficial fan project. Not affiliated with or endorsed by Arrowhead Game Studios or Sony Interactive Entertainment. It uses no assets, text or audio from Helldivers. The music is by [Scott Buckley](https://www.scottbuckley.com.au) (CC BY 4.0).
 
 **Game design document:** [docs/DESIGN.md](docs/DESIGN.md) covers the concept, the gameplay and its systems, the story and content, the art, audio and interface, and how the game is built.
 
@@ -31,6 +31,11 @@ Recent changes, by version. The guide sections after this cover everything in fu
 - **Starting high comes with credits:** 2,500 more for every level above 6, to spend before the first drop.
 - **After each mission, the first offer is at your difficulty.** The other two are +1 and +2, for more pay. It used to be +1, +2 or +3, so there was no way to stay level.
 - **The campaign stays at your level too.** An operation already under way goes on at the level you started it at.
+**Music (0.64).** The game has a soundtrack: orchestral recordings by [Scott Buckley](https://www.scottbuckley.com.au).
+- **It follows the mission.** A quiet track until a fight builds up, then the enemy's own, a bigger one for a super heavy or a mothership, and one each for a win and a loss.
+- **Leveled on its own.** The music keeps a little under the effects whatever track or fight is on, and dips for a moment under a big blast. Blasts are held closer to the rest of the effects.
+- **Settings > AUDIO** has the music's volume, and Dynamic, Ambient (a mission stays on its quiet track) or Off.
+- **The game opens as fast as before.** Tracks download one at a time after your first click or tap, and none with the music off. Offline, the website plays the tracks you have already heard; the PC download has them all.
 
 **Troops by touch (0.63).** Players found calling in and handling troops on a touch screen nearly impossible: the controls had been a PC game's. With the **TROOPS** tab open on a touch screen it now works like a mouse:
 - **Tap a trooper** to pick his whole squad (tap him again for just him; hold a finger on others to add them).
@@ -582,27 +587,10 @@ Recent changes, by version. The guide sections after this cover everything in fu
 
 **The title screen on a phone (0.35)** fits on one screen with no scrolling, held upright or sideways. The name sits on one line, the long notes under the difficulty and the enemy are left out (the level's name stays), and the menu is two buttons to a row. On phones and tablets the view from orbit behind it is drawn at 30 frames a second, which looks the same and saves battery.
 
-**Music (0.30, 0.33).** The game has a score, made the same way as everything else: synthesised live in your browser, with no music files. Each part of the game has its own piece:
-- **The menus and the armory:** *Orbit*, a calm theme in D minor. A music-box bell over a soft pad, and every other time round a slow melody.
-- **The loading screen (the briefing):** *Briefing*, a clock ticking over a low pulse, with data blips and a slow swell. You're waiting to drop.
-- **The start of a match:** *Drop*, ten seconds, once. A riser and a tightening snare roll, the whoosh of a hellpod coming down, then a big hit and a short march into the battle music, which keeps its drums going for a few bars before it settles.
-- **In a match (0.33):** each enemy has its own battle theme, and each theme has two sections that take turns, so it doesn't loop the same few seconds:
-  - **Terminids:** *Bug Hunt*, tribal drums, toms and a skittering hat (A minor).
-  - **Automatons:** *Iron Front*, a square-wave bass line, metal clanks and four on the floor (C minor).
-  - **Illuminate:** *Cold Light*, a shimmering arpeggio, rim clicks and a deep pulse (F# minor).
-
-  All three follow the fight. They're calm when it's quiet. A pulse comes in when the enemy closes on the squad, the theme's own colour and drums join in a firefight, and in a heavy one everything plays, with a deep braam on each chord change. It falls back when things go quiet.
-- **A ton of enemies on screen:** *Swarm*, faster and darker, with a driving 16th-note line, double-time drums and a braam every bar, now in two sections. It comes in when the screen fills up and goes back to the battle theme once it has thinned out for a few seconds.
-- **The end of a match:** *Victory* when you win (a big hit and rising bells, then an anthem that carries through the debrief), and *Fallen* when you lose (a slow horn line and a funeral drum, also for the end of a session and the end of the tutorial).
-
-**Smooth changes (0.33).** The music never cuts from one piece to the next. A change waits for the end of the bar (or the beat, when it can't wait, like the end of a match). The old piece keeps playing for a moment as it fades while the new one fades in, and going into *Swarm* the old bar ends on a rising sweep. In a match, the music getting busier or calmer also lands on the bar, with a snare fill when it builds up, and each layer fades in or out over a second or two.
-
-A super heavy arriving gets a hit of its own. Cinematics and the pause turn the music down.
-
 **The AUDIO settings (0.29).** **Settings** is in sections now: **GAME**, **AUDIO**, **DISPLAY** and **CONTROLS**. **AUDIO** has:
 - **Master volume:** everything together.
 - **Music volume:** the score on its own.
-- **Music:** **Dynamic** (the match music follows the fight, with *Drop* and *Swarm*), **Ambient** (a match stays calm whatever happens; the menus, briefing and endings play as they are) or **Off**.
+- **Music:** **Dynamic** (a mission's music follows the fight), **Ambient** (a mission stays on its quiet track; the menus and endings play as they are) or **Off** (no music is downloaded).
 - **Effects volume:** weapons, explosions, alarms and the ship, on their own.
 - **Mute all.**
 
@@ -969,10 +957,22 @@ And every SESF member who has played, tested and sent feedback.
 - **30 October 2026: Orbital Fury.** The game takes its name, and its home at orbitalfury.com.
 - **Today: in the field.** It runs well on phones, tablets and computers with nothing to install, so everyone could play and test it, the same way, from the start.
 
-**Music and sound.**
-- The original score is composed in code and played live in your browser with the Web Audio API. Its pieces are Orbit, Briefing, Drop, Bug Hunt, Iron Front, Cold Light, Swarm, Victory and Fallen.
-- Every sound effect is synthesised in real time from tones and noise.
-- There are no recordings, and no music or audio files.
+**Music.** By [Scott Buckley](https://www.scottbuckley.com.au), released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each track was edited for the game: shortened, evened out in loudness and saved at a smaller size. [music/CREDITS.txt](music/CREDITS.txt) records where each came from, its licence and what was cut.
+
+| Track | Plays |
+|---|---|
+| [Legionnaire (2022 Remaster)](https://www.scottbuckley.com.au/library/legionnaire-2022/) | The title screen and the armory |
+| [Decoherence](https://www.scottbuckley.com.au/library/decoherence/) | The briefing, and a mission while it is quiet |
+| [Vanguard](https://www.scottbuckley.com.au/library/vanguard/) | A fight against Terminids |
+| [Uprising](https://www.scottbuckley.com.au/library/uprising/) | A fight against Automatons |
+| [Simulacra](https://www.scottbuckley.com.au/library/simulacra/) | A fight against the Illuminate |
+| [Terminus](https://www.scottbuckley.com.au/library/terminus/) | A super heavy or a mothership in view, and the defence gun |
+| [Hyperion](https://www.scottbuckley.com.au/library/hyperion/) | A win |
+| [Shadows and Dust](https://www.scottbuckley.com.au/library/shadows-and-dust/) | A loss |
+
+To swap a track, make the new file with `tools/track.sh`, change its line in `js/data/tracks.js` and its entry in `music/CREDITS.txt`. Use only music whose own page gives a licence that allows it. The CREDITS screen follows that list; this table is changed by hand. Posting a video of the game on YouTube? Put "Music by Scott Buckley, released under CC BY 4.0, www.scottbuckley.com.au" in the description, or the video may get a copyright claim.
+
+**Sound effects** are synthesised as the game plays, from tones and noise.
 
 **Art.** It is drawn in code: the terrain, troops, enemies, explosions, HUD and cinematics. There are no image files in the game, and none of it is an AI-generated image.
 

@@ -31,16 +31,6 @@ const on = (page, id) => page.evaluate((id) => document.getElementById(id).class
   await page.close();
 }
 
-// ---------------------------------------------------------------- no score for now
-{
-  const page = await mk(false);
-  await page.mouse.click(5, 5); await page.waitForTimeout(600);
-  check('the music is off', await page.evaluate(() => window.__game.music.style === 'off'));
-  const rows = await page.evaluate(() => { document.getElementById('btn-settings-t') && document.getElementById('btn-settings-t').click(); return [...document.querySelectorAll('#s-settings input[type=range]')].length; });
-  check('and its settings are gone with it (two volume sliders left: master, effects)', rows === 0 || rows <= 3, `${rows} sliders`);
-  await page.close();
-}
-
 // ---------------------------------------------------------------- sending
 {
   const page = await mk(true);
@@ -56,9 +46,9 @@ const on = (page, id) => page.evaluate((id) => document.getElementById(id).class
   const posts = await page.evaluate(() => window.__posts);
   const c = posts[0] ? posts[0].content : '';
   check('SEND posts it once', posts.length === 1, `${posts.length} posts`);
-  check('with who, the version and the device', /Feedback/.test(c) && /TESTER/.test(c) && /v0\.62\.\d+/.test(c) && /(computer|phone|tablet) \(/.test(c), c.split('\n')[0]);
+  check('with who, the version and the device', /Feedback/.test(c) && /TESTER/.test(c) && /v\d+\.\d+\.\d+/.test(c) && /(computer|phone|tablet) \(/.test(c), c.split('\n')[0]);
   check('the text is quoted line by line, and cannot ping or break out of the quote', c.split('\n').filter((l) => l.startsWith('> ')).length === 3 && !/`this`/.test(c.split('```')[0]) && JSON.stringify(posts[0].allowed_mentions) === '{"parse":[]}');
-  check('the debug report is attached by default', /```/.test(c) && /Orbital Fury 0\.62/.test(c) && c.length <= 1900, `${c.length} chars`);
+  check('the debug report is attached by default', /```/.test(c) && /Orbital Fury \d+\.\d+\.\d+/.test(c) && c.length <= 1900, `${c.length} chars`);
   check('it says SENT and closes by itself', /SENT/.test(await page.textContent('#fb-msg')));
   await page.waitForTimeout(1700);
   check('...closed', !(await on(page, 's-feedback')));

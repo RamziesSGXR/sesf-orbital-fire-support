@@ -556,7 +556,7 @@ export default {
   'set.mute': '全部静音', 'set.muteHint': '音乐和音效',
   'set.sec.game': '游戏', 'set.sec.audio': '音频', 'set.sec.display': '显示', 'set.sec.controls': '操作',
   'set.music': '音乐音量', 'set.musicHint': '菜单和任务中的配乐',
-  'set.style': '音乐', 'set.styleHint': '动态会随战斗变化，有高潮和蜂拥段落。氛围则保持平静',
+  'set.style': '音乐', 'set.styleHint': '动态会随战斗变化。氛围在任务中始终播放平静的曲目',
   'set.st.dynamic': '动态', 'set.st.ambient': '氛围', 'set.st.off': '关',
   'set.sfx': '音效音量', 'set.sfxHint': '武器、爆炸、警报和舰船',
   'set.bubbles': '对话气泡', 'set.bubblesHint': '绝地潜兵和 SEAF 行动前说的话',
@@ -642,7 +642,7 @@ export default {
   'credits.ver': '版本 {v}。为超级地球特种部队社区制作。',
   'credits.body': '<div class="cr-col cr-c1"><section><h4>创作</h4><dl class="cr-list"><dt>创作者、设计与开发</dt><dd><b>Robert Troumbley</b><small>RamziesSGXR · Super Earth Special Forces 总管理员</small></dd></dl></section>'
     + '<section><h4>测试</h4><dl class="cr-list"><dt>试玩 · 法语审校</dt><dd><b>KTL</b><small>P.h.a.n.t.o.m. Helldivers</small></dd><dt>试玩</dt><dd><b>rudolphtheredscare</b><small>Tibit Tigers Helldivers</small></dd><dt>试玩</dt><dd><b>squally_wally740</b><small>Super Earth Special Forces Helldivers</small></dd><dt>试玩</dt><dd><b>Radio Controlled</b><small>Super Earth Special Forces Helldivers</small></dd><dt>试玩</dt><dd><b>Muffin</b><small>Super Earth Special Forces Helldivers</small></dd><dt>试玩</dt><dd><b>Zovc</b><small>Blitz Diver · GhostDivers</small></dd><dt>试玩 · 设计反馈</dt><dd><b>d3c4p1t4p3r</b></dd></dl><p>以及每一位玩过、测试过并发来反馈的超级地球特种部队成员。谢谢你们。</p></section>'
-    + '<section><h4>音乐与音效</h4><dl class="cr-list"><dt>原创配乐</dt><dd><b>用代码谱写</b><small>用 Web Audio API 在你的浏览器中实时演奏，没有音乐文件：Orbit、Briefing、Drop、Bug Hunt、Iron Front、Cold Light、Swarm、Victory 和 Fallen。</small></dd><dt>音效</dt><dd><b>实时合成</b><small>每一种武器、打击和无线电提示音都在播放时由音调和噪声生成。没有录音，也没有音频文件。</small></dd></dl></section>'
+    + '<section><h4>音乐与音效</h4><dl class="cr-list"><dt>音乐</dt><dd><span class="cr-music"></span><small>为游戏作了修改：剪短、统一音量并压缩。</small></dd><dt>音效</dt><dd><b>实时合成</b><small>每一种武器、打击和无线电提示音都在播放时由音调和噪声生成。</small></dd></dl></section>'
     + '<section><h4>美术</h4><p><b>用代码绘制。</b>地形、部队、敌人、爆炸、HUD 和过场动画都是在你游玩时绘制在屏幕上的。游戏中没有图片文件，也没有任何 AI 生成的图像。</p></section></div>'
     + '<div class="cr-col cr-c2"><section><h4>从构想到发布</h4><ol class="cr-time"><li><span class="when">2024</span><b>构想。</b>《绝地潜兵2》发售，社区里反复出现一个愿望：一个炮艇战备，一架 AC-130 在头顶盘旋，为下面的小队倾泻火力。Orbital Fury 由此开始。</li><li><span class="when">2024</span><b>社区。</b>超级地球特种部队大约在同一时间成立，并迅速壮大。</li><li><span class="when">2024 – 2025</span><b>早期尝试。</b>SESF 尝试过其他小游戏，大多是 Discord 集成，其中包括一个社区基地建设游戏。它超出了能做的规模，被搁置了。</li><li><span class="when">2026</span><b>新方向。</b>SESF 团队半年的变动让一件事变得清楚：手头的经验在网页应用上，那些为亲友做的网站。一款在浏览器中运行的游戏正好发挥这一长处，而那时游戏的样子已经很清楚了。</li><li><span class="when">2026 年 10 月</span><b>首批版本。</b>Orbital Fire Support 第一版发布几天内就交到了 SESF 测试者手中，几乎每天都有新版本。</li><li><span class="when">2026 年 10 月 30 日</span><b>Orbital Fury。</b>游戏有了名字，也有了家：orbitalfury.com。</li><li><span class="when">如今</span><b>投入实战。</b>出乎意料的是它运行得如此之好：手机、平板和电脑上都能运行，无需安装，所以每个人从一开始就能以同样的方式游玩和测试。</li></ol></section></div>'
     + '<div class="cr-col cr-c3"><section><h4>技术</h4><dl class="cr-list"><dt>构建工具</dt><dd><b>JavaScript、HTML5 Canvas 和 Web Audio API</b><small>没有游戏引擎、框架或第三方库，游玩时也不会从其他网站加载任何东西。</small></dd><dt>构建与测试工具</dt><dd><b>esbuild (MIT) · Playwright (Apache 2.0)</b><small>用于构建和测试游戏，不属于游戏本身。</small></dd><dt>AI 工具</dt><dd><b>Claude (Anthropic)</b><small>开发期间用作编程助手。</small></dd><dt>托管</dt><dd><b>GitHub Pages · orbitalfury.com</b></dd></dl></section>'

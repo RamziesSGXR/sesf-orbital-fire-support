@@ -37,7 +37,7 @@ A free Helldivers 2 fan game in the browser, where you are the gunner on a Super
 2. **Every shot is a risk.** Your strikes land a moment after you call them and hurt your own side. Careful aim beats volume of fire. The ship gun is the one safe tool.
 3. **The war only gets worse.** Every mission is harder than the last, pressure inside a mission never eases, and every operation ends eventually. You keep up by getting stronger, until you can't.
 4. **Every system is a choice.** Workers or guards, which mission to take next, which troops to bring, whether to pay for more time. More power always comes with a trade-off.
-5. **Anywhere, and made from nothing borrowed.** It runs on a phone as well as a computer. Every picture is drawn in code and every sound is synthesised. Nothing is taken from Arrowhead or Sony.
+5. **Anywhere, and made from nothing borrowed.** It runs on a phone as well as a computer. Nothing is taken from Arrowhead or Sony.
 
 ### Player fantasy
 
@@ -518,26 +518,26 @@ A colour-safe palette (yellow enemies, bright blue allies) is in Settings.
 
 ### Music and sound effects
 
-**The score** is composed in code and played live with the Web Audio API. There are no audio files.
+**The music** is recorded orchestral music by Scott Buckley (CC BY 4.0), played from `music/`. `js/data/tracks.js` says which track plays where.
 
-| Piece | Plays | Character |
-|---|---|---|
-| **Orbit** | Title and armory | Slow music-box bells and a pad, 84 BPM |
-| **Briefing** | Mission briefing | Clock ticks, low pulse, data blips |
-| **Drop** | The first moments of a mission | Riser, hellpod whoosh, the impact, a short march |
-| **Bug Hunt** | Battle against bugs | Toms and skittering hats, 120 BPM |
-| **Iron Front** | Battle against bots | Square-wave bass and metal clanks, 128 BPM |
-| **Cold Light** | Battle against squids | Shimmering arpeggios and a sine pulse, 112 BPM |
-| **Swarm** | A horde on screen | Double-time drums, a hit every bar, 140 BPM |
-| **LAST LIGHT** | The defence gun's fight | Boss theme, 132 BPM |
-| **Victory** | A won mission | Bells and an anthem |
-| **Fallen** | A loss | Slow horn, funeral taiko, a bell toll |
+| Track | Plays |
+|---|---|
+| [Legionnaire (2022 Remaster)](https://www.scottbuckley.com.au/library/legionnaire-2022/) | The title screen and the armory |
+| [Decoherence](https://www.scottbuckley.com.au/library/decoherence/) | The briefing, and a mission while it is quiet |
+| [Vanguard](https://www.scottbuckley.com.au/library/vanguard/) | A fight against Terminids |
+| [Uprising](https://www.scottbuckley.com.au/library/uprising/) | A fight against Automatons |
+| [Simulacra](https://www.scottbuckley.com.au/library/simulacra/) | A fight against the Illuminate |
+| [Terminus](https://www.scottbuckley.com.au/library/terminus/) | A super heavy or a mothership in view, and the defence gun |
+| [Hyperion](https://www.scottbuckley.com.au/library/hyperion/) | A win |
+| [Shadows and Dust](https://www.scottbuckley.com.au/library/shadows-and-dust/) | A loss |
 
 **How the music follows the fight:**
 
-- **Battle levels:** battle music climbs through levels with how close and how heavy the fight is.
-- **Timing:** changes land on the bar, and pieces crossfade.
+- **In a mission:** the quiet track gives way to the enemy's own track once a fight has built up, and comes back when it has died down.
+- **Changes:** tracks crossfade, and one that returns in the same mission goes on from where it was.
 - **Ducking:** cinematics and the pause lower the music.
+- **Leveling:** the game measures the effects and holds the music about 5 dB under them (8 for the quiet track). It dips under a blast. The numbers are `LEVEL` in `js/audio.js`; the volume sliders work on top of it.
+- **Loading:** tracks download one at a time, after the first click or tap, so the game opens as fast as without them.
 
 **Sound effects** are synthesised from tones and noise, and every weapon, ours and theirs, has its own sound. The functional cues are:
 
@@ -689,7 +689,7 @@ flowchart TD
 - **Platforms:** desktop, tablet and phone layouts, and three languages.
 - **Persistence:** saves, retries and checkpoints.
 - **Community:** Discord reports, the SESF feed and a feedback link.
-- **Ownership:** all original art and sound.
+- **Ownership:** original art and sound effects, and music used under licence with credit.
 
 **Nice-to-haves (not built yet)**
 
