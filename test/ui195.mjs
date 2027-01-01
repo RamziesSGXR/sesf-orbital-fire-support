@@ -1,5 +1,5 @@
 // 0.19.5 in the browser: picking SEAF troopers, and the Helldivers' lives beside the credits.
-//   one click (or tap) on a trooper picks just him; a double click (double tap) picks his squad; Shift+click (on a phone, a finger
+//   one click on a trooper picks just him, a double click his squad (0.63: on a touch screen the other way round); Shift+click (on a phone, a finger
 //   held on him) adds a trooper to the pick or takes him out; an order then goes to the troopers picked, and only to them.
 //   node test/ui195.mjs [desktop|phone]
 import { createRequire } from 'node:module';
@@ -48,19 +48,20 @@ const dbl = async (id) => { const [x, y] = await pos(id); if (touch) { await pag
 // one click: just him
 await click(ids[0]); await page.waitForTimeout(250);
 let s = await sel();
-check(`one ${touch ? 'tap' : 'click'} on a trooper picks just him`, s.sel === -2 && s.pick && s.pick.length === 1 && s.pick[0] === ids[0], JSON.stringify(s));
+check(touch ? '(0.63) one tap on a trooper picks his whole squad' : 'one click on a trooper picks just him', touch ? s.sel === squad : s.sel === -2 && s.pick && s.pick.length === 1 && s.pick[0] === ids[0], JSON.stringify(s));
 await page.waitForTimeout(600);
 await click(ids[0]); await page.waitForTimeout(250);
 s = await sel();
-check(`a second ${touch ? 'tap' : 'click'} later keeps just him (not a double)`, s.sel === -2 && s.pick && s.pick.length === 1, JSON.stringify(s));
+check(`a second ${touch ? 'tap' : 'click'} later changes nothing (not a double)`, touch ? s.sel === squad : s.sel === -2 && s.pick && s.pick.length === 1, JSON.stringify(s));
 await page.waitForTimeout(600);
-// a double click: his squad
+// a double click: his squad (on a touch screen a double tap narrows it to him)
 await dbl(ids[1]); await page.waitForTimeout(250);
 s = await sel();
-check(`a double ${touch ? 'tap' : 'click'} picks his whole squad`, s.sel === squad, JSON.stringify(s));
+check(touch ? '(0.63) a double tap picks just him' : 'a double click picks his whole squad', touch ? s.sel === -2 && s.pick.length === 1 && s.pick[0] === ids[1] : s.sel === squad, JSON.stringify(s));
 await page.waitForTimeout(600);
 // add and take out
-await click(ids[0]); await page.waitForTimeout(600);
+const one = touch ? dbl : click;     // just him
+await one(ids[0]); await page.waitForTimeout(600);
 const add = async (id) => {
   const [x, y] = await pos(id);
   if (touch) {
@@ -84,7 +85,7 @@ check('...and again on one already picked takes him out', s.sel === -2 && s.pick
 await page.waitForTimeout(600);
 // one man, one order (the camera back on him first: he may have walked under a panel at the screen's edge)
 await ev((id) => { const g = window.__game, a = g.mission.seafAlive.find((x) => x.id === id); g.cam.follow = false; g.cam.x = a.x; g.cam.y = a.y; }, ids[0]); await page.waitForTimeout(250);
-await click(ids[0]); await page.waitForTimeout(250);
+await one(ids[0]); await page.waitForTimeout(250);
 const others = ids.slice(1);
 const dest = await ev((id) => { const m = window.__game.mission, a = m.seafAlive.find((x) => x.id === id);
   for (let r = 16; r < 40; r += 4) for (let k = 0; k < 8; k++) { const x = a.x + Math.cos(k * 0.785) * r, y = a.y + Math.sin(k * 0.785) * r; if (m.terrain.isLand(x, y) && !m.posts.some((p) => Math.hypot(p.x - x, p.y - y) < 10) && !m.seafAlive.some((b) => Math.hypot(b.x - x, b.y - y) < 6)) return { x, y }; }

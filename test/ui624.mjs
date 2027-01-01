@@ -15,7 +15,7 @@ await ev(() => { document.getElementById('callsign').value = 'fx'; document.getE
 await ev(() => document.getElementById('shop-go').click());
 await page.waitForFunction(() => !document.getElementById('b-continue').disabled, null, { timeout: 30000 });
 await ev(() => document.getElementById('b-continue').click()); await page.waitForTimeout(1500);
-await ev(() => { const m = window.__game.mission; m.deployNow(); for (let i = 0; i < 30 * 8; i++) m.step(1 / 30); m.callSeaf(m.hx + 15, m.hy, {}); for (let i = 0; i < 30 * 25 && !m.seafAlive.length; i++) m.step(1 / 30); });
+await ev(() => { const m = window.__game.mission; window.__game.cam.follow = false; m.deployNow(); for (let i = 0; i < 30 * 8; i++) m.step(1 / 30); m.callSeaf(m.hx + 15, m.hy, {}); for (let i = 0; i < 30 * 25 && !m.seafAlive.length; i++) m.step(1 / 30); });
 await page.waitForTimeout(800);
 const scr = (wx, wy) => ev(([x, y]) => { const g = window.__game, c = document.querySelector('canvas'); return g.renderer.worldToScreen(x, y, c); }, [wx, wy]);
 const gi = await ev(() => window.__game.mission.player.slots.findIndex((s) => s.type === 'gun'));
