@@ -53,9 +53,12 @@ check('SEAF pelican called', await page.evaluate(() => window.__game.mission.pel
 // orders need SEAF on the ground: wait for the pod, then tap protect
 await page.waitForTimeout(12000);
 check('SEAF landed', await page.evaluate(() => window.__game.mission.seafAlive.length) > 0);
-check('(0.20) the command panel is up, on TROOPS', await page.isVisible('#tactical') && (await page.evaluate(() => window.__game.hud.tcTab)) === 'units' && await page.isVisible('#tactical .tco[data-o=protect]'));
-await tap('#tactical .tco[data-o=protect]'); await page.waitForTimeout(300); await tap('#po-go'); await page.waitForTimeout(300);     // (0.22: its ghost, then PLACE)
-check('SEAF protect order', await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind) === 'protect');
+check('(0.20) the command panel is up, on TROOPS', await page.isVisible('#tactical') && (await page.evaluate(() => window.__game.hud.tcTab)) === 'units' && await page.isVisible('#tactical .tco.pause') && !(await page.isVisible('#tactical .tco[data-o=protect]')));
+// (0.63) pick the squad, mark a spot, and CALL sends them
+await tap('#squads .sqb[data-sq="0"]'); await page.waitForTimeout(200);
+{ const v = page.viewportSize(); await page.touchscreen.tap(Math.round(v.width * 0.3), Math.round(v.height * 0.35)); await page.waitForTimeout(400); }
+await tap('#fire-btn'); await page.waitForTimeout(300);
+check('(0.63) a marked spot and CALL: the squad has its order', ['move', 'attack'].includes(await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind)), await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind));
 await tap('#tactical .tco[data-o=escort]'); await page.waitForTimeout(300);
 check('SEAF escort order', await page.evaluate(() => window.__game.mission.seaf.squads[0].order.kind) === 'escort');
 await tap('#tactical .tco[data-o=auto]'); await page.waitForTimeout(300);

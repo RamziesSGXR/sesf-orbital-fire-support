@@ -38,6 +38,6 @@ await page.waitForTimeout(300);
 const tp = await ev((at) => { const g = window.__game, c = document.querySelector('canvas'); const q = g.renderer.worldToScreen(at.x, at.y, c); return q; }, tr);
 await page.touchscreen.tap(tp.x, tp.y); await page.waitForTimeout(400);
 const pk = await ev(() => ({ sel: window.__game.mission.seaf.sel, pick: (window.__game.mission.seaf.pick || []).length }));
-ok(pk.sel === -2 && pk.pick === 1, 'a trooper tapped after that is picked', pk);
+ok(pk.sel >= 0, 'a trooper tapped after that picks his squad (0.63)', pk);
 ok(!errs.length, 'no page errors', errs.slice(0, 3)); await b.close();
 console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);

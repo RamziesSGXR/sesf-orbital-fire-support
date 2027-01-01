@@ -615,7 +615,7 @@ function commandWorld(w, o) {
   if (res && res.canGarrison) doorPin(od.man, res.squad);      // (0.27.3: a small GO INSIDE over it, no question; 0.63: only if they could not go in)
   return res || { ok: true };
 }
-// (0.22) Nobody goes into a building unless told to: sent to one, the squad holds beside it. (0.27.3) No question any more: a
+// (0.63) A squad sent to a building goes in by itself (orderAt). When it couldn't, as when the building is full, a
 // small GO INSIDE button sits over the building for a few seconds (the selected building's door does the same any time).
 function doorPin(post, squad) {
   if (!post || post.dead || bot) return;
@@ -2413,7 +2413,10 @@ function logError(err, where) {
   if (last && last.msg === msg && last.where === where && last.v === C.share.version) { last.n = (last.n || 1) + 1; last.at = new Date().toISOString(); }
   else { errLog.push({ at: new Date().toISOString(), v: C.share.version, where, msg, stack, game: (() => { try { return gameLine(); } catch { return '?'; } })(), n: 1 }); if (errLog.length > ERRLOG_MAX) errLog.shift(); }
   debugBroke = true;
-  if (!logError.saveAt || performance.now() - logError.saveAt > 2000) { logError.saveAt = performance.now(); try { localStorage.setItem(ERRLOG_KEY, JSON.stringify(errLog)); } catch { /* storage full or off: the log stays in memory */ } }
+  // the first is kept at once; any more in the next two seconds are kept together at the end of them, so the last is never lost
+  if (logError.timer) return;
+  const keep = () => { try { localStorage.setItem(ERRLOG_KEY, JSON.stringify(errLog)); } catch { /* storage full or off: the log stays in memory */ } };
+  keep(); logError.timer = setTimeout(() => { logError.timer = 0; keep(); }, 2000);
 }
 function simBroke(err, part = 'step') { simFails++; if (simFails <= 5) console.error('[sim] ' + part + ' failed (' + simFails + ')', err); logError(err, 'sim:' + part); }
 // (0.62.3) and a frame that throws while drawing: logged, and the canvas is put back as it was before the frame (a throw part

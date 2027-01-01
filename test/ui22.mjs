@@ -112,21 +112,16 @@ await tap('#sp-resume'); await page.waitForTimeout(600);
 const after = await ev((mv) => { const m = window.__game.mission, o = m.seaf.squads[0].order; return { n: window.__game.plan, soft: window.__game.soft, crates: m.crates.map((c) => c.what), o: o.kind, d: Math.round(Math.hypot(o.x - mv.x, o.y - mv.y)) }; }, mv);
 check('RESUME sends the plan, in order: the build is ordered, then the squad gets its move (the last word)', after.n === 0 && !after.soft && after.crates.includes('bastion') && after.o === 'move' && after.d < 8, JSON.stringify(after));
 
-// ---------------------------------------------------------------- a building: nobody goes in unless told to
+// ---------------------------------------------------------------- a building: a squad sent to one goes in (0.63), no question asked
 const nest = await ev(() => { const g = window.__game, m = g.mission, p = g.makePost('mg', m.hx + 25, m.hy - 5); return { x: p.x, y: p.y, id: p.id }; });
 await ev(() => window.__game.selectSquad(0)); await page.waitForTimeout(150);
 await ev((d) => { const g = window.__game, p = g.renderer.worldToScreen(d.x, d.y, document.getElementById('view')); g.commandAt(p.x, p.y); }, nest);
 await page.waitForTimeout(250);
 const ask = await ev(() => ({ q: !document.getElementById('ask').classList.contains('hidden'), pins: [...document.querySelectorAll('#doors .door')].map((b) => b.textContent) }));
-const near = await ev((d) => { const g = window.__game, p = g.renderer.worldToScreen(d.x, d.y, document.getElementById('view')), b = document.querySelector('#doors .door'); if (!b) return null; const r = b.getBoundingClientRect(); return { dx: Math.round(r.left + r.width / 2 - p.x), dy: Math.round(r.bottom - p.y) }; }, nest);
 await shot('ask');
-// (0.27.3) no question: a small GO INSIDE over the building, and nothing else
-check('sent to a turret nest, the squad holds beside it: no question, a small GO INSIDE over the building', !ask.q && ask.pins.length === 1 && /GO INSIDE/.test(ask.pins[0]) && near && Math.abs(near.dx) < 30 && near.dy < 10 && near.dy > -90, JSON.stringify({ ask, near }));
-await ev(() => { const m = window.__game.mission; for (let i = 0; i < 30 * 15; i++) m.step(1 / 30); });
-check('nobody has gone in on their own', await ev((id) => window.__game.mission.posts.find((p) => p.id === id).garrison === 0, nest.id));
-await ev(() => { const b = document.querySelector('#doors .door'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); });
+check('sent to a turret nest: no question, and no button left to press', !ask.q && !ask.pins.length, JSON.stringify(ask));
 await ev(() => { const m = window.__game.mission; for (let i = 0; i < 30 * 20; i++) m.step(1 / 30); });
-check('GO INSIDE sends them in', await ev((id) => window.__game.mission.posts.find((p) => p.id === id).garrison > 0, nest.id));
+check('they go in by themselves', await ev((id) => window.__game.mission.posts.find((p) => p.id === id).garrison > 0, nest.id));
 
 check('no page errors', !errs.length, errs.join(' | ') || undefined);
 await browser.close();
