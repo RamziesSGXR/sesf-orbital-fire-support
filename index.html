@@ -216,36 +216,32 @@
   <section id="s-title" class="screen">
     <div class="ttl">
       <header class="tt-head">
-        <p class="tt-eyebrow" data-t="title.eyebrow">Super Earth Special Forces</p>
-        <h1 class="tt-mark" aria-label="Orbital Fury"><span>ORBITAL</span><span>FURY</span></h1>
-        <p class="tt-tag" data-t="title.tag"></p>
-        <p id="tt-wiped" class="tt-wiped hidden" role="status"></p>
+        <h1 id="tt-mark" class="mm-mark" aria-label="Orbital Fury"><span class="mm-eye" data-t="title.eyebrow">Super Earth Special Forces</span></h1>
       </header>
       <div id="langs" class="langs tt-langs" role="group" data-ta="set.lang"></div>
-      <!-- (0.37) the tutorial in the big window; QUICK PLAY and the campaign ask for the rest (NEW OPERATION, s-lock) -->
-      <section class="tt-deploy tt-tut" aria-labelledby="tt-dh">
-        <h2 id="tt-dh" class="tt-h"><span data-t="title.tutH">TUTORIAL</span> <i id="tut-new" class="tt-new hidden" data-t="title.new">NEW</i></h2>
-        <p class="tt-tut-n" data-t="title.tutName">LAST STAND ON MARS</p>
-        <p class="tt-tut-p" data-t="title.tutP"></p>
-        <button id="btn-tutorial" class="btn tt-item tt-play" type="button" data-t="title.tutPlay">PLAY TUTORIAL</button>
-      </section>
-      <nav class="tt-menu" data-ta="title.menu">
-        <button id="btn-resume" class="btn tt-item tt-resume hidden" type="button"></button>
-        <button id="btn-load-t" class="btn tt-item" type="button"><span data-t="title.load">LOAD GAME</span><small id="tt-load-sub" data-t="title.loadNone">Save an operation from the menu to keep it here</small></button>
-        <button id="btn-campaign" class="btn tt-item" type="button"><span data-t="title.campaign">CAMPAIGN</span><i class="tt-dev" data-t="title.inDev">IN DEVELOPMENT</i><small id="tt-cp-sub" data-t="title.campaignSub">A story across missions</small></button>
-        <button id="btn-play" class="btn tt-item" type="button"><span data-t="title.quick">QUICK PLAY</span><small data-t="title.quickSub">Mission after mission against the enemy you pick</small></button>
-        <button id="btn-settings" class="btn tt-item" type="button"><span data-t="ui.settings">SETTINGS</span><small data-t="title.setSub">Sound, layout, language</small></button>
-        <button id="btn-credits-t" class="btn tt-item" type="button"><span data-t="ui.credits">CREDITS</span><small data-t="title.aboutSub">The team, the tools and the story</small></button>
-        <a id="lnk-fb-t" class="btn fb tt-item" target="_blank" rel="noopener"><span data-t="ui.feedback">FEEDBACK</span><small data-t="title.fbSub">The SESF Helldivers Discord</small></a>
-        <button id="btn-offline-t" class="btn tt-item" type="button"><span data-t="title.offline">PLAY OFFLINE</span><small id="tt-off-sub" data-t="title.offSub">Download it for your computer, or keep it on your phone</small></button>
-        <a id="lnk-sp-t" class="btn sp tt-item" target="_blank" rel="noopener"><span data-t="ui.support">SUPPORT</span><small data-t="title.spSub">Back the project on GitHub Sponsors</small></a>
+      <!-- (0.65) the room for the gunsight, drawn on #title-bg (js/render/titlebg.js) -->
+      <div id="mm-sight" class="mm-sight" aria-hidden="true"></div>
+      <!-- each entry's <small> is what the line under the menu says about it; icons and arrows come from js/titlemenu.js -->
+      <nav id="tt-menu" class="tt-menu" data-ta="title.menu">
+        <button id="btn-resume" class="btn tt-item mm-go tt-resume hidden" type="button"><span data-t="pause.resume">RESUME</span><i id="tt-rs-sub" class="mm-run"></i><small id="tt-rs-full"></small></button>
+        <button id="btn-load-t" class="btn tt-item mm-go" type="button"><span data-t="title.load">LOAD GAME</span><small id="tt-load-sub" data-t="title.loadNone">Save an operation from the menu to keep it here</small></button>
+        <button id="btn-campaign" class="btn tt-item mm-go" type="button"><span data-t="title.campaign">CAMPAIGN</span><i class="tt-dev" data-t="title.inDev">IN DEVELOPMENT</i><small id="tt-cp-sub" data-t="title.campaignSub">A story across missions</small></button>
+        <button id="btn-play" class="btn tt-item mm-go" type="button"><span data-t="title.quick">QUICK PLAY</span><small data-t="title.quickSub">Mission after mission against the enemy you pick</small></button>
+        <button id="btn-tutorial" class="btn tt-item mm-go" type="button"><span data-t="title.tutH">TUTORIAL</span><i id="tut-new" class="tt-new hidden" data-t="title.new">NEW</i><small data-t="title.tutName">LAST STAND ON MARS</small></button>
+        <div class="mm-kit">
+          <button id="btn-settings" class="btn tt-item" type="button"><span data-t="ui.settings">SETTINGS</span><small data-t="title.setSub">Sound, layout, language</small></button>
+          <button id="btn-credits-t" class="btn tt-item" type="button"><span data-t="ui.credits">CREDITS</span><small data-t="title.aboutSub">The team, the tools and the story</small></button>
+          <a id="lnk-fb-t" class="btn fb tt-item" target="_blank" rel="noopener"><span data-t="ui.feedback">FEEDBACK</span><small data-t="title.fbSub">The SESF Helldivers Discord</small></a>
+          <button id="btn-offline-t" class="btn tt-item" type="button"><span data-t="title.offline">PLAY OFFLINE</span><small id="tt-off-sub" data-t="title.offSub">Download it for your computer, or keep it on your phone</small></button>
+          <a id="lnk-sp-t" class="btn sp tt-item" target="_blank" rel="noopener"><span data-t="ui.support">SUPPORT</span><small data-t="title.spSub">Back the project on GitHub Sponsors</small></a>
+        </div>
+        <p id="tt-hint" class="mm-hint" aria-live="polite"></p>
       </nav>
       <footer class="tt-foot">
-        <p class="fine dev-note"><b data-t="title.devHead"></b> <span data-t="title.devNote"></span></p>
-        <p class="fine fb-note" data-t="title.fbNote"></p>
+        <p id="tt-wiped" class="tt-wiped hidden" role="status"></p>
+        <details class="dev-note"><summary data-t="title.devHead"></summary><span data-t="title.devNote"></span></details>
+        <p class="fine"><span data-t="ui.disclaimer"></span> <span class="ver" id="ver-t"></span></p>
         <p id="best" class="fine"></p>
-        <p class="fine" data-t="ui.disclaimer"></p>
-        <p class="ver" id="ver-t"></p>
       </footer>
     </div>
   </section>

@@ -40,7 +40,7 @@ await page.addInitScript((s) => { try { if (!sessionStorage.getItem('ui19')) { l
 await page.goto(`file://${ROOT}/dist/orbital-fury.html`); await page.waitForTimeout(700);
 
 // ---------------------------------------------------------------- the title
-check('(0.37) the title\'s big window is the tutorial, marked NEW until it has been opened', await page.isVisible('#btn-tutorial') && await page.isVisible('#tut-new') && /LAST STAND ON MARS/.test(await page.textContent('.tt-tut')) && /PLAY TUTORIAL/.test(await page.textContent('#btn-tutorial')));
+check('(0.37) the title has the tutorial, marked NEW until it has been opened', await page.isVisible('#btn-tutorial') && await page.isVisible('#tut-new') && /LAST STAND ON MARS/.test(await page.textContent('#btn-tutorial')) && /TUTORIAL/.test(await page.textContent('#btn-tutorial')));
 check('RESUME shows the saved session\'s next level (started at 5; 0.64: it stays there)', /DIFFICULTY 5/.test(await page.textContent('#btn-resume')), await page.textContent('#btn-resume'));
 await shot('title');
 await tap('#btn-tutorial'); await page.waitForTimeout(400);

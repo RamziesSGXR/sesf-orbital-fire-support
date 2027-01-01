@@ -41,7 +41,7 @@ const order = await ev(() => [...document.querySelectorAll('.tt-menu > .tt-item'
 check('LOAD GAME sits above CAMPAIGN', order.indexOf('btn-load-t') >= 0 && order.indexOf('btn-load-t') < order.indexOf('btn-campaign'), order.join(' '));
 check('LOAD GAME shows with no saves', await ev(() => { const b = document.getElementById('btn-load-t'); return !b.classList.contains('hidden') && b.getClientRects().length > 0; }));
 const tut = await ev(() => { const b = document.getElementById('btn-tutorial'), m = document.getElementById('btn-campaign'), cb = getComputedStyle(b), cm = getComputedStyle(m); return { cls: b.className, bg: cb.backgroundImage === cm.backgroundImage, col: cb.color === cm.color, fs: cb.fontSize === cm.fontSize }; });
-check('PLAY TUTORIAL looks like the other title buttons', !/primary|big/.test(tut.cls) && tut.bg && tut.col && tut.fs, JSON.stringify(tut));
+check('TUTORIAL looks like the other title buttons', !/primary|big/.test(tut.cls) && tut.bg && tut.col && tut.fs, JSON.stringify(tut));
 
 // ---------------------------------------------------------------- a new operation saves itself
 await newOp('Autosave One');
