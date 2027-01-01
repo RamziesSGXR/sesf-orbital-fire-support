@@ -2442,8 +2442,8 @@ export function fillManual() {
 export function buildLangs(cur, onPick) {
   const box = $('langs'); box.innerHTML = '';
   for (const [k, v] of Object.entries(LANGS)) {
-    const b = el('button', 'btn lang' + (k === cur ? ' on' : ''), esc(v.name));
-    b.type = 'button'; b.lang = k; b.setAttribute('aria-pressed', String(k === cur));
+    const b = el('button', 'btn lang' + (k === cur ? ' on' : ''), k === 'zh' ? '中文' : k.toUpperCase());
+    b.type = 'button'; b.lang = k; b.title = v.name; b.setAttribute('aria-label', v.name); b.setAttribute('aria-pressed', String(k === cur));
     b.onclick = () => onPick(k);
     box.appendChild(b);
   }

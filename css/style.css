@@ -2088,118 +2088,13 @@ body.rts.lay-phone.lay-port #hud #tactical #squads .sqb { min-width: 34px; }
 /* ---------- (0.24) title screen: the view from the Super Destroyer ---------- */
 #title-bg { position: fixed; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
 body:has(#s-title.on) #title-bg, body:has(#s-campaign.on) #title-bg { display: block; }
-#s-title, #s-campaign { background: radial-gradient(ellipse 70% 80% at 28% 40%, rgba(1, 4, 6, 0.55), transparent 70%); padding: 0; }
-.ttl {
-  position: relative; width: min(1180px, 100%); margin: auto; padding: clamp(18px, 4vh, 44px) clamp(16px, 4vw, 48px) 18px;
-  display: grid; gap: 18px clamp(24px, 5vw, 72px); text-align: left;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-  grid-template-areas: "head langs" "head deploy" "menu deploy" "foot foot"; grid-template-rows: auto auto 1fr auto;
-}
-.tt-head { grid-area: head; align-self: end; }
+#s-title, #s-campaign { padding: 0; }
+#s-campaign { background: radial-gradient(ellipse 70% 80% at 28% 40%, rgba(1, 4, 6, 0.55), transparent 70%); }
 .tt-eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.32em; color: var(--g-dim); }
-.tt-mark {
-  margin: 0; font: 800 clamp(52px, 9.4vw, 132px)/0.84 var(--mono); letter-spacing: -0.035em; text-transform: uppercase; color: var(--yellow);
-  filter: drop-shadow(0 0 26px rgba(255, 196, 0, 0.28)); text-shadow: none;
-}
-/* the stencil: a bridge cut through each word */
-.tt-mark span {
-  display: block; width: fit-content; background: linear-gradient(180deg, #fffbd0 0%, #ffe600 42%, #ffae00 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-mask-image: linear-gradient(180deg, #000 0 51%, transparent 51% 56%, #000 56%); mask-image: linear-gradient(180deg, #000 0 51%, transparent 51% 56%, #000 56%);
-}
-.tt-mark span + span { margin-left: 0.62em; }
-.tt-tag { margin: 12px 0 0; color: var(--g); font-size: 14px; letter-spacing: 0.12em; }
-.tt-langs { grid-area: langs; justify-self: end; align-self: start; margin: 0; }
-.tt-deploy {
-  grid-area: deploy; align-self: start; position: relative; padding: 22px 20px 20px; text-align: center;
-  background: linear-gradient(180deg, rgba(4, 18, 10, 0.86), rgba(2, 10, 6, 0.9)); border: 1px solid var(--line); border-radius: 2px 2px 10px 10px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-}
-/* hazard stripes along the top of the deployment console */
-.tt-deploy::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 7px; background: repeating-linear-gradient(-45deg, var(--yellow) 0 9px, #12120a 9px 18px); }
-.tt-h { margin: 0 0 14px; font-size: 15px; letter-spacing: 0.24em; color: #fff; text-align: left; }
-.tt-deploy .field { justify-content: space-between; margin: 0 0 14px; }
-.tt-deploy .field input { flex: 1; width: auto; min-width: 0; }
-.tt-deploy .diff-h { text-align: left; }
-.tt-deploy .diff-row, .tt-deploy .enemy-row { max-width: none; }
-.tt-deploy .diff-note { max-width: none; text-align: left; min-height: 0; }
-.tt-play { margin-top: 6px; }     /* (0.46) the tutorial's button looks like the menu's */
-.tt-menu { grid-area: menu; display: flex; flex-direction: column; gap: 4px; max-width: 440px; align-self: start; }
-.tt-menu .tt-item, .tt-deploy .tt-item {
-  display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; width: 100%; text-align: left; text-decoration: none;
-  padding: 9px 14px 9px 16px; border: 0; border-left: 3px solid rgba(var(--g-rgb), 0.25); border-radius: 0;
-  background: linear-gradient(90deg, rgba(2, 14, 8, 0.82), rgba(2, 14, 8, 0.25)); color: var(--g); font-size: 14px; letter-spacing: 0.1em;
-  transition: border-color 0.12s, background 0.12s, color 0.12s, padding 0.12s;
-}
-.tt-item small { grid-column: 1 / -1; font-size: 11px; letter-spacing: 0.03em; color: var(--g-dim); opacity: 1; margin-top: 2px; }
-.tt-item i { justify-self: start; white-space: nowrap; font-style: normal; font-size: 9.5px; padding: 1px 6px; border-radius: 2px; letter-spacing: 0.1em; }
-.tt-menu .tt-item:hover, .tt-menu .tt-item:focus-visible, .tt-deploy .tt-item:hover, .tt-deploy .tt-item:focus-visible { border-left-color: var(--yellow); color: var(--yellow); background: linear-gradient(90deg, rgba(40, 36, 0, 0.75), rgba(2, 14, 8, 0.2)); padding-left: 22px; }
-.tt-item:focus-visible { outline: 1px solid var(--yellow); outline-offset: 2px; }
-.tt-item.hidden { display: none; }
-.tt-menu .tt-resume { border-left-color: var(--yellow); color: var(--yellow); font-weight: 700; display: block; }
-.tt-dev { color: #ffb020; border: 1px solid rgba(255, 176, 32, 0.7); }
-.tt-item.fb { color: var(--g); }
-.tt-item.fb:hover, .tt-item.fb:focus-visible { color: var(--yellow); }
-.tt-foot { grid-area: foot; max-width: 760px; }
-.tt-foot .fine, .tt-foot .ver { text-align: left; margin-left: 0; }
-.tt-foot .fb-note { max-width: none; }
-/* (0.53.5) the development note: saves can reset, and they live in this browser only */
-.tt-foot .dev-note { max-width: none; padding: 4px 0 4px 9px; border-left: 2px solid rgba(255, 176, 32, 0.8); color: #e8c27a; }
-.tt-foot .dev-note b { color: #ffb020; letter-spacing: 0.06em; }
-/* the wordmark comes in once: the stencil resolves, then the fire control comes up */
-@media (prefers-reduced-motion: no-preference) {
-  #s-title.on .tt-mark span { animation: tt-stamp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  #s-title.on .tt-mark span + span { animation-delay: 0.12s; }
-  #s-title.on .tt-deploy, #s-title.on .tt-menu { animation: tt-up 0.5s 0.35s ease-out both; }
-}
 @keyframes tt-stamp { from { opacity: 0; letter-spacing: 0.2em; filter: blur(6px); } to { opacity: 1; letter-spacing: -0.035em; filter: none; } }
-@keyframes tt-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-/* narrow: one column, the deployment console straight after the name */
-@media (max-width: 860px) {
-  .ttl { grid-template-columns: minmax(0, 1fr); grid-template-areas: "langs" "head" "deploy" "menu" "foot"; gap: 16px; padding-top: 14px; }
-  .tt-langs { justify-self: start; }
-  .tt-menu { max-width: none; }
-  .tt-mark { font-size: clamp(46px, 17vw, 96px); }
-}
-/* short and wide (a phone held sideways): two columns, a smaller name */
-@media (max-height: 520px) and (min-width: 600px) {
-  .ttl { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); grid-template-areas: "head deploy" "menu deploy" "langs deploy" "foot foot"; gap: 10px 28px; padding: 14px 20px; }
-  .tt-mark { font-size: clamp(38px, 11vh, 60px); }
-  .tt-tag { margin-top: 6px; font-size: 12px; }
-  .tt-langs { justify-self: start; }
-  .tt-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .tt-menu .tt-item, .tt-deploy .tt-item { padding: 6px 10px; font-size: 12px; align-items: center; }
-  .tt-item i { font-size: 8.5px; padding: 0 4px; }
-  .tt-item small { display: none; }
-  .tt-deploy { padding: 16px 14px 14px; }
-  .tt-deploy .diff-note { display: none; }
-  .tt-tag, .tt-foot .fb-note { display: none; }      /* (0.35: so it all fits without scrolling) */
-  .ttl { gap: 8px 24px; padding: 8px 18px; }
-  .tt-deploy .field { margin-bottom: 8px; }
-  .tt-foot .fine, .tt-foot .ver { font-size: 10px; margin: 1px 0; }
-}
-/* (0.35) a phone held upright: the whole title on one screen, no scrolling. The long notes under the difficulty and the enemy
-   go (the level's name stays), the name sits on one line, and the menu is two buttons to a row */
 @media (max-width: 600px) and (min-height: 521px) {
-  .ttl { gap: 9px; padding: max(10px, env(safe-area-inset-top)) 14px max(8px, env(safe-area-inset-bottom)); }
-  .tt-langs .btn { min-height: 30px; padding: 3px 10px; font-size: 12px; }
   .tt-eyebrow { margin-bottom: 3px; font-size: 10px; letter-spacing: 0.26em; }
-  .tt-mark { font-size: clamp(30px, 10.6vw, 46px); line-height: 0.95; }
-  .tt-mark span { display: inline-block; }
-  .tt-mark span + span { margin-left: 0.4em; }
-  .tt-tag { display: none; }
-  .tt-deploy { padding: 14px 12px 12px; }
-  .tt-h { margin-bottom: 8px; font-size: 13px; }
-  .tt-deploy .field { margin-bottom: 8px; }
-  .tt-deploy .diff-note { display: none; }
   .diff-row .btn.dl { min-height: 32px; }
-  .tt-play { min-height: 46px; margin-top: 4px; font-size: 18px; }
-  .tt-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-  .tt-menu .tt-item, .tt-deploy .tt-item { min-height: 40px; padding: 7px 10px; font-size: 11.5px; align-items: center; }
-  .tt-menu .tt-resume, .tt-menu #btn-campaign, .tt-menu .tut-b { grid-column: 1 / -1; }
-  .tt-item small { display: none; }
-  .tt-item i { font-size: 8.5px; padding: 0 4px; }
-  .tt-foot .fb-note { display: none; }
-  .tt-foot .fine, .tt-foot .ver { margin: 2px 0; font-size: 10px; }
 }
 
 /* ---------- (0.24) the campaign ---------- */
@@ -2339,13 +2234,11 @@ body.rts #hud #topmid #ask.anchored.below::after { bottom: auto; top: -7px; bord
   body:not(.touch) .cp-story p { font-size: 13px; line-height: 1.55; margin-bottom: 8px; }
   body:not(.touch) .cp-ch { padding: 9px 12px; }
   body:not(.touch) .set-row { padding: 7px 2px; }
-  body:not(.touch) .tt-mark { font-size: clamp(52px, min(9.4vw, 15vh), 132px); }
   body:not(.touch) .cp { padding-top: 10px; padding-bottom: 10px; }
   body:not(.touch) .cp-back { margin-bottom: 8px; }
   body:not(.touch) #s-brief .r-line { padding: 5px 4px; min-height: 28px; }
   body:not(.touch) #s-brief .progress { margin: 8px 0 6px; }
   body:not(.touch) #s-brief #b-strats { margin-top: 6px; }
-  body:not(.touch) .tt-menu .tt-item, body:not(.touch) .tt-deploy .tt-item { padding-top: 7px; padding-bottom: 7px; }
 }
 
 /* (0.27.3) GO INSIDE over a building a squad was just sent to (instead of a question) */
@@ -2448,11 +2341,7 @@ body.rts.lay-phone #hud #selpanel .tc-sel:has(.ts-doors) .ts-h i, body.rts.lay-p
 body.rts.lay-phone #hud #selpanel .tc-sel:has(.ts-doors) .ts-hp { width: 32px; }
 body.rts.lay-phone #hud #selpanel .tsd { padding: 0 6px; letter-spacing: 0.02em; }
 
-/* ---------- (0.37) the title: the tutorial in the big window, QUICK PLAY under CAMPAIGN; NEW OPERATION; the campaign's progress ---------- */
-.tt-tut .tt-h { display: flex; align-items: center; gap: 10px; }
-.tt-new { font-style: normal; font-size: 10px; letter-spacing: 0.12em; padding: 2px 7px; border-radius: 2px; background: var(--yellow); color: #111; }
-.tt-tut-n { margin: 0 0 8px; text-align: left; font: 800 clamp(22px, 2.6vw, 30px)/1.05 var(--mono); letter-spacing: 0.02em; color: var(--yellow); }
-.tt-tut-p { margin: 0 0 14px; text-align: left; font-size: 13px; line-height: 1.55; color: #e6fff0; }
+/* ---------- (0.37) NEW OPERATION; the campaign's progress ---------- */
 .lockcard { max-height: calc(100dvh - 24px); overflow-y: auto; width: min(94vw, 520px); }
 .lock-sub { margin: 0 auto 12px; max-width: 460px; font-size: 12.5px; line-height: 1.5; color: var(--g-dim); }
 .lock-who { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 0 0 12px; }
@@ -2472,20 +2361,10 @@ body.rts.lay-phone #hud #selpanel .tsd { padding: 0 6px; letter-spacing: 0.02em;
 .cp-ch p.cp-teach { color: #9fd3ff; font-size: 11.5px; }
 @media (max-width: 560px) { .cp-ch .cp-btns { grid-column: 1 / -1; grid-row: auto; flex-direction: row; flex-wrap: wrap; } }
 @media (max-width: 600px) and (min-height: 521px) {
-  .tt-tut-n { font-size: 22px; margin-bottom: 4px; }
-  .tt-tut-p { font-size: 12px; margin-bottom: 8px; line-height: 1.45; }
-  .tt-menu { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .tt-menu .tt-item { grid-column: span 2; }
-  .tt-menu .tt-resume, .tt-menu #btn-campaign, .tt-menu #btn-play { grid-column: 1 / -1; }
   .lockcard { padding: 14px 12px 12px; }
   .lockcard h2 { margin-bottom: 4px; }
   .lock-sub { margin-bottom: 8px; font-size: 12px; }
   .lockcard .lock-rules { font-size: 11.5px; }
-}
-@media (max-height: 520px) and (min-width: 600px) {
-  .tt-tut-p { font-size: 11.5px; margin-bottom: 8px; }
-  .tt-tut-n { font-size: 20px; margin-bottom: 4px; }
-  .tt-menu .tt-resume, .tt-menu #btn-campaign, .tt-menu #btn-play { grid-column: 1 / -1; }
 }
 /* NEW OPERATION on a computer: the choices on the left, how an operation works and START on the right, all on one screen */
 @media (min-width: 900px) {
@@ -2507,11 +2386,8 @@ body.rts.lay-phone #hud #selpanel .tsd { padding: 0 6px; letter-spacing: 0.02em;
   #s-lock .lock-names { padding: 4px 8px; font-size: 10px; letter-spacing: 0.06em; min-height: 36px; white-space: nowrap; }
 }
 /* (0.37) SUPPORT: GitHub Sponsors, on the title menu and the credits */
-.tt-item.sp { color: #ff9fd0; }
-.tt-item.sp:hover, .tt-item.sp:focus-visible { color: var(--yellow); }
 .cr-sp h4 { color: #ff9fd0; }
 .btn.sp:not(.tt-item) { border-color: rgba(255, 159, 208, 0.7); color: #ffb8dc; }
-@media (max-width: 600px) and (min-height: 521px) { .tt-menu .tt-item { grid-column: span 3; } }
 /* (0.37) the campaign on a computer: the progress line under the notice, five chapters that start at the top (the screen scrolls
    when they do not all fit, so BACK is always in reach), each a little tighter */
 @media (min-width: 1000px) {
@@ -2636,7 +2512,6 @@ body.touch .desk-only { display: none !important; }     /* (0.50.1) desktop-only
 }
 
 /* (0.53) the one-time note that old saves were cleared */
-.tt-wiped { margin: 6px 0 10px; padding: 8px 12px; border: 1px solid rgba(255, 210, 58, 0.5); background: rgba(255, 210, 58, 0.08); color: #ffe27a; font-size: 12px; max-width: 640px; }
 
 /* (0.53.9) phones (and any short window): the credits, coin, loadout, rank and tabs above the list used to squeeze the list to a
    strip a line high, with no way to scroll it. There the whole armory page scrolls instead, the list at its full length, and the
@@ -2885,7 +2760,7 @@ body {
 .tabpane .item.owned[class*="sec-"] { border-color: var(--st-have); }
 .tabpane .item.fresh[class*="sec-"] { border-color: var(--st-pay); }
 .item .it-main { flex: 1; min-width: 0; cursor: pointer; }
-.item .it-top { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 6px; text-align: center; }
+.item .it-top { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; padding-top: 6px; text-align: center; }
 .item .it-top:focus-visible { outline: 2px solid var(--st-pay); outline-offset: 2px; }
 .item .it-name { font-size: 12.5px; line-height: 1.2; min-height: 2.4em; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
 .item .it-name > span { margin: 0; } .item .it-name .newc { align-self: center; margin-top: 2px; border-radius: 0; }
@@ -2962,3 +2837,102 @@ body.rts.lay-phone #hud #weapons .wbtn.gun-w .sub, body.rts.lay-phone #hud #weap
 /* before the mission's first troops: only SEAF DROP, no greyed-out orders */
 body #hud #tactical.no-troops #squads#squads, #hud #tactical.no-troops .tac-sq.tac-sq.tac-sq { display: none !important; }
 #hud #tactical.no-troops .tco:not(.seaf):not(.pause) { visibility: hidden; }
+
+/* =====================================================================================================================
+   (0.65) The main menu: the name, the entries as a stratagem list (an icon, a name, its arrows) and the gunsight beside them.
+   Flat ink colours, no glow. The sight itself is drawn on #title-bg, in the room .mm-sight leaves (js/render/titlebg.js);
+   the icons, arrows and the name come from js/titlemenu.js. Everything fits without scrolling, on a phone too.
+   ===================================================================================================================== */
+#s-title { --ink: #0b0d0c; --bone: #ece6d2; --am: #f5d547; --hand: "Chakra Petch", "Share Tech Mono", ui-monospace, "Segoe UI", sans-serif; --ic: clamp(40px, 7.6vh, 66px); overflow-x: hidden; background: none; }
+#s-title::before { content: ''; position: fixed; inset: 0 auto 0 0; width: min(620px, 60vw); background: linear-gradient(90deg, rgba(7, 9, 10, 0.92) 55%, transparent); pointer-events: none; }
+.ttl {
+  position: relative; box-sizing: border-box; width: 100%; max-width: 1760px; min-height: 100%; margin: auto; text-align: left;
+  padding: max(clamp(16px, 4vh, 44px), env(safe-area-inset-top)) max(clamp(20px, 4.5vw, 84px), env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(clamp(20px, 4.5vw, 84px), env(safe-area-inset-left));
+  display: grid; gap: clamp(12px, 2.6vh, 28px) clamp(20px, 4vw, 70px);
+  grid-template-columns: minmax(330px, clamp(330px, 31vw, 480px)) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head sight" "menu sight" "foot sight";
+}
+.tt-head { grid-area: head; }
+.mm-mark { position: relative; margin: 0; width: min(100%, 52vh); line-height: 1; }
+.mm-logo { display: block; width: 100%; height: auto; } .mm-logo .a { fill: var(--bone); } .mm-logo .b { fill: var(--am); }
+.mm-eye { position: absolute; left: 0; bottom: 0; width: 38%; height: 47%; display: flex; align-items: flex-end; text-wrap: balance; color: var(--bone); font: 600 clamp(9px, 1.55vh, 14px)/1.25 var(--hand); letter-spacing: 0.1em; text-transform: uppercase; }
+.tt-langs { grid-area: sight; justify-self: end; align-self: start; z-index: 1; margin: 0; display: flex; gap: 2px; }
+#s-title .lang { min-width: 44px; min-height: 40px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; clip-path: none; background: none; box-shadow: none; color: var(--bone); opacity: 0.6; font: 600 13px/1 var(--hand); }
+#s-title .lang:hover { opacity: 1; } #s-title .lang.on { opacity: 1; color: var(--am); border-bottom-color: var(--am); }
+.mm-sight { grid-area: sight; align-self: stretch; margin: clamp(6px, 2vh, 20px) 0; }
+#s-title.aim { cursor: none; }
+
+.tt-menu { grid-area: menu; align-self: center; display: flex; flex-direction: column; gap: 2px; }
+#s-title .tt-item { box-sizing: border-box; border: 0; border-radius: 0; clip-path: none; box-shadow: none; background: none; color: var(--bone); text-align: left; text-decoration: none; font-family: var(--hand); text-transform: uppercase; }
+#s-title .tt-item.hidden { display: none; }
+#s-title .tt-item > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#s-title .mm-go { position: relative; display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: 1fr 1fr; align-items: center; column-gap: 14px; width: 100%; min-height: clamp(50px, 8.8vh, 78px); padding: 5px 10px 5px 5px; }
+#s-title .mm-ic { grid-row: 1 / -1; display: grid; place-items: center; width: var(--ic); height: var(--ic); color: var(--am); background: #1a1e1b; border: 2px solid currentColor; }
+#s-title .mm-ic svg { width: 68%; height: 68%; display: block; }
+#s-title .mm-go > span { align-self: end; font-size: clamp(16px, min(3.1vh, 2vw), 28px); font-weight: 700; line-height: 1; letter-spacing: 0.03em; white-space: nowrap; }
+#s-title .mm-go > i { align-self: end; justify-self: start; font: 600 10px/1 var(--hand); letter-spacing: 0.06em; white-space: nowrap; }
+.mm-code { grid-column: 2 / -1; grid-row: 2; align-self: start; display: flex; gap: 3px; margin-top: 6px; color: rgba(236, 230, 210, 0.55); }
+.mm-code svg { width: clamp(13px, 2vh, 18px); height: clamp(13px, 2vh, 18px); display: block; }
+.mm-code .lit { color: var(--am); }
+#s-title .tt-dev { padding: 2px 5px; color: var(--ink); background: #b9b39d; } #s-title .tt-new { padding: 2px 5px; color: var(--ink); background: var(--am); }
+#s-title .mm-run { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* picked out: the whole entry turns over to ink on amber */
+#s-title .mm-go:hover, #s-title .mm-go:focus-visible, #s-title .mm-go.dial, #s-title .tt-resume { background: var(--am); color: var(--ink); outline: 0; }
+#s-title .mm-go:hover .mm-ic, #s-title .mm-go:focus-visible .mm-ic, #s-title .mm-go.dial .mm-ic, #s-title .tt-resume .mm-ic { background: var(--ink); border-color: var(--ink); }
+.mm-go:hover .mm-code, .mm-go:focus-visible .mm-code, .mm-go.dial .mm-code, .tt-resume .mm-code { color: rgba(11, 13, 12, 0.5); }
+.mm-go.dial .mm-code .lit { color: var(--ink); }
+#s-title .mm-go:hover .tt-new, #s-title .mm-go:focus-visible .tt-new, #s-title .mm-go.dial .tt-new { background: var(--ink); color: var(--am); }
+#s-title .tt-resume:hover, #s-title .tt-resume:focus-visible { background: #fff0a0; }
+#s-title .mm-go:focus-visible, .mm-kit .tt-item:focus-visible { outline: 2px solid var(--bone) !important; outline-offset: 2px; }
+#s-title .mm-go.dim { opacity: 0.35; } #s-title .mm-go.called { background: #fff; }
+.mm-kit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: clamp(8px, 1.8vh, 18px); }
+#s-title .mm-kit .tt-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; min-height: 48px; padding: 6px 1px; text-align: center; }
+#s-title .mm-kit .mm-ic { width: 22px; height: 22px; border: 0; background: none; color: inherit; } #s-title .mm-kit .mm-ic svg { width: 100%; height: 100%; }
+.mm-kit span { font-size: 10.5px; font-weight: 600; line-height: 1.15; letter-spacing: 0.02em; }
+#s-title .mm-kit .tt-item:hover, #s-title .mm-kit .tt-item:focus-visible { color: var(--am); }
+#s-title .mm-kit .sp .mm-ic { color: #ff9fd0; }
+.mm-hint { min-height: 2.6em; margin: 6px 0 0; color: var(--bone); font: 500 13px/1.3 var(--hand); letter-spacing: 0.01em; }
+
+.tt-foot { grid-area: foot; color: rgba(236, 230, 210, 0.62); }
+#s-title .tt-foot .fine { margin: 3px 0 0; max-width: none; text-align: left; color: inherit; font-size: 10.5px; line-height: 1.35; } .tt-foot .fine:empty { display: none; }
+#s-title .tt-foot .ver { display: inline; margin: 0; color: var(--bone); font-size: inherit; letter-spacing: 0.04em; white-space: nowrap; }
+.dev-note { font-size: 11px; line-height: 1.4; color: #e8c27a; } .dev-note summary { cursor: pointer; width: fit-content; padding: 4px 0; font-weight: 700; letter-spacing: 0.04em; }
+.tt-wiped { margin: 0 0 6px; padding: 7px 10px; border-left: 3px solid var(--am); background: #1a1e1b; color: var(--bone); font-size: 11.5px; line-height: 1.35; }
+
+/* a phone held upright, a narrow window: the name and the languages, the sight, then the entries two to a row */
+@media (max-aspect-ratio: 1/1) and (min-height: 521px), (max-width: 599px) {
+  #s-title::before { inset: auto 0 0 0; width: auto; height: 250px; background: linear-gradient(0deg, rgba(7, 9, 10, 0.94) 60%, transparent); }
+  .ttl { min-height: 100%; height: 100%; gap: 8px 12px; padding: max(12px, env(safe-area-inset-top)) 14px max(8px, env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "head langs" "sight sight" "menu menu" "foot foot"; }
+  .mm-mark { width: min(100%, 34vh); } .mm-eye { font-size: clamp(7.5px, 2.1vw, 12px); letter-spacing: 0.05em; }
+  .tt-langs { grid-area: langs; display: grid; grid-template-columns: 1fr 1fr; }
+  .mm-sight { margin: 4px 0; min-height: 0; }
+  .tt-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-self: end; }
+  .tt-resume, .mm-kit, .mm-hint { grid-column: 1 / -1; }
+  #s-title .mm-go { min-height: 48px; column-gap: 9px; padding: 4px 4px 4px 4px; grid-template-columns: auto minmax(0, 1fr) auto; background: rgba(26, 30, 27, 0.92); }
+  #s-title .tt-resume { background: var(--am); }
+  #s-title { --ic: clamp(40px, 6vh, 50px); } #s-title .mm-go > span { font-size: clamp(11px, 3.7vw, 22px); letter-spacing: 0; }
+  .mm-code svg { width: 12px; height: 12px; } .mm-code { gap: 2px; margin-top: 5px; }
+  #s-title .mm-go > .tt-dev, #s-title .mm-go > .tt-new { z-index: 1; position: absolute; top: -5px; right: 3px; font-size: 7.5px; padding: 2px 3px; letter-spacing: 0; }
+  .mm-kit { margin-top: 2px; } .mm-kit span { font-size: 9.5px; }
+  .mm-hint { min-height: 0; margin: 2px 0 0; font-size: 12px; } .mm-hint:empty { display: none; }
+  #s-title .tt-foot .fine { font-size: 9px; margin-top: 1px; } .dev-note { font-size: 10px; } .dev-note summary { padding: 2px 0; }
+}
+@media (max-width: 350px) { #s-title { --ic: 34px; } #s-title .mm-go { column-gap: 7px; } }
+/* a phone held sideways: the same two to a row on the left, the sight on the right */
+@media (max-height: 520px) and (min-width: 600px) {
+  .ttl { height: 100%; gap: 6px 20px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  #s-title::before { width: 64vw; }
+  .mm-mark { width: min(200px, 48vh); } .mm-eye { font-size: 7.5px; letter-spacing: 0.04em; }
+  .tt-langs { grid-area: head; align-self: start; display: grid; grid-template-columns: 1fr 1fr; }
+  .mm-sight { margin: 0; }
+  .tt-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .tt-resume, .mm-kit, .mm-hint { grid-column: 1 / -1; }
+  #s-title .mm-go { min-height: 46px; column-gap: 9px; padding: 3px; grid-template-columns: auto minmax(0, 1fr) auto; background: rgba(26, 30, 27, 0.92); }
+  #s-title .tt-resume { background: var(--am); }
+  #s-title { --ic: 38px; } #s-title .mm-go > span { font-size: 15px; letter-spacing: 0; }
+  .mm-code svg { width: 11px; height: 11px; } .mm-code { gap: 2px; margin-top: 4px; }
+  #s-title .mm-go > .tt-dev, #s-title .mm-go > .tt-new { z-index: 1; position: absolute; top: -5px; right: 3px; font-size: 7.5px; padding: 2px 3px; letter-spacing: 0; }
+  .mm-kit { margin-top: 0; } #s-title .mm-kit .tt-item { min-height: 42px; gap: 3px; padding: 4px 1px; } #s-title .mm-kit .mm-ic { width: 18px; height: 18px; } .mm-kit span { font-size: 9px; }
+  .mm-hint { min-height: 0; margin: 0; font-size: 11px; } .mm-hint:empty { display: none; }
+  #s-title .tt-foot .fine { font-size: 8.5px; margin: 0; } .dev-note { font-size: 9.5px; } .dev-note summary { padding: 1px 0; }
+}

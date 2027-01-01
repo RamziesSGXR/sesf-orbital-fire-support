@@ -2,6 +2,14 @@
 
 Every change to Orbital Fury, newest first. The guide to the game is in the [README](README.md).
 
+**A new main menu (0.65).**
+- **Look down the gunsight.** The title shows what the game is: four Helldivers from straight above, and bugs, bots or squids coming for them. The ship fires by itself. Click or tap inside the sight and the shell lands there instead.
+- **Call it in.** Each entry has its icon and its arrows, with the codes you know from Helldivers 2. On a keyboard, dial them with the arrow keys or `W` `A` `S` `D`: Reinforce resumes, Resupply loads a game, the flag is the campaign, Orbital Precision Strike is Quick Play and the SOS Beacon is the tutorial.
+- **Fewer words.** Settings, credits, feedback, offline play and support are a row of icons. One line under the menu says what the entry you point at does. The note about saves opens from **IN ACTIVE DEVELOPMENT**.
+- It all fits on one screen without scrolling, on a phone held either way too.
+
+(Under the hood: `js/titlemenu.js`, `js/render/titlebg.js`, the last block of `css/style.css`; test: `test/ui24.mjs`.)
+
 **A fresh start for everyone (0.64).** This version changes too much to carry old games over, so saved operations, campaign progress, the score list and SESF coins are cleared, once. Settings, names and keys are kept. Save codes from older versions no longer load.
 
 **Every stratagem of Helldivers 2 (0.64).** For the squad and for you:

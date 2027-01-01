@@ -36,9 +36,28 @@ await ev(() => { document.getElementById('s-title').scrollTop = 0; }); await pag
 const bg = await ev(() => { const c = document.getElementById('title-bg'), x = c.getContext('2d'); if (!c.width || getComputedStyle(c).display === 'none') return -1;
   const d = x.getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < d.length; i += 400) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++; return lit; });
 check('the view from orbit is drawn behind it', bg > 20, `${bg} lit samples`);
-const boxes = await ev(() => ['.tt-head', '.tt-deploy', '.tt-menu', '.tt-langs'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { q, l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
+const boxes = await ev(() => ['.mm-logo', '.mm-sight', '.tt-menu', '.tt-langs'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { q, l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
 const hit = []; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) hit.push(`${a.q}/${b.q}`); }
-check('the name, the console, the menu and the languages do not overlap', hit.length === 0, hit.join(' ') || 'clear');
+// (on a computer the languages sit in the empty corner beside the round sight, inside its square)
+check('the name, the gunsight, the menu and the languages do not overlap', hit.filter((h) => h !== '.mm-sight/.tt-langs').length === 0, hit.join(' ') || 'clear');
+// (0.65) the gunsight, and the menu called down like stratagems
+const fits = await ev(() => { const s = document.getElementById('s-title'); return { scroll: s.scrollHeight - s.clientHeight, small: [...s.querySelectorAll('.tt-item:not(.hidden), .lang')].filter((b) => b.getBoundingClientRect().height < 40).map((b) => b.id || b.lang), bare: [...s.querySelectorAll('.tt-item')].filter((b) => !b.querySelector('.mm-ic svg')).map((b) => b.id), codes: [...s.querySelectorAll('.mm-go')].filter((b) => b.querySelectorAll('.mm-code svg').length < 3).map((b) => b.id) }; });
+check('(0.65) the whole menu is on one screen, every entry has its icon, every way in has its arrows, all big enough to tap', fits.scroll <= 1 && !fits.small.length && !fits.bare.length && !fits.codes.length, JSON.stringify(fits));
+const shotAt = await ev(() => { const r = document.getElementById('mm-sight').getBoundingClientRect(), q = Math.min(r.width, r.height) / 2; return { x: r.left + r.width / 2 + q * 0.4, y: r.top + r.height / 2 - q * 0.4 }; });
+const pix = () => ev((p) => { const c = document.getElementById('title-bg'), k = c.width / innerWidth, d = c.getContext('2d').getImageData(Math.round((p.x - 8) * k), Math.round((p.y - 8) * k), Math.round(16 * k), Math.round(16 * k)).data; let hot = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 215 && d[i + 2] < 215) hot++; return hot / (d.length / 4); }, shotAt);
+if (touch) await page.touchscreen.tap(shotAt.x, shotAt.y); else await page.mouse.click(shotAt.x, shotAt.y);
+let hot = 0; for (let i = 0; i < 14; i++) { await page.waitForTimeout(70); hot = Math.max(hot, await pix()); }
+check('(0.65) a click or a tap in the gunsight brings a shell down there', hot > 0.4, `${Math.round(hot * 100)}% fire`);
+if (!touch) {
+  for (const k of ['ArrowDown', 'ArrowUp', 'KeyS']) await page.keyboard.press(k);
+  check('(0.65) dialling the arrows picks out the entry', await ev(() => document.getElementById('btn-campaign').classList.contains('dial') && document.getElementById('btn-play').classList.contains('dim')));
+  await page.keyboard.press('ArrowUp'); await page.waitForTimeout(500);
+  check('(0.65) ...and the last one opens it', await page.isVisible('#s-campaign'));
+  await page.click('#cp-back'); await page.waitForTimeout(300);
+  await page.click('#btn-settings'); await page.waitForTimeout(200); for (const k of ['KeyS', 'KeyW', 'KeyS', 'KeyW']) await page.keyboard.press(k); await page.waitForTimeout(400);
+  check('(0.65) nothing is dialled while a panel is open over the menu', !(await page.isVisible('#s-campaign')));
+  await page.click('#btn-settings-close'); await page.waitForTimeout(200);
+}
 const wide = await ev(() => document.documentElement.scrollWidth <= innerWidth + 1);
 check('nothing runs off the side', wide);
 const label = await ev(() => document.getElementById('btn-campaign').textContent);

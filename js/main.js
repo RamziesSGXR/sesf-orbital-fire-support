@@ -17,7 +17,8 @@ import { soundSources, resetScape } from './soundscape.js';
 import { Music } from './music.js';
 import { musicCredits } from './data/tracks.js';
 import * as S from './session.js';
-import { startTitleBg } from './render/titlebg.js';
+import { startTitleBg, titleAim, titleFire, titleLayout } from './render/titlebg.js';
+import { setupMenu } from './titlemenu.js';
 import { STORY, CAST, chapterFor } from './data/story.js';
 import { castLines, CastRadio, RadioLog, aarMission, aarSession, aarStand } from './campaign.js';
 import { feedEnd, feedOn, feedFeedback, feedbackCan, FB_MAX } from './feed.js';
@@ -1080,6 +1081,17 @@ hud.onPlaceTurn = () => { audio.unlock(); placeTurn(Math.PI / 4); };      // (0.
 hud.onPlaceShape = () => { audio.unlock(); placeShapeToggle(); };
 
 // ---------------- screens and flow ----------------
+// (0.65) the main menu: its arrows can be dialled like a stratagem, and the gunsight beside it takes a click or a tap as an order to fire
+const menu = setupMenu({
+  shown: () => state === 'title' && $('s-title').classList.contains('on') && !document.querySelector('.screen.overlay.on'),
+  snd: { tap: () => audio.click(), call: () => audio.stratCall(), no: () => audio.deny() },
+});
+{
+  const scr = $('s-title'), free = (e) => !e.target.closest('button, a, summary, details');
+  scr.addEventListener('pointermove', (e) => scr.classList.toggle('aim', free(e) && titleAim(e.clientX, e.clientY)));
+  scr.addEventListener('pointerleave', () => { titleAim(-1, -1); scr.classList.remove('aim'); });
+  scr.addEventListener('pointerdown', (e) => { if (free(e) && titleFire(e.clientX, e.clientY, () => { if (state === 'title') audio.boom(22, 0.5); })) audio.click(); });
+}
 function toTitle() {
   if (briefCtl) { briefCtl.cancel(); briefCtl = null; }
   state = 'title'; paused = false; soft = false; mission = null; bot = null; clearPlan();
@@ -1088,11 +1100,15 @@ function toTitle() {
   const saved = S.load('session', null);
   const rb = $('btn-resume');
   rb.classList.toggle('hidden', !resumable(saved));
-  if (saved && saved.missions) rb.textContent = t('title.resume', { op: S.opOf(saved).replace(/^Operation\s+/i, '').toUpperCase(), n: saved.missions.length, score: S.fmtNum(saved.score), d: S.levelNow(saved) });
+  if (saved && saved.missions) {
+    const o = { op: S.opOf(saved).replace(/^Operation\s+/i, '').toUpperCase(), n: saved.missions.length, score: S.fmtNum(saved.score), d: S.levelNow(saved) };
+    $('tt-rs-sub').textContent = o.op; $('tt-rs-full').textContent = t('title.resume', o);
+  }
   $('tt-cp-sub').textContent = campSub(); drawLoadBtn();
   UI.buildLangs(getLang(), pickLang);
   drawDiff();
   $('tut-new').classList.toggle('hidden', !!S.load('tutSeen', false));      // (0.19) NEW on the tutorial until it has been opened
+  menu.say(''); menu.reset(); titleLayout();
   if (tut) { tut.close(); tut = null; }
   lsReset();
   if (!renderer.terrain) setTimeout(() => buildFor('ice', 4242), 30);
@@ -2049,9 +2065,9 @@ for (const a of document.querySelectorAll('a.sp')) { a.href = C.share.sponsorUrl
     btn.addEventListener('click', async () => {
       audio.click();
       if (phone() && ask) { ask.prompt(); try { await ask.userChoice; } catch (e) { /* */ } ask = null; return; }
-      if (phone()) { if (sub) sub.textContent = t(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'title.offIos' : 'title.offPhone'); return; }
+      if (phone()) { if (sub) menu.say(sub.textContent = t(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'title.offIos' : 'title.offPhone')); return; }
       const a = document.createElement('a'); a.href = /Windows/.test(navigator.userAgent) ? C.share.offlineWin : C.share.offlineUrl; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-      if (sub) sub.textContent = t('title.offPc');
+      if (sub) menu.say(sub.textContent = t('title.offPc'));
     });
   }
 }
