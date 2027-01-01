@@ -742,7 +742,7 @@ export function updateStrat(m, dt) {
     const ctx = ctxs[key] || (ctxs[key] = buildCtx(m, d.shared ? null : team.hd));
     const tgt = choose(m, g, ctx);
     if (!tgt) continue;
-    // a commander's jammer: nothing can be called down inside it, and nobody standing in it can call at all
+    // a jammer site: nothing can be called down inside it, and nobody standing in it can call at all
     const caller = stratOwner(m, g);
     if (jammedAt(m, tgt.x, tgt.y, 4) || (caller && jammedAt(m, caller.x, caller.y))) { m.stats.jammed = (m.stats.jammed || 0) + 1; continue; }
     if (!ctx.panic && m.rng.next() > 0.7) continue;   // not every opportunity gets taken the instant it appears (but a runner calls at once)

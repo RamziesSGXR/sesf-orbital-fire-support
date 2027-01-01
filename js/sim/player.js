@@ -321,9 +321,8 @@ function landUtil(m, u) {
 export function fireSlot(m, idx) {
   const p = m.player, s = p.slots[idx];
   if (!s || s.type === 'empty') return false;
-  { const j = s.type !== 'nuke' && s.type !== 'gun' ? jammedAt(m, p.aimX, p.aimY) : null;     // a commander jams the ground round it; (0.37) so does a jammer site
-    if (j) return j.side ? deny(m, 'jamsite', tr('c.jamSite', { name: j.name })) : deny(m, 'jammed', COMMS.jammed); }
-  if (s.type === 'gun' && jammedAt(m, p.aimX, p.aimY, 0, true)) return deny(m, 'jammed', COMMS.jammed);
+  { const j = s.type !== 'nuke' && s.type !== 'gun' ? jammedAt(m, p.aimX, p.aimY) : null;     // (0.37) a jammer site
+    if (j) return deny(m, 'jamsite', tr('c.jamSite', { name: j.name })); }
   if (s.type !== 'uav' && s.type !== 'nuke' && domeAt(m, p.aimX, p.aimY)) return deny(m, 'shielded', tr('c.shielded'));   // a shield dome (ops.js)
   if (s.type === 'uav') return fireUav(m, s);
   if (s.type === 'nuke') {   // works anywhere on the map, once the launch site is armed
@@ -367,7 +366,7 @@ export function refreshAim(m) {
     info.splash = (gs.spread + gs.bloom * g.bloom) * (m.evading ? C.objective.cannon.gunMul : 1); info.ready = info.inZone && g.ammo >= 1 && !g.dry;
     info.gun = { ammo: g.ammo, max: g.max, dry: g.dry };
   } else { info.inZone = false; info.ready = false; }
-  { const j = s.type === 'nuke' ? null : jammedAt(m, p.aimX, p.aimY, 0, s.type === 'gun'); info.jammed = !!j; info.jamSite = !!(j && j.side); }     // (0.37: the ship gun still fires into a jammer site)
+  { const j = s.type === 'nuke' ? null : jammedAt(m, p.aimX, p.aimY, 0, s.type === 'gun'); info.jammed = !!j; }     // (0.37: the ship gun still fires into a jammer site)
   info.shielded = s.type !== 'nuke' && s.type !== 'uav' && !!domeAt(m, p.aimX, p.aimY);
   if (info.jammed) info.ready = false;
   info.ok = info.ready;
@@ -444,14 +443,14 @@ export function updatePlayer(m, dt) {
 function updateGun(m, dt, pressed) {
   const p = m.player, g = p.gun, G = C.gun, gs = gunStats(m.kit), t = m.t;
   const holding = p.slots[p.weapon].type === 'gun' && p.firing && t >= p.swapUntil;
-  const jam = holding && (!!jammedAt(m, p.aimX, p.aimY, 0, true) || !!domeAt(m, p.aimX, p.aimY));
+  const jam = holding && !!domeAt(m, p.aimX, p.aimY);
   const seen = holding && !jam && (m.visLevel(p.aimX, p.aimY) > 0 || !!m.nearLock(p.aimX, p.aimY));   // a locked enemy can be shot unseen
   // (0.62.7) The magazine, plainly. The gun fires at its full rate through whatever is in it. Empty, it stops and reloads,
   // and it reloads with the trigger still held. The next press fires whatever has come back, however little: no minimum to
   // wait for (0.62.5 and before locked it until 45 were back) and no slow fire off the loader (0.62.6).
   if (g.dry && (!holding || pressed)) g.dry = false;     // empty until the trigger is let go, or pressed again
   if (holding && pressed) {
-    if (jam) deny(m, 'jammed', COMMS.jammed);
+    if (jam) deny(m, 'shielded', tr('c.shielded'));
     else if (!seen) deny(m, 'novisual', COMMS.noVisual);
     else if (g.ammo < 1) deny(m, 'gundry', COMMS.gunDry);
   }

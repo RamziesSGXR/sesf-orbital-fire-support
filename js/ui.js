@@ -9,6 +9,7 @@ import { perkN, perkPct, perksTotal } from './data/perks.js';
 import { siteGain } from './sim/sites.js';
 import { GROUPS as KEY_GROUPS, label as keyLabelOf, keyOf as keyOfAction, defaultOf as defaultKeyOf } from './keys.js';
 import { penOf, GUN_PEN, shopItems, orbStats, uavStats, seafStats, gunStats, zoneExtra, buildStats, buildLevel, uavBuff, hangarStats, shownAt, TIER_MAX, itemTier, FLAT_BUILDS, fleetSize, coinOk, MIXES, mixOpen, mixNeeds } from './data/kit.js';
+import { giantOf } from './sim/boss.js';
 import { stratReady, stratOnline } from './sim/strat.js';
 import { slotStats } from './sim/player.js';
 import { compass } from './sim/enemies.js';
@@ -1367,7 +1368,7 @@ export class Hud {
     const key = ['e', e.id, hp, sh, getLang()].join('|');
     if (force || key !== this.selKey) {
       this.selKey = key;
-      const name = e.boss ? t('boss.' + m.faction.id) : e.sub ? t(`kind.${m.faction.id}.${e.sub}`) : t(`kind.${m.faction.id}.${e.kind}`);
+      const name = e.boss ? t('boss.' + e.bk) : e.n || e.v ? t(`kind.${m.faction.id}.${e.n || e.v}`) : e.sub ? t(`kind.${m.faction.id}.${e.sub}`) : t(`kind.${m.faction.id}.${e.kind}`);
       const arm = e.boss ? 'super' : e.kind === 'H' ? 'heavy' : e.kind === 'M' ? 'medium' : 'light';
       const sub = `${esc(t('sel.armor'))} ${esc(t('pen.' + arm))}${sh !== null ? ` · ${esc(t('sel.shield'))} ${sh}%` : ''}<br>${esc(t('sel.armorHint.' + arm))}`;
       c.innerHTML = `<div class="sp-t"><b>${esc(name.toUpperCase())}</b></div><i class="sp-hp${hp < 35 ? ' low' : ''}"><u style="width:${hp}%"></u></i><div class="sp-s">${sub}</div>`;
@@ -1555,7 +1556,7 @@ export function runBriefing({ info, mission, touch, onContinue, onEnd, onCancel,
 
   const f = FACTIONS[info.faction], b = BIOMES[info.biome];
   $('r-op').textContent = info.op.toUpperCase();
-  $('r-enemy').innerHTML = `<span class="r-k">${t('brief.enemy')}</span> <b style="color:${f.color}">${f.name}</b> <span style="color:var(--g-dim)">(${f.full})</span>`;
+  $('r-enemy').innerHTML = `<span class="r-k">${t('brief.enemy')}</span> <b style="color:${f.color}">${f.name}</b> <span style="color:var(--g-dim)">(${f.full})</span>${pre.strain ? ` <b class="r-strain">· ${esc(t('strain.' + pre.strain))}</b>` : ''}`;     // (0.64)
   $('r-biome').innerHTML = `<span class="r-k">${t('brief.biome')}</span> <b>${b.name.toUpperCase()}</b> <span class="r-long" style="color:var(--g-dim)">· ${t('brief.area')} ${t('brief.areaVal', { n: pre.ao })}</span>`;
   $('r-obj').innerHTML = `<span class="r-k">${t('brief.objective')}</span> <b style="color:var(--yellow)">${pre.objectives.map((o) => OBJ_NAME[o]).join(' + ')}</b>`
     + (pre.defenders ? `<br><b class="r-def">${esc(t('brief.defenders', { n: pre.defenders.n, place: t('place.' + (pre.defenders.type === 'nuke' ? 'launch' : pre.defenders.type === 'vip' ? 'pickup' : pre.defenders.type)) }))}</b>` : '');   // (0.18) SEAF already holding the site
@@ -1581,7 +1582,7 @@ export function runBriefing({ info, mission, touch, onContinue, onEnd, onCancel,
   let chipShown = 0;
 
   // What is going on, and a tip that changes every few seconds (or on a click) until the drop.
-  $('b-story').innerHTML = situation(info, pre.objectives).map((p) => `<p>${esc(p)}</p>`).join('');
+  $('b-story').innerHTML = situation(info, pre.objectives).concat(pre.strain ? [t('strain.' + pre.strain) + ': ' + t('strain.how.' + pre.strain)] : []).map((p) => `<p>${esc(p)}</p>`).join('');
   const tips = tipsFor(info, pre.objectives, mission), tipEl = $('b-tip');
   let tipI = 0, tipT = 0;
   const showTip = () => { tipEl.textContent = tips[tipI % tips.length]; tipI++; clearTimeout(tipT); tipT = setTimeout(showTip, C.ui.tipSec * 1000); };
@@ -2238,7 +2239,7 @@ export function fillFinal(session, fin, block, coin = null) {
   $('btn-post').textContent = t('fin.post');
 }
 // A recorded super heavy: its name in the current language (older saves only have the English name).
-const bossName = (b) => (b.fac ? t('boss.' + b.fac) : b.name || t('boss.generic'));
+const bossName = (b) => (b.id || b.fac ? t('boss.' + (b.id || b.fac)) : b.name || t('boss.generic'));
 
 // The version, on the title screen and under every mission's result and the final screen.
 export function fillVersion() { for (const id of ['ver-t', 'ver-d', 'ver-f']) $(id).textContent = t('ui.ver', { v: C.share.version }); }
@@ -2593,8 +2594,10 @@ export function fillMissionInfo(m, info) {
   parts.push(`<h3>${t('info.ff')}</h3><p>${esc(t('info.ffV', { own: pctS(C.ff.own), react: C.ff.react, fuse: C.combat.grenadier.fuse }))}</p><p>${esc(t('info.penV', { g: penShort(C.combat.grenadier.mult), r: penShort(C.combat.rocketeer.mult), s: penShort(GUN_PEN(m && m.kit)) }))}</p><p>${esc(t('info.rocksV', { p: pctS(1 - C.scenery.coverMul) }))}</p>`);     // (0.58, 0.59)
   parts.push(`<h3>${t('info.range')}</h3><p>${esc(t('info.rangeV', { a: pctS(BD.short), b: pctS(BD.dmg[0]), c: pctS(BD.acc[1]), d: pctS(BD.dmg[1]), e: pctS(BD.acc[2]), f: pctS(BD.dmg[2]) }))}</p>`);
   parts.push(`<h3>${t('info.variants')}</h3><p>${esc(t('info.variantsV'))}</p>`);     // (0.54)
+  parts.push(`<h3>${t('info.roster')}</h3><p>${esc(t('info.roster.' + m.faction.id))}</p>`);     // (0.64)
+  if (m.strain) parts.push(`<h3>${t('info.strain')}</h3><p><b>${esc(t('strain.' + m.strain))}</b> ${esc(t('strain.how.' + m.strain))}</p>`);     // (0.64)
   const Bm = m.boss;
-  parts.push(`<h3>${t('info.boss')}</h3><p>${Bm && !Bm.dead ? t('info.bossOn', { name: esc(Bm.name) }) : Bm ? esc(t('info.bossDead', { name: Bm.name })) : ''}${esc(t('info.bossV', { lvl: C.boss.minLevel, fac: f.name.toLowerCase(), name: t('boss.' + m.faction.id), cr: fmtNum(C.boss.reward), how: t('info.boss.' + m.faction.id) }))}</p>`);
+  parts.push(`<h3>${t('info.boss')}</h3><p>${Bm && !Bm.dead ? t('info.bossOn', { name: esc(Bm.name) }) : Bm ? esc(t('info.bossDead', { name: Bm.name })) : ''}${esc(t('info.bossV', { lvl: C.boss.minLevel, fac: f.name.toLowerCase(), name: t('boss.' + giantOf(m, true)), cr: fmtNum(C.boss.reward), how: t('info.boss.' + (Bm ? Bm.bk : giantOf(m, true))) }))}</p>`);
   parts.push(`<h3>${t('info.supply')}</h3><p>${esc(t('info.supplyV', { f: C.supply.fastSec, b: C.supply.boostSec }))}</p>`);
   parts.push(`<h3>${t('info.fail')}</h3><p>${esc(t('info.failV', { n: Math.round(m.limitSec / 60) }))}</p>`);
   $('info-body').innerHTML = parts.map((x) => `<section class="ib-sec">${x}</section>`).join('');      // (0.27.1: a section each, for the desktop grid)

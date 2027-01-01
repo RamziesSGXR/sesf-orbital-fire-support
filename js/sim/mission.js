@@ -18,7 +18,8 @@ import { updateSquad } from './squad.js';
 import { setupDefenders } from './defenders.js';
 import { initSeaf, busyWith, targetSquads, setSquadOrder, drawOrder, callPelican, pendingTroops, dropSquad, callCargo, boxSelect, setForm, pickTroops, toSquad, disband, PICKED, LOOSE, takePelican, backCut, seafHeld, makeLz, lzCount, selectSquads as seafSelectSquads, mergeSquads as seafMergeSquads } from './seaf.js';
 import { updatePosts, updateSam, garrisonPost, releaseGarrison, POSTS, makePost, INSIDE, foxSize, GARRISON, demolish, chains, chainPlan, wallShape, removePost, onEnemy, buildFoot, inCone } from './posts.js';
-import { updateEnemies, updateAllies } from './enemies.js';
+import { updateEnemies, updateAllies, isMelee } from './enemies.js';
+import { veil, onKill, rollStrain } from './roster.js';     // (0.64)
 import { updateDirector, alertBase, detectR } from './director.js';
 import { initPatrols, updatePatrols } from './patrols.js';
 import { setupSides, updateSides, beaconAt, sporeMul } from './sides.js';
@@ -133,6 +134,7 @@ export class Mission {
     this.srng = new RNG((this.seed ^ 0x2c1b3c6d) >>> 0);   // which mediums come out special (kept apart, so the map does not change)
     this.rrng = new RNG((this.seed ^ 0x6a09e667) >>> 0);   // (0.31) off-map patrols and how many places a call comes in at (kept apart too)
     this.faction = FACTIONS[opts.faction];
+    this.strain = opts.lastStand ? (opts.faction === 'squids' ? 'appr' : '') : opts.strain ?? rollStrain(this.seed, opts.faction, this.difficulty);     // (0.64) the subfaction that holds this mission, if any
     this.groupSize = C.enemies.group[opts.faction] || C.enemies.groupSize;
     this.biome = BIOMES[opts.biome];
     this.terrain = getTerrain(opts.biome, this.seed);   // the ground: height, water depth, soft going (see terrain.js)
@@ -1058,7 +1060,7 @@ export class Mission {
     if (t < R.nextAt) return;
     const lv = Math.max(1, Math.min(C.radar.every.length, this.kit.uav || 1));
     R.nextAt = t + C.radar.every[lv - 1]; R.at = t; R.n++;
-    R.blips = this.enemies.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, k: e.kind, boss: !!e.boss }));
+    R.blips = this.enemies.filter((e) => !e.dead && !e.cloaked).map((e) => ({ x: e.x, y: e.y, k: e.kind, boss: !!e.boss }));
     this.emit('radar', { n: R.blips.length });
   }
 
@@ -1083,12 +1085,13 @@ export class Mission {
       this.stats.killsAlly++;
     }
     this.earn('kills', C.credits.kill[e.kind] * rw, e.x, e.y);
-    this.emit('kill', { x: e.x, y: e.y, kind: e.kind, by, sub: e.sub || '', id: e.id, face: e.face || 0, r: e.r, boss: !!e.boss });
+    this.emit('kill', { x: e.x, y: e.y, kind: e.kind, by, sub: e.sub || '', n: e.n || '', id: e.id, face: e.face || 0, r: e.r, boss: !!e.boss });
+    if (e.nd) onKill(this, e, by);     // (0.64) some do not go quietly
   }
 
   _cause(by, src) {
     if (src === 'friendly') return tr(by === 'player' ? 'cause.ffPlayer' : 'cause.ff');
-    if (src === 'L' || src === 'M' || src === 'H') return tr('cause.enemy', { fac: this.faction.name, kind: tr(`kind.${this.faction.id}.${src}`) });
+    if (src && src !== 'enemy') return tr('cause.enemy', { fac: this.faction.name, kind: tr(src.startsWith('boss.') ? src : `kind.${this.faction.id}.${src}`) });
     return tr('cause.unknown');
   }
 
@@ -1277,7 +1280,7 @@ export class Mission {
     return {
       outcome: this.outcome, t: this.t, minutes: this.t / 60,
       score: Math.max(0, Math.round(raw)), raw: Math.round(raw), breakdown: { ...sc }, base: Math.round(this._baseScore()), difficulty: this.difficulty, reward: this.reward, opBonus: this.opBonus, bump: this.bump, bumpPay: this.bumpPay,
-      kills: this.stats.killsPlayer + this.stats.killsAlly, stats: { ...this.stats }, bossName: this.boss ? this.boss.name : null,
+      kills: this.stats.killsPlayer + this.stats.killsAlly, stats: { ...this.stats }, bossName: this.boss ? this.boss.name : null, bossId: this.boss ? this.boss.bk : null, strain: this.strain,
       bases: this.stats.bases, baseTotal: this.baseTotal, pois: this.stats.pois, poiTotal: this.pois.length, breaches: this.stats.breaches, sides: (this.sides || []).filter((q) => q.done).length, sideTotal: (this.sides || []).length, fullClear: !!(this.plan && this.plan.full),
       livesLeft: this.hd.lives, livesMax: this.hd.max, survivorsH: this.countAlly('H') + (this.extraction.boardedH || 0), survivorsS: (this.stats.leftS !== undefined || ((this.outcome === 'victory' || this.outcome === 'timeout') && !this.ls) ? 0 : this.countAlly('S')) + this.seaf.reserve.length + (this.extraction.boardedS || 0), leftS: this.stats.leftS || 0,
       civSaved: this.stats.civSaved || 0, civLost: this.stats.civLost || 0,
@@ -1329,8 +1332,8 @@ export class Mission {
     const body = S.body[this.faction.id] ?? 0.7, k = Math.min(1, dt * S.rate), cap = S.step * dt;
     // (0.62.5) and room: a distance they keep between their centres however small they are. Bodies only just not
     // overlapping read as one stacked blob from the gunship's height.
-    const fid = this.faction.id, room = (S.room && S.room[fid]) || 0, roomM = Math.min(room, S.roomMelee || room), bug = fid === 'bugs';
-    const tight = (q) => q.tgt && ((bug && q.kind !== 'M') || q.sub === 'guard' || q.sub === 'soak');     // hand to hand, with someone to hit
+    const fid = this.faction.id, room = (S.room && S.room[fid]) || 0, roomM = Math.min(room, S.roomMelee || room);
+    const tight = (q) => q.tgt && isMelee(fid, q);     // hand to hand, with someone to hit
     // (0.62.23) the big ones keep more room: a pack of heavies standing a body apart read as one mass at high levels, where a
     // group is mostly heavies. Between two enemies the room is the mean of what each wants.
     const RB = S.roomBy || {}, rk = (q) => RB[q.kind] || 1;
@@ -1466,10 +1469,11 @@ export class Mission {
     this._spread(dt);     // (0.62.2) bodies keep their distance
     // (0.62) and nobody walks through a boulder, a tree or a building: sim/solids.js
     const solid = C.solids.on && solids(this);
-    for (const e of this.enemies) if (!e.dead) { go(e.px, e.py, e.x, e.y, 1); if (solid && !e.boss && !e.air) { if (keepOut(this, e, e.px, e.py, R, null, e.kind === 'H') && tr.blocked(R.x, R.y)) { R.x = e.px; R.y = e.py; } } e.x = inX(R.x); e.y = inY(R.y); }
+    for (const e of this.enemies) if (!e.dead && e.nd && e.nd.fly) { e.x = inX(e.x); e.y = inY(e.y); } else if (!e.dead) { go(e.px, e.py, e.x, e.y, 1); if (solid && !e.boss && !e.air) { if (keepOut(this, e, e.px, e.py, R, null, e.kind === 'H') && tr.blocked(R.x, R.y)) { R.x = e.px; R.y = e.py; } } e.x = inX(R.x); e.y = inY(R.y); }
     // (allies keep to the square: a way round water can cut through a corner of it, outside the round area; 0.40: holding them to
     // the circle there left squads stuck against its edge, so a Helldiver pulling back is kept off the edge instead: helldiver.js)
     for (const a of this.alive) if (!a.mounted) {
+      if (a.grabUntil > this.t && !a.dv && !(a.type === 'H' && jump)) { a.x = a.px + (a.x - a.px) * a.grabMul; a.y = a.py + (a.y - a.py) * a.grabMul; }     // (0.64) the voteless have hold of him
       go(a.px, a.py, a.x, a.y, a.type === 'H' && jump ? 0 : 1);
       if (solid && !(a.type === 'H' && jump) && !a.inside && !inDanger(this, a.px, a.py)) {     // (0.62.8: nobody is held at a wall with a blast coming: he runs straight out)
         const own = a.post || (a.type === 'S' && a.sq >= 0 && this.seaf.squads[a.sq] && this.seaf.squads[a.sq].order.post) || null;
@@ -1500,6 +1504,7 @@ export class Mission {
     const doVis = this.enemies.length * this.alive.length < C.perf.visBig || (this._visN & 1) === 0;
     if (doVis) { for (const e of this.enemies) if (!e.dead) { this.eGrid.insert(e); e.vis = 0; e.spotted = false; } this._visAll(); }
     else for (const e of this.enemies) if (!e.dead) { this.eGrid.insert(e); if (e.vis === undefined) e.vis = 0; }
+    veil(this);
     for (const a of this.alive) if (!a.mounted && !a.inside && !a.down) this.aGrid.insert(a);     // (0.26: nor the downed, lying low)     // (the crew inside a building are out of reach: posts.js)
     for (const s of this.assets) if (!s.dead && s.kind !== 'mines' && !s.fallen && !s.asleep) this.tGrid.insert(s);     // (0.53.6: not a fallen work site, or one not yet worked: nobody shoots at those)
 

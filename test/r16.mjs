@@ -93,8 +93,8 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
 
 // ---------------------------------------------------------------- special mediums
 {
-  for (const [fac, sub] of [['bugs', 'guard'], ['bots', 'cmd'], ['squids', 'soak']]) {
-    const m = new Mission({ seed: 4242, faction: fac, biome: 'grass', events: false, sessionMinutes: 60, missionN: 4 });
+  for (const [fac, sub] of [['bugs', 'guard'], ['bots', 'hdev'], ['squids', 'soak']]) {
+    const m = new Mission({ seed: 4242, faction: fac, biome: 'grass', events: false, sessionMinutes: 60, missionN: 4, strain: '' });     // (0.64: some groupings replace theirs)
     let seen = 0, other = 0, maxAliveHS = 0;
     const ids = new Set();
     run(m, 300, (mm) => { let n = 0; for (const e of mm.enemies) { if (e.dead || e.boss) continue; if (e.sub || e.kind === 'H') n++; if (e.sub && !ids.has(e.id)) { ids.add(e.id); if (e.sub === sub) seen++; else other++; } } maxAliveHS = Math.max(maxAliveHS, n); });
@@ -103,25 +103,13 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
     check(`${fac}: the ${sub} turns up (among the heavy draws)`, seen > 0 && other === 0, `${seen} seen`);
     check(`${fac}: never more specials and heavies alive at once than the heavy cap`, maxAliveHS <= Math.ceil(cap), `${maxAliveHS} (cap ${cap.toFixed(1)})`);
   }
-  const m = quiet('bots', 1604);
-  const e = one(m, 'M', m.hx + 120, m.hy, 'cmd');
-  if (e.sub !== 'cmd') { e.sub = 'cmd'; e.jamR = C.special.bots.jamR; }
-  { const J = C.special.bots, cyc = J.jamSec + J.jamCool; e.jamPh = ((cyc - (m.t % cyc)) % cyc) + 0.5; }     // (0.40: it jams in bursts: this is the start of one)
-  run(m, 0.2);
-  check('a commander jams the ground round it', !!jammedAt(m, e.x + 5, e.y) && !jammedAt(m, e.x + C.special.bots.jamR + 8, e.y));
-  // the gunner cannot call anything there, the ship gun included
-  const p = m.player; for (const s of p.slots) if (s.readyAt) s.readyAt = 0;
-  m.uavs.push({ x: e.x, y: e.y, r: 200, born: m.t, until: m.t + 60 });
-  p.weapon = p.slots.findIndex((s) => s.type === 'orb');
-  m.setAim(e.x + 3, e.y); run(m, 0.1);
-  const shells0 = m.shells.length; m.fire(); run(m, 0.1);
-  check('an orbital aimed into the jammer is refused', m.shells.length === shells0 && p.aim.jammed);
-  p.weapon = 7; const r0 = m.stats.gunRounds || 0; m.setFiring(true); run(m, 1); m.setFiring(false);
-  check('so is the ship gun', (m.stats.gunRounds || 0) === r0);
-  m.setAim(e.x + 40, e.y); m.setFiring(true); run(m, 0.5); m.setFiring(false);
-  check('just outside it the ship gun fires', (m.stats.gunRounds || 0) > r0);
-  e.dead = true; m.dirtyE = true; run(m, 0.2);
-  check('the jammer goes with the commander', !jammedAt(m, e.x, e.y));
+  {     // (0.64) the bots' is a heavy devastator, its shield held out in front (it was a commander that jammed the ground round it)
+    const m = quiet('bots', 1604), e = one(m, 'S', m.hx + 120, m.hy); e.hp = e.maxHp = 1e6; run(m, 0.2);
+    const f = e.face || 0; let h = e.hp; hurtEnemy(m, e, 100, 'squad', e.x + Math.cos(f) * 20, e.y + Math.sin(f) * 20, ''); const front = h - e.hp;
+    h = e.hp; hurtEnemy(m, e, 100, 'squad', e.x - Math.cos(f) * 20, e.y - Math.sin(f) * 20, ''); const back = h - e.hp;
+    check('a heavy devastator takes less through its shield than from behind', e.sub === 'hdev' && front < back * 0.6, `${Math.round(front)} / ${Math.round(back)}`);
+    check('nothing on two legs jams the gunner any more', !jammedAt(m, e.x + 5, e.y));
+  }
   const k = quiet('squids', 1605), f = one(k, 'M', k.hx + 80, k.hy, 'soak');
   if (f.sub !== 'soak') { f.sub = 'soak'; f.soak = C.special.squids.soak; }
   const h0 = f.hp; hurtEnemy(k, f, 100, 'squad', f.x, f.y + 20, '');
@@ -237,9 +225,10 @@ function troops(m, n, sq = 0, x = m.hx + 10, y = m.hy + 6) {
   const sh0 = m.shells.length; m.fire(); run(m, 0.1);
   const cdSolo = gun.nextIn;
   check('(0.18) with nobody on it, it fires, and reloads slowly', m.shells.length > sh0 && gun.crew === 0, `${Math.round(cdSolo)} s`);
-  const t3 = m.addAlly('S', gun.x + 2, gun.y, { role: 'rifle' }); const t4 = m.addAlly('S', gun.x + 3, gun.y, { role: 'rifle' }); t3.sq = t4.sq = 4; m._refreshAlive(); m.selectSquad(4); m.garrisonGo(gun); run(m, 3);
-  gun.loaded = 1; run(m, 0.7); const sh1 = m.shells.length; m.fire(); run(m, 0.1);
-  check('manned, it fires and reloads faster', m.shells.length > sh1 && gun.nextIn < cdSolo - 5, `crew ${gun.crew}, ${Math.round(gun.nextIn)} s`);
+  const t3 = m.addAlly('S', gun.x + 2, gun.y, { role: 'rifle' }); const t4 = m.addAlly('S', gun.x + 3, gun.y, { role: 'rifle' }); t3.sq = t4.sq = 4; for (const e of m.enemies) e.dead = true; m.bossShells.length = 0;     // (0.64: nobody shooting at them: they step out from under a shell)
+  m._refreshAlive(); m.selectSquad(4); m.garrisonGo(gun); run(m, 3);
+  gun.loaded = 1; run(m, 0.7); const sh1 = m.stats.artyShots; m.fire(); run(m, 0.1);     // (0.64: counted by its own shots: another shell can land in the same moment)
+  check('manned, it fires and reloads faster', m.stats.artyShots > sh1 && gun.nextIn < cdSolo - 5, `crew ${gun.crew}, ${Math.round(gun.nextIn)} s`);
 }
 
 // ---------------------------------------------------------------- bastions: a full ring; SEAF hold walls without leaving cover

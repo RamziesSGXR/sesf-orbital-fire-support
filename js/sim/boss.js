@@ -1,16 +1,18 @@
-// Super heavies. Now and then a giant joins a mission: a Brood Titan for the bugs, a Siege Walker for the bots, a Warp Colossus for
-// the squids. The chance grows through the session (CONFIG.boss). It turns up out of sight a few minutes in (or as soon as the
+// Super heavies. Now and then a giant joins a mission: a Bile Titan, a Dragonroach or a Hive Lord for the bugs, a Factory
+// Strider or a Vox Engine for the bots, a Leviathan for the squids (giantOf). The chance grows through the session (CONFIG.boss). It turns up out of sight a few minutes in (or as soon as the
 // objective is done), hunts the squad, and it has to be destroyed before the pelican will land. Killing it pays well.
 //
 // It is an enemy like any other as far as weapons go (a heavy: what hurts heavies hurts it, and its back is its weak spot), with its
 // own size, health and attacks. Movement and attacks are in enemies.js (bossMove, bossAttack); this file spawns it, keeps its
-// side effects going (the walker's troop drops, the colossus's shield, the titan's acid in the air) and pays out when it dies.
+// side effects going (the strider's troop drops, the leviathan's shield, the titan's acid in the air) and pays out when it dies.
 import { t as tr } from '../i18n.js';
 import { CONFIG as C } from '../config.js';
 import { COMMS } from '../data/data.js';
 import { spawnGroup, hiddenSpot, pickSpawn } from './director.js';
 import { compass } from './enemies.js';
 import { hurtEnemy, hurtTarget } from './combat.js';
+import { addPool } from './roster.js';
+import { RNG } from '../util/rng.js';
 import { levelFactors, strengthAt } from '../difficulty.js';
 
 export function initBoss(m, opts = {}) {
@@ -25,12 +27,26 @@ export function initBoss(m, opts = {}) {
 export const bossAlive = (m) => !!(m.boss && !m.boss.dead);
 // (0.59) super heavies only from C.boss.minLevel up
 export const heavyLevelOk = (m) => (m.difficulty ?? 10) >= C.boss.minLevel;
-export const bossDef = (m) => C.boss[m.faction.id];
+// (0.64) Which giant comes: a subfaction that has its own sends that one; otherwise one of the faction's, from a stream of its own.
+// dug: one that has to come out of a hole or off a ship (a reinforcement, a citadel's guardian), so the faction's first or its strain's.
+export function giantOf(m, first = false) {
+  const X = C.boss.more[m.faction.id], own = Object.keys(X).find((k) => X[k].strain && X[k].strain === m.strain);
+  if (own) return own;
+  const main = FIRST[m.faction.id];
+  if (first) return main;     // (draws nothing: the INFO panel asks this too)
+  const g = m.grng || (m.grng = new RNG((m.seed ^ 0x1f83d9ab) >>> 0)), r = g.next();
+  const L = Object.keys(X).filter((k) => !X[k].strain && (m.difficulty ?? 10) >= X[k].from);
+  let q = r * L.reduce((a, k) => a + X[k].w, 1);
+  for (const k of L) if ((q -= X[k].w) < 0) return k;
+  return main;
+}
+const FIRST = { bugs: 'titan', bots: 'factory', squids: 'levi' };
+export const giantDef = (fid, id) => ({ ...C.boss[fid], ...(C.boss.more[fid][id] || {}) });
 
 // opts.at: a citadel's guardian, standing at the keep (opts.guard) rather than coming in out of sight; it is weaker on the lower
 // difficulty levels.
 export function spawnBoss(m, opts = {}) {
-  const B = C.boss, D = bossDef(m), t = m.t;
+  const B = C.boss, bk = opts.giant || giantOf(m, !!(opts.at || opts.spot)), D = giantDef(m.faction.id, bk), t = m.t;
   const sp = opts.spot ? { x: opts.spot.x, y: opts.spot.y } : opts.at ? { x: opts.at.x + (opts.at.r || 20) + 10, y: opts.at.y } : hiddenSpot(m, m.hx, m.hy, B.dist[0], B.dist[1], 16) || pickSpawn(m, 16);
   if (!sp) return null;
   if ((opts.at || opts.spot) && m.terrain.blocked(sp.x, sp.y)) { const l = m.terrain.nearestLand(sp.x, sp.y); sp.x = l.x; sp.y = l.y; }
@@ -39,10 +55,10 @@ export function spawnBoss(m, opts = {}) {
   let hp = Math.round(D.hp * (1 + (m.hpMul - 1) * 0.5));     // tougher later in the session, but only half as fast as the rest
   if (opts.guard) { const f = levelFactors(m.difficulty ?? 10).spawn, lo = C.fortress.guardHp; hp = Math.round(hp * (lo + (1 - lo) * Math.max(0, Math.min(1, (f - C.difficulty.spawn) / (1 - C.difficulty.spawn))))); }
   const e = {
-    id: m.nextId++, kind: 'H', boss: m.faction.id, get name() { return tr('boss.' + this.boss); }, hp, maxHp: hp, x: sp.x, y: sp.y,
+    id: m.nextId++, kind: 'H', boss: m.faction.id, bk, def: D, get name() { return tr('boss.' + this.bk); }, hp, maxHp: hp, x: sp.x, y: sp.y,
     ox: 0, oy: 0, vx: 0, vy: 0, g, lasedUntil: 0, lasedBy: null, vis: 0, atk: 2, atk2: 1, tgt: null, dead: false,
     speed: D.speed * m.biome.speed, r: D.r, hurtAt: -9, stunUntil: 0, ch: null, ang: 0, lane: 0, slot: undefined, ra: 0, pt: null, ptT: 0,
-    face: Math.atan2(m.hy - sp.y, m.hx - sp.x), aimA: 0, aimUntil: 0, guard: !!opts.guard,
+    face: Math.atan2(m.hy - sp.y, m.hx - sp.x), aimA: 0, aimUntil: 0, guard: !!opts.guard, air: D.fly ? 0.4 : 0,
     shield: D.shield || 0, maxShield: D.shield || 0, shieldAt: -99, deployAt: t + (D.deploy ? D.deploy.every : 1e9), born: t,
   };
   // (0.55.1) its arrival (C.boss.arrive): the titan bursts out of the ground, the walker is dropped from orbit, the colossus warps in.
@@ -53,7 +69,7 @@ export function spawnBoss(m, opts = {}) {
   m.boss = e;
   const dir = compass(sp.x - m.cx, sp.y - m.cy), dist = Math.round(Math.hypot(sp.x - m.cx, sp.y - m.cy));
   m.radio(COMMS.bossIn(e.name, dir, dist), 'boss', 0);
-  m.notice(tr('n.bossIn', { name: tr('boss.' + m.faction.id), dir: dir.toUpperCase(), d: dist }), 'bad');
+  m.notice(tr('n.bossIn', { name: e.name, dir: dir.toUpperCase(), d: dist }), 'bad');
   m.emit('boss', { x: sp.x, y: sp.y, name: e.name, kind: m.faction.id });
   m.stats.bosses = (m.stats.bosses || 0) + 1;
   return e;
@@ -102,8 +118,9 @@ export function updateBoss(m, dt) {
     m.tGrid.near(s.x, s.y, s.splash, (o) => hurtTarget(m, o, s.dmg, 'enemy', sk));
     m.eGrid.near(s.x, s.y, s.splash, (o) => { if (!o.boss) hurtEnemy(m, o, s.dmg * C.ff.enemy.splashMul, 'enemy', s.x, s.y, ''); });     // (0.57) its own side too
     for (const cv of m.civs) if (!cv.dead && !cv.safe && (cv.x - s.x) ** 2 + (cv.y - s.y) ** 2 <= s.splash * s.splash) m.hurtCiv(cv, s.dmg, 'enemy');
-    m.emit('boom', { x: s.x, y: s.y, r: s.splash, dmg: s.dmg, by: 'enemy', acid: !s.rocket && !s.mortar, rocket: !!s.rocket, mortar: !!s.mortar });
-    if (s.pool) { const P = C.boss.bugs.spray.pool; (m.acidPools = m.acidPools || []).push({ x: s.x, y: s.y, r: P.r, until: t + P.sec, born: t, tick: 0 }); }     // (0.55)
+    m.emit('boom', { x: s.x, y: s.y, r: s.splash, dmg: s.dmg, by: 'enemy', acid: !s.rocket && !s.mortar && !s.spike && !s.web, web: !!s.web, spike: !!s.spike, rocket: !!s.rocket, mortar: !!s.mortar });
+    if (s.pool && s.pool.kind) addPool(m, s.x, s.y, s.pool);
+    else if (s.pool) { const P = C.boss.bugs.spray.pool; (m.acidPools = m.acidPools || []).push({ x: s.x, y: s.y, r: P.r, until: t + P.sec, born: t, tick: 0 }); }     // (0.55)
   }
   // (0.55) acid pools left by the titan's spray: they burn any ally standing in them
   if (m.acidPools && m.acidPools.length) {
@@ -112,7 +129,7 @@ export function updateBoss(m, dt) {
       const q = m.acidPools[i];
       if (t >= q.until) { m.acidPools.splice(i, 1); continue; }
       q.tick -= dt; if (q.tick > 0) continue; q.tick += 0.25;
-      m.aGrid.near(q.x, q.y, q.r, (o) => { if (!o.dead && !o.mounted) hurtTarget(m, o, P.dps * 0.25 * m.dmgMul, 'enemy', 'M'); });
+      m.aGrid.near(q.x, q.y, q.r, (o) => { if (o.dead || o.mounted) return; if (q.slow) { o.grabUntil = t + 0.4; o.grabMul = q.slow; } const dps = q.dps ?? P.dps; if (dps) hurtTarget(m, o, dps * 0.25 * m.dmgMul, 'enemy', 'M'); });
     }
   }
   const e = m.boss;
@@ -121,6 +138,8 @@ export function updateBoss(m, dt) {
   if (e.dead) {
     if (!e.paid) {
       e.paid = true;
+      const BL = e.def.blast;     // (0.64) a vox engine goes up with everything it carries
+      if (BL) { m.emit('boom', { x: e.x, y: e.y, r: BL.r, dmg: BL.dmg, by: 'enemy' }); m.aGrid.near(e.x, e.y, BL.r, (o) => hurtTarget(m, o, BL.dmg * m.dmgMul, 'enemy', 'H', e.x, e.y)); m.eGrid.near(e.x, e.y, BL.r, (o) => { if (o !== e && !o.boss) hurtEnemy(m, o, 300, 'squad', e.x, e.y, ''); }); }
       m.sc.boss = (m.sc.boss || 0) + B.score;
       m.earn('boss', B.reward, e.x, e.y);
       m.radio(COMMS.bossDown(e.name), 'bossdown', 0);
@@ -130,7 +149,7 @@ export function updateBoss(m, dt) {
     }
     return;
   }
-  const D = bossDef(m);
+  const D = e.def;
   // A stalemate breaker: the squad has been held at the extraction point for a long while and it is still alive. It withdraws and
   // the pelican can come, but it pays nothing.
   if (m.phase === 'extract' && m.extraction.state === 'open' && m.extraction.blockedSince !== undefined && t - m.extraction.blockedSince >= B.giveUpSec) {

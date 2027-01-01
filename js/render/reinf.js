@@ -380,15 +380,23 @@ export function drawMotherSky(ctx, m, now, px, labels, scale) {
 }
 
 // (0.55) acid pools from the brood titan's spray: a sickly green puddle that bubbles and shrinks as it dries
+// (0.64) what is left on the ground, by kind: the middle, the body, the edge, what rises off it
+const POOLC = { acid: ['200,255,90', '120,200,40', '90,160,20', '230,255,170'], spore: ['235,214,120', '176,140,60', '120,90,40', '255,240,180'], fire: ['255,230,140', '255,120,40', '160,40,10', '255,200,110'] };
 export function drawAcidPools(ctx, m, now, px) {
   for (const q of m.acidPools || []) {
     const life = Math.max(0, Math.min(1, (q.until - m.t) / 1.5)), grow = Math.min(1, (m.t - q.born) / 0.3), r = q.r * grow * (0.75 + 0.25 * life);
-    const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
-    g.addColorStop(0, `rgba(200,255,90,${0.55 * life})`); g.addColorStop(0.7, `rgba(120,200,40,${0.4 * life})`); g.addColorStop(1, 'rgba(90,160,20,0)');
+    if (q.kind === 'web') {     // (0.64) a noxious spewer's web: strands, and nothing burning
+      ctx.fillStyle = `rgba(225,232,215,${0.16 * life})`; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(240,245,230,${0.6 * life})`; ctx.lineWidth = px(1); ctx.beginPath();
+      for (let i = 0; i < 9; i++) { const a = i * 0.698 + q.born; ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); for (const k of [0.4, 0.75]) { ctx.moveTo(q.x + Math.cos(a) * r * k, q.y + Math.sin(a) * r * k); ctx.lineTo(q.x + Math.cos(a + 0.698) * r * k, q.y + Math.sin(a + 0.698) * r * k); } }
+      ctx.stroke(); continue;
+    }
+    const [c0, c1, c2, c3] = POOLC[q.kind] || POOLC.acid, g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+    g.addColorStop(0, `rgba(${c0},${0.55 * life})`); g.addColorStop(0.7, `rgba(${c1},${0.4 * life})`); g.addColorStop(1, `rgba(${c2},0)`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.fill();
     for (let i = 0; i < 3; i++) {
       const k = (now * 0.9 + i * 0.33 + q.born) % 1, a = i * 2.1 + q.born;
-      ctx.strokeStyle = `rgba(230,255,170,${(1 - k) * 0.6 * life})`; ctx.lineWidth = px(1);
+      ctx.strokeStyle = `rgba(${c3},${(1 - k) * 0.6 * life})`; ctx.lineWidth = px(1);
       ctx.beginPath(); ctx.arc(q.x + Math.cos(a) * r * 0.4, q.y + Math.sin(a) * r * 0.4, 0.3 + k * 1.2, 0, TAU); ctx.stroke();
     }
   }

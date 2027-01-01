@@ -208,18 +208,6 @@ function seafShare(seed, role, n, targets, sec = 10) {
   check('two groups, two troopers: a grenade on each', g2.length === 2 && Math.hypot(g2[0].x - g2[1].x, g2[0].y - g2[1].y) > 10, g2.map((q) => `${q.x.toFixed(0)},${q.y.toFixed(0)}`).join(' '));
 }
 
-// ---------------------------------------------------------------- the bot commander jams in bursts
-{
-  const m = mk(4101, 'bots'), sq = m.squad, J = C.special.bots, cyc = J.jamSec + J.jamCool;
-  const g = spawnGroup(m, sq.ax + 260, sq.ay, 'patrol', { kinds: ['S'] }), e = g.members[0];
-  g.hold = 1e9; g.garrison = true; e.speed = 0; e.hp = e.maxHp = 1e9;     // (a garrison: it is not sent away for being far off)
-  for (const a of m.hdAlive) { a.ult = 0; a.gren = 0; }      // (nobody spends a round on it while we watch)
-  m.jammers = [];
-  let on = 0, off = 0, flips = 0, prev = null;
-  for (let i = 0; i < 30 * cyc * 6 && !e.dead; i++) { m.step(dt); const j = !!e.jamming && (m.jammers || []).includes(e); if (j) on++; else off++; if (prev !== null && prev !== j) flips++; prev = j; }
-  check('a bot commander jams in bursts, then cools down, over and over', e.sub === 'cmd' && flips >= 8 && Math.abs(on / (on + off) - J.jamSec / cyc) < 0.07, `${(100 * on / (on + off)).toFixed(0)}% of the time, ${flips} changes`);
-}
-
 // ---------------------------------------------------------------- the bugs' spore tower
 {
   let have = 0; for (let s = 1; s <= 20; s++) { const m = new Mission({ seed: 6000 + s, faction: 'bugs', biome: 'grass', events: true, sessionMinutes: 0, missionN: 2, difficulty: 3 }); if (m.sides.some((q) => q.kind === 'spore')) have++; }

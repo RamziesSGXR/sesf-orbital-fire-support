@@ -259,7 +259,7 @@ export function recordMission(s, info, result) {
     outcome: result.outcome, level: result.difficulty, score: c.total, pts: result.score, bump: info.bump || 0, seconds: Math.round(result.t),
     bases: result.bases, baseTotal: result.baseTotal, pois: result.pois, kills: result.kills,
     lostH: result.stats.lostH, lostS: result.stats.lostS, earned: c.total, spent: c.spent,
-    boss: result.stats.bosses ? { fac: info.faction, name: result.bossName || '', killed: !!result.stats.bossKills } : null,
+    boss: result.stats.bosses ? { fac: info.faction, id: result.bossId || '', name: result.bossName || '', killed: !!result.stats.bossKills } : null,
   });
   s.score += c.total;
   s.seconds += result.t;
@@ -297,7 +297,7 @@ export function sessionTotals(s) {
 // report with every mission on a line of its own (scoreBlock).
 const opShort = (op) => String(op || '').replace(/^Operation\s+/i, '').toUpperCase();
 const lvl = (d) => `DIFFICULTY ${d} ${tEn(...levelName(d)).toUpperCase()}`;
-const bossLine = (m) => (m.boss ? `${m.boss.fac ? tEn('boss.' + m.boss.fac) : m.boss.name || tEn('boss.generic')} ${m.boss.killed ? 'KILLED' : 'ESCAPED'}` : '');
+const bossLine = (m) => (m.boss ? `${m.boss.id || m.boss.fac ? tEn('boss.' + (m.boss.id || m.boss.fac)) : m.boss.name || tEn('boss.generic')} ${m.boss.killed ? 'KILLED' : 'ESCAPED'}` : '');
 const head = (callsign, ...rest) => ['ORBITAL FURY', callsign && callsign !== 'ANON' ? callsign.toUpperCase() : '', ...rest].filter(Boolean).join(' | ');
 // One mission (by default the last one flown): what it was, how it went, and where the session stands.
 export function missionReport(s, i = s.missions.length - 1) {

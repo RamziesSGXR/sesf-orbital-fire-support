@@ -116,7 +116,7 @@ function pickUltimatum(m, a, crowded) {
   m.eGrid.near(a.x, a.y, K.ult.range, (e, d2) => {
     if (!aware(m, e)) return;
     if (e.kind === 'L' || (e.kind === 'M' && !crowded && !e.sub)) return;
-    const s = (e.boss ? 200 : e.kind === 'H' ? 100 : e.sub === 'cmd' ? 90 : e.sub ? 60 : 30) + e.hp / 200 - Math.sqrt(d2);   // a jamming commander comes first after the heavies
+    const s = (e.boss ? 200 : e.kind === 'H' ? 100 : e.nd && e.nd.lead ? 90 : e.sub ? 60 : 30) + e.hp / 200 - Math.sqrt(d2);   // whoever leads the rest comes first after the heavies
     if (s <= bs || blocker(m, a, e.x, e.y)) return;
     if (!e.boss) { const c = claimedBy(m, a, e.x, e.y); if (c && (c.kind === 'ult' || e.kind !== 'H' || c.e === e)) return; }     // (0.40) not someone else's: a super heavy can take more than one
     bs = s; best = e;

@@ -105,7 +105,7 @@ export function stepSpawners(m, b, dt) {
     // wiped out while it fills up is carried on in a new one, never more troopers than were owed)
     if (!(b.unitsLeft > 0)) b.unitsLeft = m.groupSize;
     let g = b.cur && m.groups.includes(b.cur) && b.cur.members.some((e) => !e.dead) ? b.cur : null;
-    const ng = spawnGroup(m, s.x, s.y, 'patrol', { base: b, kinds: [tok], emerge: true });
+    const ng = spawnGroup(m, s.x, s.y, 'patrol', { base: b, kinds: [tok], mix: true, emerge: true });
     if (g) { const e = ng.members[0]; e.g = g; g.members.push(e); m.groups.splice(m.groups.indexOf(ng), 1); }
     else { g = b.cur = ng; if (b.alert) g.state = 'hunt'; }
     if (--b.unitsLeft <= 0) { b.owed--; b.cur = null; }
@@ -130,7 +130,7 @@ function firstSeen(m, b) {
   m.emit('base_seen', { x: b.x, y: b.y, n: liveSpawners(b).length });
   if (!b.part && m.rrng.next() < p && m.heavyRoom()) {
     const s = liveSpawners(b)[0];
-    if (s) { const g = spawnGroup(m, s.x, s.y, 'patrol', { base: b, kinds: ['H'], emerge: true }); g.garrison = true; b.heavySeen = true; }
+    if (s) { const g = spawnGroup(m, s.x, s.y, 'patrol', { base: b, kinds: ['H'], mix: true, emerge: true }); g.garrison = true; b.heavySeen = true; }
   }
 }
 // a reveal (a radio relay won): every base's layout shows

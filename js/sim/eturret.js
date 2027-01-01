@@ -1,4 +1,4 @@
-// (0.55) Enemy turrets: a bot base's guns (one or two among its spawners) and the guns on a Siege Walker's back. Each swings round
+// (0.55) Enemy turrets: a bot base's guns (one or two among its spawners) and the guns on a Factory Strider's back. Each swings round
 // to the nearest ally in reach (C.eturret) and fires every `every` seconds; a hit does dmg, a miss lands a few metres off.
 import { CONFIG as C } from '../config.js';
 import { hurtTarget } from './combat.js';

@@ -89,7 +89,7 @@ const run = (m, s, each) => { for (let i = 0, n = Math.round(s / dt); i < n && !
 
 // ---------------------------------------------------------------- Leader Command
 {
-  check('the aura reaches as far as a bot Commander\'s ring', C.leader.r === C.special.bots.jamR, `${C.leader.r} m`);
+  check('the aura reaches 22 m', C.leader.r === 22, `${C.leader.r} m`);
   check('no aura without the upgrade, stronger with each level', !seafStats(newKit()).aura && seafStats({ ...newKit(), seaf: { ...newKit().seaf, spot: 3 } }).auraRof > seafStats({ ...newKit(), seaf: { ...newKit().seaf, spot: 1 } }).auraRof);
   // two riflemen by a pack, one near a Squad Leader and one far from any: the near one fires faster
   const shots = (spot) => {

@@ -333,7 +333,7 @@ export function demolish(m, p) {
 function blowPost(m, p) {
   const D = C.demolish, r = demoRadius(p);
   const kills0 = m.stats.killsPlayer || 0;
-  damageArea(m, p.x, p.y, r, D.dmg, D.mult, 'player', false);
+  damageArea(m, p.x, p.y, r, D.dmg, D.mult, 'player', 'none');
   m.emit('boom', { x: p.x, y: p.y, r, dmg: D.dmg, by: 'player', big: true });
   m.emit('demolished', { what: p.what, x: p.x, y: p.y, r });
   removePost(m, p);
