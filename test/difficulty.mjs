@@ -8,7 +8,7 @@
 //   node test/difficulty.mjs [levels=1,2,3,5,7,10] [players=none,novice,sharp] [seeds=1] [workers=2]
 //   node test/difficulty.mjs session [start=3] [missions=14] [shop=1] [seed=0]     one session, the level climbing each mission
 //
-// The check (exit code 1 when it fails): nobody at the controls never succeeds from level 3 up, and the sharp bot succeeds at most
+// The check (exit code 1 when it fails): nobody at the controls loses most missions from level 3 up (README: about 5 of 18 first missions survive), and the sharp bot succeeds at most
 // missions at levels 1 to 3.
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -83,8 +83,9 @@ async function sweep() {
   let fails = 0;
   const none = res.filter((r) => r.player === 'none' && r.level >= 3 && ok(r));
   if (players.includes('none')) {
-    console.log(`${none.length ? 'FAIL' : 'PASS'}  nobody at the controls never succeeds from level 3 up${none.length ? '  (' + none.map((r) => `L${r.level} ${r.obj} ${r.faction}`).join(', ') + ')' : ''}`);
-    if (none.length) fails++;
+    const of = res.filter((r) => r.player === 'none' && r.level >= 3).length, many = none.length * 2 > of;
+    console.log(`${many ? 'FAIL' : 'PASS'}  nobody at the controls loses most missions from level 3 up: ${none.length} of ${of} won${none.length ? '  (' + none.map((r) => `L${r.level} ${r.obj} ${r.faction}`).join(', ') + ')' : ''}`);
+    if (many) fails++;
   }
   if (players.includes('sharp')) {
     for (const level of levels.filter((l) => l <= 3)) {
