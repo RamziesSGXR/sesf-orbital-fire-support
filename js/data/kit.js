@@ -52,7 +52,7 @@ export function fixKit(k) {
   for (const [id, v] of Object.entries(out.paid)) if (!(v > 0)) delete out.paid[id]; else out.paid[id] = Math.round(v);
   if (!MIXES.includes(out.mix) || !mixOpen(out, out.mix)) out.mix = 'standard';
   out.perks = Object.fromEntries(PERKS.map((q) => [q, Math.max(0, ((k.perks || {})[q]) | 0)]).filter(([, n]) => n > 0));     // (0.51)
-  for (const id of Object.keys(out.owned)) if (!STRATS[id]) delete out.owned[id];
+  for (const id of Object.keys(out.owned)) if (!STRATS[id] || !(id in ORB_PRICE)) delete out.owned[id];
   out.loadout = Array.from({ length: C.kit.slotsMax }, (_, i) => (k.loadout && out.owned[k.loadout[i]] ? k.loadout[i] : ''));
   out.slots = Math.max(C.kit.slotsStart, Math.min(C.kit.slotsMax, out.slots | 0));
   // A loadout left with an empty slot is topped up from the free starting orbitals.

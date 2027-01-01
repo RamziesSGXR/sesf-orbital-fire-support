@@ -203,8 +203,8 @@ function quiet(faction = 'bugs', seed = 77, opts = {}) {
   put('util_shield'); m.setAim(a.x, a.y); fireSlot(m, 1); run(m, orbStats('util_shield', 1).delay + 0.5);
   const dome = m.assets.filter((s) => !s.dead && s.kind === 'shield' && s.sid === 'util_shield');
   check('the shield dome goes up over the squad', dome.length === 1);
-  put('ac_sentry'); m.setAim(a.x + 6, a.y); fireSlot(m, 1); run(m, orbStats('ac_sentry', 1).delay + 0.5);
-  p.slots[1].readyAt = 0; m.setAim(a.x - 6, a.y); fireSlot(m, 1); run(m, orbStats('ac_sentry', 1).delay + 0.5);
+  put('ac_sentry'); m.setAim(a.x + 6, a.y); fireSlot(m, 1); run(m, 4);
+  p.slots[1].readyAt = 0; m.setAim(a.x - 6, a.y); fireSlot(m, 1); run(m, 4);
   const sentries = m.assets.filter((s) => !s.dead && s.sid === 'ac_sentry');
   check('a second sentry replaces the first', sentries.length === 1);
   // the sentry shoots

@@ -57,7 +57,7 @@ function goTo(f, goal, bridge, maxSec = 600) {
 // ---------------------------------------------------------------- the planner measures again when a bridge comes down or goes
 {
   const { m, here } = field(), tr = m.terrain;
-  const pt = m.sides.find((q) => q.kind === 'propaganda');
+  const pt = Object.assign(m.sides.find((q) => q.kind === 'radio'), { x: 982.8, y: 1401.06 });     // (0.64: the squids' beacon that stood here is gone; the radio tower is put in its place)
   const before = walkDist(m, here, pt);
   // light bridges over each stretch of water on the straight line to the tower
   const spanOn = (a, b) => { for (let f = 0.02; f < 0.98; f += 0.01) { const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f; if (tr.blocked(x, y)) return tr.findSpan(x, y, 110, a.x, a.y); } return null; };
