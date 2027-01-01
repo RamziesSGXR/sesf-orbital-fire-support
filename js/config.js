@@ -704,11 +704,13 @@ export const CONFIG = {
     // callSec: every call takes this long on top of the stratagem's own delay (the beacon is thrown and the ship lines up), so the
     // marked ground shows for longer; the Helldivers aim where the enemy will be by then, and only inside their own strike zone.
     slots: 16, groups: 4, perGroup: 4, dmgMul: 0.2, swMul: 0.37, gasAcc: 0.5, cdMul: 1.5, callGapSec: 1.2, startDelaySec: [8, 30], callSec: 2.2, leadMax: 45,
-    // (0.26) heavy weapons in the draw: each Helldiver gets one this often, and in the rest of the draw one is this many times as
-    // likely as anything else (about 1.2 each on average)
-    heavyW: { each: 0.9, weight: 3 },
+    // (0.26) heavy weapons in the draw: each Helldiver gets one this often
+    heavyW: { each: 0.9 },
+    draw: { strike: 7, defense: 5, weapon: 1.5, gear: 2.5, shared: 1.3 },     // (0.64) what the rest of the draw leans toward (data/strat.js rollLoadout)
     frv:   { hp: 800, speed: 14, life: 160, seats: 4, gunRange: 70, gunDmg: 62, gunEvery: 0.42, ejectAt: 0.25, dropSec: 4 },
-    mech:  { hp: 850, armor: 0.5, gatAmmo: 500, rktAmmo: 12, dropSec: 5 },
+    mech:  { hp: 850, armor: 0.5, gatAmmo: 500, rktAmmo: 12, dropSec: 5,     // (0.64) a and b: its two arms (data/arsenal.js has the other exosuits')
+             a: { every: 0.15, dmg: 6.5, splash: 0, range: 42, acc: 0.8, mult: { L: 1, M: 0.7, H: 0.25, B: 0.05 }, snd: 'mechgat' },
+             b: { every: 3.5, dmg: 260, splash: 5, range: 80, acc: 0.9, flight: 0.45, mult: { L: 1, M: 1, H: 0.7, B: 0.2 }, snd: 'mechrkt', prefer: 'HM' } },
     dog:   { hp: 140, life: 150, range: 38, every: 0.45, dmg: 9 },
     jump:  { sec: 40, speedMul: 1.7 },
   },

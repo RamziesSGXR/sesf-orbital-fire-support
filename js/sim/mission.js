@@ -1105,6 +1105,7 @@ export class Mission {
     } else this.stats.lostS++;
     if (a.sw) a.sw = null;
     if (a.mech) a.mech = null;
+    a.pack = null;
     const cause = this._cause(by, src || a.lastSrc);
     this.deaths.push({ t, type: a.type, team: a.team, code: a.code, name: a.name, tag: this.tag(a), ship: tm ? tm.ship : '', by, cause, x: a.x, y: a.y });
     if (by === 'player') {

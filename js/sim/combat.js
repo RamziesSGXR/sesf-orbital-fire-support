@@ -6,6 +6,7 @@ import { uavBuff } from '../data/kit.js';
 import { coverMul } from './cover.js';
 import { alertGroup, noise } from './enemies.js';
 import { medicNear, goDown } from './seaf.js';
+import { packTakes } from './packs.js';     // (0.64)
 import { blastShare, onHurt, lastGasp } from './roster.js';     // (0.64)
 
 // ---------- hits from behind and critical hits ----------
@@ -221,6 +222,11 @@ function tryDodge(m, a, dmg) {
 
 // raw: true skips the armor (friendly fire from the destroyer is full strength). (fx, fy): where an enemy hit comes from, so a
 // shot in the back hurts more; enemy hits can crit too.
+// (0.64) near a Helldiver carrying the flag, everyone takes a little less
+function flagMul(m, a) {
+  for (const o of m.hdAlive) if (o.sw && o.sw.flag && (o.x - a.x) ** 2 + (o.y - a.y) ** 2 <= o.sw.flag.r ** 2) return o.sw.flag.take;
+  return 1;
+}
 export function hurtAlly(m, a, rawDmg, by, raw = false, src = null, fx, fy) {
   if (a.dead || !(rawDmg > 0)) return;
   // inside a building (posts.js): the building takes it
@@ -230,11 +236,13 @@ export function hurtAlly(m, a, rawDmg, by, raw = false, src = null, fx, fy) {
   a.hurtAt = m.t;
   a.lastSrc = src || (by === 'player' ? 'friendly' : 'enemy');
   if (a.mech && a.mech.hp > 0) {
-    a.mech.hp -= absorb(m, a.x, a.y, rawDmg) * (raw ? 1 : C.strat.mech.armor);
+    const sh = a.mech.shield, fa = sh && fx !== undefined && fx !== null ? Math.abs(Math.atan2(Math.sin(Math.atan2(fy - a.y, fx - a.x) - (a.aimA || 0)), Math.cos(Math.atan2(fy - a.y, fx - a.x) - (a.aimA || 0)))) : 9;
+    a.mech.hp -= absorb(m, a.x, a.y, rawDmg) * (raw ? 1 : C.strat.mech.armor) * (sh && fa <= sh.arc ? sh.take : 1);
     if (a.mech.hp <= 0) m.mechDown(a);
     return;
   }
   let dmg = absorb(m, a.x, a.y, rawDmg * (raw ? 1 : ALLY[a.type].armor * (a.armorMul || 1)));
+  if (dmg > 0 && by === 'enemy') { dmg = packTakes(m, a, dmg, fx, fy); dmg *= flagMul(m, a); }     // (0.64) a shield on his back or beside him, and the flag
   if (dmg <= 0) return;
   if (a.type === 'H' && by === 'enemy' && !raw) dmg = Math.min(dmg, a.maxHp * C.hd.maxHit);     // nothing kills a healthy Helldiver in one hit
   a.hp -= dmg;
@@ -358,7 +366,7 @@ export function fireShot(m, src, e, prof, by, side = 'a', snd = '') {
   let tx = e.x, ty = e.y;
   if (!hit) { const [ox, oy] = rng.inDisc(4.5); tx += ox; ty += oy; }
   const big = (prof.splash || 0) > 0 || prof.dmg >= 60;
-  m.emit('tracer', { x: src.x, y: src.y, tx, ty, s: side, hit, big, fl: prof.flight || 0, snd });
+  m.emit('tracer', { x: src.x, y: src.y, tx, ty, s: side, hit, big, fl: prof.flight || 0, snd, laser: !!prof.laser });
   alertGroup(m, e.g);
   const mult = prof.mult || { L: 1, M: 1, H: 1, B: 0.1 };
   if (prof.flight > 0) {
@@ -380,6 +388,7 @@ export function fireShot(m, src, e, prof, by, side = 'a', snd = '') {
     // (0.58) a round that hits armour heavier than it can go through may glance off (the more it is outmatched, the likelier):
     // it still does a little (durability damage), and flies off somewhere else. Any hit does at least minPen of its damage.
     const R = C.ric, k = Math.max(R.minPen, e.boss && mult.boss !== undefined ? mult.boss : mult[e.kind] ?? 1);
+    if (prof.pierce) { hurtEnemy(m, e, prof.dmg, by, src.x, src.y, undefined, true, k); return true; }     // (0.64) through any shield, and never glancing off
     const ch = k >= 1 ? R.base : Math.min(R.max, R.base + (1 - k) * R.perGap);
     if ((m.vrng || m.rng).next() < ch) {
       m.stats.ricochets = (m.stats.ricochets || 0) + 1;

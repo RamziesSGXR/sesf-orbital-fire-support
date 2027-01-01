@@ -1,6 +1,7 @@
 // Points of interest (random targets SEAF can take out for credits) and enemy breaches (temporary spawn points
 // the enemy opens when it calls for support). Both are soft targets that anyone can shoot and any real explosion hurts.
 import { t as tr } from '../i18n.js';
+import { weaponSound } from './weapons.js';
 import { CONFIG as C } from '../config.js';
 import { aoClamp } from './ao.js';
 import { COMMS } from '../data/data.js';
@@ -92,7 +93,7 @@ export function takeLoot(m, q, by) {
     const d = STRATS[q.w];
     let h = by.type === 'H' && !by.sw && !(by.mech && by.mech.hp > 0) ? by : null;
     if (!h) { let bd = Infinity; for (const a of m.hdAlive) { if (a.sw || a.mounted || (a.mech && a.mech.hp > 0)) continue; const dd = (a.x - q.x) ** 2 + (a.y - q.y) ** 2; if (dd < bd) { bd = dd; h = a; } } }
-    if (h && d && d.sw) { h.sw = { id: q.w, ...d.sw, left: d.sw.ammo, t: 0.8, snd: 'ac', lockE: null, lockT: 0 }; m.emit('asset_new', { kind: 'weapon', sid: q.w, x: h.x, y: h.y }); }
+    if (h && d && d.sw) { h.sw = { id: q.w, ...d.sw, left: d.sw.ammo, t: 0.8, snd: weaponSound(q.w), lockE: null, lockT: 0 }; m.emit('asset_new', { kind: 'weapon', sid: q.w, x: h.x, y: h.y }); }
     what = tr('loot.got.pod', { w: d ? d.name : '' });
   } else if (q.kind === 'cache') {
     for (const a of m.alive) if ((a.x - q.x) ** 2 + (a.y - q.y) ** 2 <= K.heal * K.heal) a.hp = a.maxHp;

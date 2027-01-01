@@ -82,7 +82,7 @@ export function updateAllies(m, dt) {
         const tb = H && sq.pushed && sq.stage === 'go' && sq.base && !sq.base.destroyed && !sq.base.bombOnly ? sq.base : null;
         const breakIt = !!tb && Math.hypot(tb.x - a.x, tb.y - a.y) - tb.r <= C.structure.range && (!e || Math.hypot(e.x - a.x, e.y - a.y) > C.structure.breakR);
         if (e && !breakIt && (!H || sq.free || e.g.state === 'hunt')) {
-          const pf = G, slow = a.sw ? 1.8 : 1, cmd = !H && m.kitCmd && a.cmdUntil > m.t ? m.kitCmd : null;     // (0.50) near a Squad Leader
+          const pf = G, slow = a.sw ? (a.sw.style === 'melee' || a.sw.saw ? 1.25 : 1.8) : 1, cmd = !H && m.kitCmd && a.cmdUntil > m.t ? m.kitCmd : null;     // (0.50) near a Squad Leader
           if (pick.block && m.rng.next() >= C.hd.fire.collateral) {
             a.atk += 0.3;                           // a friendly is in the way: hold, look again in a moment
           } else {

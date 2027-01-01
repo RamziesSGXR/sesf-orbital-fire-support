@@ -70,7 +70,6 @@ const MARKS = {
   util_med: cross(16, 16, 1.3),
   util_smoke: cloud(12, 12, 0.85) + cloud(20, 21, 0.95),
   util_shield: dome(16, 24, 11.5, 2.6) + dome(16, 24, 6, 2.4) + R(3, 25.2, 26, 2.6),
-  util_sentry: arrow(16, 8, 0.68, 180) + R(9, 16.5, 9, 4.5) + R(19, 17.6, 8, 2.2) + at(-1.5, 5.6, 0.9, tripod),
   // sentries and defenses
   mg_sentry: R(9, 12, 9, 6.5) + R(19.2, 14, 9.5, 2.2) + tripod,
   gat_sentry: R(6, 10, 9, 8.5) + [10, 13.2, 16.4].map((y) => R(16.2, y, 11, 2.1)).join('') + R(24.4, 9, 2.4, 10.5) + tripod,

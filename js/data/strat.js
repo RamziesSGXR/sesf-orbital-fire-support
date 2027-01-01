@@ -12,6 +12,7 @@
 import { RNG } from '../util/rng.js';
 import { CONFIG as C } from '../config.js';
 import { t } from '../i18n.js';
+import { ARSENAL } from './arsenal.js';
 
 const M = (L, Mm, H, B) => ({ L, M: Mm, H, B });
 
@@ -72,8 +73,6 @@ export const STRATS = {
   util_med:      { cat: 'ORBITAL', util: 'med', g: 'MED', cd: 80, k: 'util', delay: 2.5, r: 18, heal: 0.6, splash: 18 },
   util_smoke:    { cat: 'ORBITAL', util: 'smoke', g: 'SCR', cd: 70, k: 'util', delay: 2.5, zone: { kind: 'smoke', r: 22, sec: 25 } },
   util_shield:   { cat: 'ORBITAL', util: 'shield', g: 'DOM', cd: 110, k: 'util', delay: 3, r: 16, shield: 1200, life: 40, splash: 16 },
-  util_sentry:   { cat: 'ORBITAL', util: 'sentry', g: 'SEN', cd: 120, k: 'util', delay: 3.5, splash: 4,
-                   t: { hp: 420, ammo: 60, range: 64, every: 0.9, dmg: 90, acc: 0.85, splash: 3, style: 'shell', prefer: 'MH', flight: 0.25 } },
 
   // ---------- Sentries and defenses: placed assets with health ----------
   mg_sentry:     { cat: 'DEFENSE', g: 'MGS', cd: 80, k: 'turret', use: 'defense', threat: 5,
@@ -148,6 +147,9 @@ export const STRATS = {
   mine_gas:      { cat: 'DEFENSE', g: 'GSM', cd: 80, k: 'mines', player: true, delay: 3, n: 9, r: 14, trig: 3, dmg: 30, splash: 5, life: 180, gas: { r: 8, sec: 9, dps: 45 } },     // (0.65)
 };
 
+// (0.64) the rest of them: data/arsenal.js
+Object.assign(STRATS, ARSENAL);
+
 // Names, blurbs and the short names of orbitals come from the language tables: strat.<id>, strat.<id>.b, strat.<id>.s.
 for (const [id, d] of Object.entries(STRATS)) {
   Object.defineProperties(d, { name: { get: () => t(`strat.${id}`), enumerable: true }, blurb: { get: () => t(`strat.${id}.b`), enumerable: true } });
@@ -157,15 +159,20 @@ const ALL_IDS = Object.keys(STRATS);
 // Stratagems the Helldivers can draw, and the ones the player can buy.
 // Resupply is not one of them any more: the squad asks the gunner for supplies instead (sim/supply.js).
 // (0.23) The Helldivers draw orbital strikes too (with their own cooldowns; the gunner's are not touched), but not the ship's
-// utilities, the laser (a beam the gunner steers) or the gunner's own minefields.
-export const STRAT_IDS = ALL_IDS.filter((id) => { const d = STRATS[id]; return id !== 'resupply' && !d.player && (d.cat !== 'ORBITAL' || (!d.util && (d.k === 'strike' || d.k === 'zone'))); });
+// utilities or the gunner's own minefields. (0.64) The laser too: it follows whatever is nearest to it.
+export const STRAT_IDS = ALL_IDS.filter((id) => { const d = STRATS[id]; return id !== 'resupply' && !d.player && (d.cat !== 'ORBITAL' || !d.util); });
 export const HD_ORB_IDS = STRAT_IDS.filter((id) => STRATS[id].cat === 'ORBITAL');
 // What the gunner can buy and put in the loadout's slots: orbitals and ship utilities, (0.23) Eagles (once the Hangar is bought)
 // and minefields.
-export const ORB_IDS = ALL_IDS.filter((id) => STRATS[id].cat === 'ORBITAL');
+export const ORB_IDS = ALL_IDS.filter((id) => STRATS[id].cat === 'ORBITAL' && !STRATS[id].squad);
 export const EAGLE_IDS = ALL_IDS.filter((id) => STRATS[id].cat === 'EAGLE');
 export const MINE_IDS = ALL_IDS.filter((id) => STRATS[id].player && STRATS[id].k === 'mines');
-export const PLAYER_IDS = [...ORB_IDS, ...EAGLE_IDS, ...MINE_IDS];
+// (0.64) ...and everything the Helldivers carry, drive or set up: the gunner can have it dropped to them too. (GEAR_K: the kinds that
+// are handed to the Helldiver nearest the aim point; sentries, emplacements and charges stand where the gunner aims.)
+export const GEAR_K = new Set(['weapon', 'pack', 'dog', 'mech', 'frv', 'jump']);
+export const PLACED_IDS = ALL_IDS.filter((id) => STRATS[id].cat === 'DEFENSE' && (STRATS[id].k === 'turret' || STRATS[id].k === 'shield' || STRATS[id].k === 'strike'));
+export const GEAR_IDS = ALL_IDS.filter((id) => GEAR_K.has(STRATS[id].k));
+export const PLAYER_IDS = [...ORB_IDS, ...EAGLE_IDS, ...MINE_IDS, ...PLACED_IDS, ...GEAR_IDS];
 export const CAT_COLOR = { EAGLE: '#ffe600', ORBITAL: '#ff7a3d', DEFENSE: '#7dff9b', SUPPORT: '#ffb020', VEHICLE: '#7fd8ff', GEAR: '#c9b8ff' };
 
 export const ANTI_IDS = STRAT_IDS.filter((id) => STRATS[id].anti && !STRATS[id].shared);
@@ -197,13 +204,16 @@ export function rollLoadout(seed, forced = []) {
   // (0.23) at least two orbital strikes among them (the squad calls orbitals too)
   let orbs = out.filter((id) => STRATS[id].cat === 'ORBITAL').length;
   for (const id of rng.shuffle(HD_ORB_IDS.slice())) { if (orbs >= 2 || out.length >= N) break; if (!out.includes(id)) { out.push(id); orbs++; } }
-  // the rest at random, a heavy weapon HW.weight times as likely as anything else
-  const pool = STRAT_IDS.filter((id) => !out.includes(id));
-  while (out.length < N && pool.length) {
-    let sum = 0; for (const id of pool) sum += isHeavyW(id) ? HW.weight : 1;
-    let r = rng.next() * sum, k = 0;
-    for (; k < pool.length - 1; k++) { r -= isHeavyW(pool[k]) ? HW.weight : 1; if (r < 0) break; }
-    out.push(pool.splice(k, 1)[0]);
+  // (0.64) The rest at random: first what kind of thing (C.strat.draw), then one of that kind, so a long list of support weapons
+  // does not crowd out the strikes. At most one ride and one set of jump packs: the squad shares those.
+  const kindOf = (id) => { const d = STRATS[id]; return d.shared ? 'shared' : d.cat === 'EAGLE' || d.cat === 'ORBITAL' ? 'strike' : d.cat === 'DEFENSE' ? 'defense' : d.k === 'weapon' ? 'weapon' : 'gear'; };
+  const max = { shared: 2 }, got = {}; for (const id of out) got[kindOf(id)] = (got[kindOf(id)] || 0) + 1;
+  while (out.length < N) {
+    const left = {}; for (const id of STRAT_IDS) { const k = kindOf(id); if (!out.includes(id) && (got[k] || 0) < (max[k] ?? 99) && !(STRATS[id].k === 'frv' && out.some((o) => STRATS[o].k === 'frv'))) (left[k] ||= []).push(id); }
+    const ks = Object.keys(C.strat.draw).filter((k) => left[k]); if (!ks.length) break;
+    let r = rng.next() * ks.reduce((n, k) => n + C.strat.draw[k], 0), k = ks[ks.length - 1];
+    for (const q of ks) { r -= C.strat.draw[q]; if (r < 0) { k = q; break; } }
+    out.push(rng.pick(left[k])); got[k] = (got[k] || 0) + 1;
   }
   return out;
 }
