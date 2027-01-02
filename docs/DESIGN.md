@@ -516,7 +516,7 @@ A colour-safe palette (yellow enemies, bright blue allies) is in Settings.
 - Real-time strategy games (Age of Empires) for the interface layout.
 - The project lead's own sketches for the Super Destroyer and the Illuminate mothership.
 
-**How it's made.** Everything is drawn in code on an HTML canvas: the terrain, the units, the effects, the HUD, the 3D-looking mothership and the cinematics. There are no image files, and none of it is an AI-generated image. Lighting is done the same way: night, flashlights, muzzle flashes, glowing shells, and explosions lighting the ground.
+**How it's drawn.** The terrain, the units, the effects, the 3D-looking mothership and the cinematics are drawn on an HTML canvas as the game plays. So is the lighting: night, flashlights, muzzle flashes, glowing shells, and explosions lighting the ground.
 
 ### Music and sound effects
 
@@ -713,4 +713,4 @@ flowchart TD
 2. **Measure.** Balance is measured with the bot gunner over 6 to 12 missions per case, never judged from one run. A change that makes something else worse is reverted.
 3. **Reproduce and test.** Every bug from a player's report gets a test that fails before the fix and passes after it.
 4. **Release.** Each release goes through its own pull request. It gets a plain-words entry in [CHANGELOG.md](../CHANGELOG.md), a version bump, the bundle and the full test suite. It is pushed live at each milestone, so finished work is never left unpublished.
-5. **Credit.** Testers are credited by name. Any outside asset would be added to the credits with its licence.
+5. **Credit.** Testers are credited by name. Any outside asset, such as the music, is in the credits with its maker and licence.

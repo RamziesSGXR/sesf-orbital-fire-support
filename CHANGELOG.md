@@ -2,6 +2,8 @@
 
 Every change to Orbital Fury, newest first. The guide to the game is in the [README](README.md).
 
+**Credits (0.65.1).** The CREDITS screen is up to date with the soundtrack by [Scott Buckley](https://www.scottbuckley.com.au).
+
 **A new main menu (0.65).**
 - **Look down the gunsight.** The title shows what the game is: four Helldivers from straight above, and bugs, bots or squids coming for them. The ship fires by itself. Click or tap inside the sight and the shell lands there instead.
 - **Call it in.** Each entry has its icon and its arrows, with the codes you know from Helldivers 2. On a keyboard, dial them with the arrow keys or `W` `A` `S` `D`: Reinforce resumes, Resupply loads a game, the flag is the campaign, Orbital Precision Strike is Quick Play and the SOS Beacon is the tutorial.

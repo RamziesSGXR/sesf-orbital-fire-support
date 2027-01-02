@@ -397,7 +397,7 @@ This is a work in progress, and feedback from players is how it gets better. Pre
 
 ## Credits
 
-The same text is on the **CREDITS** screen in the game (title screen and pause menu), in English, French and Spanish.
+The same text is on the **CREDITS** screen in the game (title screen and pause menu), in every language the game has.
 
 **Created by** Robert Troumbley (RamziesSGXR), Head Admin of the Super Earth Special Forces: creator, design and development.
 
@@ -410,6 +410,7 @@ The same text is on the **CREDITS** screen in the game (title screen and pause m
 | squally_wally740 | Super Earth Special Forces Helldivers | playtesting |
 | Radio Controlled | Super Earth Special Forces Helldivers | playtesting |
 | Muffin | Super Earth Special Forces Helldivers | playtesting |
+| Zovc | Blitz Diver · GhostDivers | playtesting |
 | d3c4p1t4p3r | | playtesting, design feedback |
 
 And every SESF member who has played, tested and sent feedback.
@@ -438,13 +439,11 @@ And every SESF member who has played, tested and sent feedback.
 
 To swap a track, make the new file with `tools/track.sh`, change its line in `js/data/tracks.js` and its entry in `music/CREDITS.txt`. Use only music whose own page gives a licence that allows it. The CREDITS screen follows that list; this table is changed by hand. Posting a video of the game on YouTube? Put "Music by Scott Buckley, released under CC BY 4.0, www.scottbuckley.com.au" in the description, or the video may get a copyright claim.
 
-**Sound effects** are synthesised as the game plays, from tones and noise.
-
-**Art.** It is drawn in code: the terrain, troops, enemies, explosions, HUD and cinematics. There are no image files in the game, and none of it is an AI-generated image.
+**Sound effects** were made for this game.
 
 **Technology.**
 - **Built with** JavaScript, HTML5 Canvas and the Web Audio API.
-- **Nothing else in the game:** no game engine, frameworks or third-party libraries, and nothing loads from other sites while you play.
+- No game engine, frameworks or third-party libraries, and nothing loads from other sites while you play.
 - **Build and test tools** (not part of the game): esbuild (MIT) and Playwright (Apache 2.0).
 - **AI tools:** Claude (Anthropic), used as a coding assistant during development.
 - **Hosting:** GitHub Pages, at orbitalfury.com.
